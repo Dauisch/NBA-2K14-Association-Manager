@@ -39,3 +39,8 @@ Offen:
 - Verträge-Seite → „Free Agents“.
 - Taktik-Reiter größer und mit mehr Inhalt.
 - Englische Oberfläche (noch nicht vorhanden).
+
+## Reihenfolge (Luis 13.12. abends)
+1. **Jetzt:** Zurückschreiben in die .ROS (Trades, Verträge, Ratings, Verletzungen), damit in 2K gespielt werden kann.
+2.–4. **Später:** Trade-Bildschirm + Trade-Suche, Gespräche mit Spielern über lokale KI, Englisch.
+- **Später, Bild-Upload-Dialog:** je Spieler Link zur Wikipedia-Seite und zur Websuche nach Bildern, dazu Grunddaten aus der .ROS (Größe, Gewicht, Position, Alter) als Vorlage für Luis' eigene Bilder (ComfyUI). Keine von Claude geschriebenen Aussehens-Beschreibungen echter Personen.
