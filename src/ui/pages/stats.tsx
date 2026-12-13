@@ -76,9 +76,10 @@ export function StatsPage({ league }: { league?: string }) {
 
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Statistiken</h1><div class="spacer" />
+      {/* Feste Reihenfolge, nichts verschwindet beim Reiterwechsel (Luis 13.12.): nicht passende Auswahl nur ausgegraut */}
+      <div style={{ opacity: view === 'teams' || view === 'race' || view === 'ana' ? 0.35 : 1, pointerEvents: view === 'teams' || view === 'race' || view === 'ana' ? 'none' : undefined }}><Seg value={po ? 'po' : 'rs'} onChange={v => setPo(v === 'po')} options={[['rs', 'Hauptrunde'], ['po', 'Playoffs']]} /></div>
       <Seg value={view} onChange={setView} options={[['lead', 'Bestenlisten'], ['adv', 'Erweitert'], ['teams', 'Teams'], ['race', 'Award-Rennen'], ['ana', 'Analyse']]} />
-      {view !== 'teams' && view !== 'race' && view !== 'ana' && <Seg value={po ? 'po' : 'rs'} onChange={v => setPo(v === 'po')} options={[['rs', 'Hauptrunde'], ['po', 'Playoffs']]} />}
-      {view !== 'ana' && <LeaguePicker s={s} value={lg} onChange={v => go(`/stats/${v}`)} />}
+      <div style={{ visibility: view === 'ana' ? 'hidden' : undefined }}><LeaguePicker s={s} value={lg} onChange={v => go(`/stats/${v}`)} /></div>
     </div>
     {view === 'ana' ? <Analysis />
     : view === 'race' ? <AwardRace lg={lg as LeagueId} />
@@ -92,7 +93,6 @@ export function StatsPage({ league }: { league?: string }) {
         </div>)}
         {board(k).length === 0 && <div class="small muted">Noch zu wenige Versuche für eine Quote.</div>}
       </Card>)}</div>}
-    {view !== 'race' && view !== 'ana' && <div class="small dim">Mindestens 50 % der Spiele; Quoten mit Mindestversuchen. Rebound-Anteile sind Näherungen. Spaltenkopf antippen zum Sortieren, mit der Maus darüber für Erklärung.</div>}
   </div>;
 }
 

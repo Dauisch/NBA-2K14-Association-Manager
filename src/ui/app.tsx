@@ -46,10 +46,10 @@ import { Icon } from './icons';
 
 import { SearchBox } from './search';
 const NAV: [string, string, string, string?][] = [
-  ['', '🏠', 'Übersicht'], ['inbox', '✉️', 'Posteingang'], ['roster', '👥', 'Kader'], ['tactics', '📋', 'Taktik'], ['training', '🏋️', 'Training'], ['medical', '🩺', 'Medizin'],
-  ['schedule', '📅', 'Spielplan'], ['standings', '🏆', 'Tabelle'], ['stats', '📊', 'Statistiken'],
-  ['market', '🔄', 'Trades', 'Markt'], ['contracts', '✍️', 'Verträge'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'], ['press', '🎤', 'Presse & Fans'],
-  ['history', '📜', 'Historie'], ['editor', '🛠️', 'Editor'], ['help', '❓', 'Hilfe'], ['settings', '⚙️', 'Einstellungen'],
+  ['', '🏠', 'Übersicht'], ['inbox', '✉️', 'Posteingang'], ['roster', '👥', 'Kader'], ['tactics', '📋', 'Taktik'], ['training', '🏋️', 'Training'],
+  ['schedule', '📅', 'Spielplan'], ['standings', '🏆', 'Tabelle'], ['stats', '📊', 'Statistiken'], ['press', '🎤', 'Presse & Fans'], ['history', '📜', 'Historie'],
+  ['market', '🔄', 'Trades', 'Markt'], ['contracts', '✍️', 'Verträge'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['medical', '🩺', 'Medizin'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'],
+  ['editor', '🛠️', 'Editor'], ['help', '❓', 'Hilfe'], ['settings', '⚙️', 'Einstellungen'],
 ];
 
 export function App() {
@@ -200,7 +200,7 @@ function Shell({ route }: { route: string[] }) {
       </a>
       <button class="search-btn search-wide" onClick={() => setSearch(true)} title="Suchen (Strg+K)"><Icon n="search" size={16} /><span class="hide-s">Spieler, Teams, Seiten suchen …</span><kbd class="hide-s">Strg K</kbd></button>
       <button class={`btn ghost pin-btn hide-s${pinned ? ' on' : ''}`} onClick={togglePin} title={pinned ? 'Aus Schnellzugriff entfernen' : 'Diese Seite als Schnellzugriff merken'} aria-label="Schnellzugriff"><Icon n="star" size={18} /></button>
-      <span class="date-chip hide-s"><Icon e="📅" /> {fmtDate(s, s.day)}</span>
+      <a class="date-chip hide-s" href="#/schedule" title="Zum Spielplan"><Icon e="📅" /> {fmtDate(s, s.day)}</a>
       <div style={{ position: 'relative' }} class="row">
         <button class="continue" disabled={!!busy} onClick={() => doRun('next')} title="Weiter (Leertaste)">
           <div><div>{busy ? 'Simuliere…' : cl.title}</div><small>{busy || cl.sub}</small></div><span class="arrow"><Icon e="▶" /></span>
@@ -224,7 +224,6 @@ function Shell({ route }: { route: string[] }) {
         {path === 'schedule' && <div class="sect">Liga</div>}
         {path === 'market' && s.natCoach && <a href="#/history/national" class={page === 'history' && route[1] === 'national' ? 'on' : ''}><Icon e="🌍" size={18} class="ico" />Nationalteam</a>}
         {path === 'market' && <div class="sect">Management</div>}
-        {path === 'board' && <div class="sect">Sonstiges</div>}
         <a href={`#/${path}`} class={page === path && !(path === 'history' && s.natCoach && route[1] === 'national') ? 'on' : ''}><Icon e={ico} size={18} class="ico" />{label}{path === 'inbox' && unread > 0 && <span class="badge-count">{unread}</span>}{path === 'press' && s.press?.open && !s.press.open.done && <span class="badge-count">1</span>}</a>
       </>)}
     </nav>

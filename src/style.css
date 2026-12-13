@@ -415,7 +415,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .tbl tr.me td { background: color-mix(in srgb, var(--team) 13%, var(--panel)); }
 .tbl tr.me td:first-child { box-shadow: inset 3px 0 0 var(--team); }
 .tbl a { color: var(--text); font-weight: 600; }
-.tbl a:hover { color: var(--accent2); text-decoration: none; }
+.tbl a:hover { color: var(--accent2); text-decoration: underline; text-underline-offset: 3px; }
 .list-item { transition: background .1s; border-radius: 4px; }
 button.list-item:hover, a.list-item:hover { background: #ffffff08; text-decoration: none; }
 
@@ -541,3 +541,7 @@ nav.side a.pin .ico { color: var(--accent2); }
 .tok-mode { display: flex; flex-direction: column; gap: 4px; }
 .tok-mode button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .tok-mode button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* Alles Anklickbare zeigt beim Überfahren eine Unterstreichung (Luis 13.12.); Knöpfe und Kacheln nicht */
+a:hover, .tlink:hover .ell { text-decoration: underline; text-underline-offset: 3px; }
+a.btn:hover, a.tile:hover, a.date-chip:hover, .side a:hover, .bottomnav a:hover, a.continue:hover { text-decoration: none; }
+a.date-chip { color: #ffffffd9; }
