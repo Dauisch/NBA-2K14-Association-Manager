@@ -78,6 +78,9 @@ function Shell({ route }: { route: string[] }) {
   const [remember, setRemember] = useState(false);
   const [search, setSearch] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // ⋯-Menü schließt beim Tippen irgendwo anders und beim Seitenwechsel
+  useEffect(() => { if (!menu) return; const f = () => setMenu(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [menu]);
+  useEffect(() => setMenu(false), [route.join('/')]);
   // Echte Teamfarben aus den Logos des Mod-Ordners übernehmen (nur 2K14-Welt)
   const pst = usePortraitStatus().status;
   useEffect(() => {
@@ -132,7 +135,12 @@ function Shell({ route }: { route: string[] }) {
     if (lp) { toast('Dein Spiel läuft noch: zurück ins Spiel.'); go(`/live/${lp}`); return; }
     if (mode === 'next' && !quick && s.phase !== 'offseason' && !s.fired) {
       const ng = nextUserGame(s); const sm = s.settings.simMode ?? 'ask';
-      if (ng && sm !== 'quick') { if (sm === 'ask') { setAsk(ng); return; } go(`/live/${ng.id}${sm === 'quarter' ? '/q' : ''}`); return; }
+      if (ng && sm !== 'quick') {
+        // Erst die Tage bis zum Spieltag durchgehen (hält bei neuen Nachrichten an), dann fragen
+        if (ng.day > s.day) { setBusy('…'); await runSim('next', t => setBusy(t), true); setBusy(''); if (lastStop) { toast(`Angehalten: ${lastStop}`); return; } }
+        const today = nextUserGame(s); if (!today || today.day > s.day) return;
+        if (sm === 'ask') { setAsk(today); return; } go(`/live/${today.id}${sm === 'quarter' ? '/q' : ''}`); return;
+      }
     }
     setBusy('…');
     const g = await runSim(mode, t => setBusy(t));
@@ -188,27 +196,28 @@ function Shell({ route }: { route: string[] }) {
           <div class="rec small">{me ? `${me.w}–${me.l}` : ''} <span class="hide-s muted">· {s.leagues[team.leagueId].name}</span>{dom && <> <span class="show-s muted">{team.leagueId}</span> · {dom.w}–{dom.l} <span class="hide-s muted">{s.leagues[team.domestic!].name}</span><span class="show-s muted">{team.domestic}</span></>} <span class="hide-s muted">· Saison {s.season - 1}/{String(s.season).slice(2)}</span></div>
         </div>
       </a>
-      <div class="spacer" />
+      <button class="search-btn search-wide" onClick={() => setSearch(true)} title="Suchen (Strg+K)"><Icon n="search" size={16} /><span class="hide-s">Spieler, Teams, Seiten suchen …</span><kbd class="hide-s">Strg K</kbd></button>
       <button class={`btn ghost pin-btn hide-s${pinned ? ' on' : ''}`} onClick={togglePin} title={pinned ? 'Aus Schnellzugriff entfernen' : 'Diese Seite als Schnellzugriff merken'} aria-label="Schnellzugriff"><Icon n="star" size={18} /></button>
-      <button class="search-btn" onClick={() => setSearch(true)} title="Suchen (Strg+K)"><Icon n="search" size={16} /><span class="hide-s">Suchen</span><kbd class="hide-s">Strg K</kbd></button>
       <span class="date-chip hide-s"><Icon e="📅" /> {fmtDate(s, s.day)}</span>
       <div style={{ position: 'relative' }} class="row">
         <button class="continue" disabled={!!busy} onClick={() => doRun('next')} title="Weiter (Leertaste)">
           <div><div>{busy ? 'Simuliere…' : cl.title}</div><small>{busy || cl.sub}</small></div><span class="arrow"><Icon e="▶" /></span>
         </button>
-        <button class="btn more-btn" onClick={() => setMenu(!menu)} title="Mehr Optionen" aria-label="Mehr Optionen"><Icon n="more" size={18} /></button>
-        {menu && <div class="card" style={{ position: 'absolute', right: 0, top: 56, zIndex: 50, width: 230, padding: 8 }}>
+        <button class="btn more-btn" onClick={e => { e.stopPropagation(); setMenu(!menu); }} title="Mehr Optionen" aria-label="Mehr Optionen"><Icon n="more" size={18} /></button>
+        {menu && <div class="card" onClick={e => e.stopPropagation()} style={{ position: 'absolute', right: 0, top: 56, zIndex: 50, width: 230, padding: 8 }}>
           {([['day', 'Einen Tag'], ['week', 'Eine Woche'], ['month', 'Einen Monat'], ['season', 'Bis Saisonende']] as [RunMode, string][]).map(([m, l]) =>
             <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => doRun(m)}><Icon e="⏩" /> {l}</button>)}
           <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
+          <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/help" onClick={() => setMenu(false)}><Icon n="help" /> Hilfe</a>
+          <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/editor" onClick={() => setMenu(false)}><Icon n="tools" /> Editor</a>
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={async () => { setMenu(false); await saveGame(); setState(null); go('/new'); }}><Icon n="home" /> Speichern und Hauptmenü</button>
         </div>}
       </div>
     </header>
     <nav class="side">
       {pins.length > 0 && <><div class="sect">Schnellzugriff</div>{pins.map(p => <a href={p.hash} class={`pin${here === p.hash ? ' on' : ''}`}><Icon n="star" size={16} class="ico" /><span class="ell">{p.label}</span></a>)}<div class="sect" style={{ marginTop: 14 }}>Menü</div></>}
-      {NAV.map(([path, ico, label], i) => <>
+      {NAV.filter(([path]) => !['settings', 'help', 'editor'].includes(path)).map(([path, ico, label], i) => <>
         {path === 'schedule' && <div class="sect">Liga</div>}
         {path === 'market' && s.natCoach && <a href="#/history/national" class={page === 'history' && route[1] === 'national' ? 'on' : ''}><Icon e="🌍" size={18} class="ico" />Nationalteam</a>}
         {path === 'market' && <div class="sect">Management</div>}

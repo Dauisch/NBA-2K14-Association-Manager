@@ -118,13 +118,19 @@ export function TacticsPage({ tab }: { tab?: string }) {
     </div>
     <div class="tac-tabs"><Seg value={view} onChange={v => { setView(v); history.replaceState(null, '', `#/tactics/${v}`); }} options={[['lineup', 'Aufstellung'], ['system', 'Spielsystem'], ['roles', 'Rollen & Vorgaben'], ['report', 'Auswertung']]} /></div>
     {view === 'lineup' && <><div class="grid g2">
-      <Card title="Starting Five" right={<div class="row" style={{ gap: 6 }}><Seg value={faces ? 'face' : 'num'} onChange={v => set(() => { s.settings.tacFaces = v === 'face'; })} options={[['num', 'Nummer'], ['face', 'Gesicht']]} /><Seg value={tac.starters ? 'gm' : 'coach'} onChange={v => set(() => { tac.starters = v === 'coach' ? null : starters.map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} /></div>}>
-        <div class="court-wrap">
+      <Card title="Starting Five" right={<div class="row" style={{ gap: 6 }}><Seg value={tac.starters ? 'gm' : 'coach'} onChange={v => set(() => { tac.starters = v === 'coach' ? null : starters.map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} /></div>}>
+        <div class="row" style={{ alignItems: 'flex-start', gap: 8 }}>
+        <div class="court-wrap" style={{ flex: 1 }}>
           <HalfCourt ruleset={s.leagues[team.leagueId]?.ruleset ?? 'FIBA'} color={team.colors[0]} />
           {POSITIONS.map((pos, i) => { const p = starters[i]; const [x, y] = SLOT_XY[pos]; return p && <button key={pos} {...dnd(p.id)} class="court-tok" onClick={() => tap(p.id)} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, transform: 'translate(-50%,-50%)', background: 'none', border: 0, cursor: 'pointer', textAlign: 'center', color: '#fff' }}>
             {tok(p)}
             <div style={{ background: '#000b', borderRadius: 6, padding: '1px 6px', marginTop: 3, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{pos} · <span class="plink" onClick={e => { e.stopPropagation(); go(`/player/${p.id}`); }}>{p.lastName}</span> <span style={{ color: 'var(--accent2)' }}>{posRating(p.ratings, p.heightCm, pos)}</span></div>
           </button>; })}
+        </div>
+        <div class="tok-mode">
+          <button class={faces ? '' : 'on'} title="Trikotnummern" onClick={() => set(() => { s.settings.tacFaces = false; })}>#</button>
+          <button class={faces ? 'on' : ''} title="Gesichter" onClick={() => set(() => { s.settings.tacFaces = true; })}><Icon n="user" size={16} /></button>
+        </div>
         </div>
         <div class="small muted" style={{ marginTop: 8 }}>Spieler greifen und auf einen anderen ziehen, um zu tauschen (auf dem iPad kurz gedrückt halten). Antippen und dann den zweiten antippen geht auch.</div>
       </Card>

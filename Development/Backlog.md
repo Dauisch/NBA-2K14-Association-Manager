@@ -29,3 +29,13 @@ Reihenfolge = Priorität. ✓ = erledigt.
 18. Draft-Test im Spiel vorab: Test-.ROS mit 1–2 gedrafteten Spielern (gültiger Gesichtsblock, generisches Gesicht), Luis spielt damit, erst danach Draft-Schreiben freigeben.
 ✓ 19. Spieler ohne Porträt: erzeugter Platzhalter (Silhouette in Teamfarben mit Initialen) statt leer/schwarz. 
 ✓ 20. Eigenes Bild je Spieler: Bearbeiten-Knopf im Spielerprofil → Bild wählen (nur lokal in IndexedDB); in den Einstellungen mehrere auf einmal (Dateiname = Name oder Porträt-Nummer).
+
+## Feedback Runde 2 (13.12., Luis)
+Erledigt: Weiter läuft Tag für Tag bis zur nächsten Nachricht ✓, ⋯-Menü (Einstellungen, Hilfe, Editor, Hauptmenü; schließt beim Tippen daneben) ✓, Suche breit oben ✓, Taktik-Ziehen mit Gesichtern ✓, #/Gesicht-Knöpfe rechts neben dem Feld ✓, größere Gesichter im Kader ✓, Persönlichkeit als eigener Reiter ✓.
+Offen:
+- **Trades neu**: je Seite ~5 große abgerundete Plätze, je Platz Spieler (Gehalt, Rating, Alter, Position) oder Draft-Pick (Auswahl rechts daneben); Standard 2 Teams, „Team hinzufügen“ für 3–4-Team-Trades; rechts Partnerteam wählen; Verhandlung mit Nachrichten und Gegenangeboten.
+- **Trade-Suche** (2K-Trade-Finder, optional lokale KI).
+- **Gespräche-Reiter**: beliebigen Spieler suchen und über lokale KI sprechen (z. B. Wechsel nach der Saison); Persönlichkeit je Spieler aus Karriere abgeleitet. Gespräch im Profil als Pop-up.
+- Verträge-Seite → „Free Agents“.
+- Taktik-Reiter größer und mit mehr Inhalt.
+- Englische Oberfläche (noch nicht vorhanden).

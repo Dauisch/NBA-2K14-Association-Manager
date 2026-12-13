@@ -29,7 +29,7 @@ function importantNews(s: NonNullable<ReturnType<typeof getState>>, seen: Set<st
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /** Liefert das zuletzt gespielte eigene Spiel (für das Ergebnis-Popup). */
-export async function runSim(mode: RunMode, onProgress?: (txt: string) => void): Promise<Game | null> {
+export async function runSim(mode: RunMode, onProgress?: (txt: string) => void, stopBeforeGame = false): Promise<Game | null> {
   const s = getState();
   if (!s || running) return null;
   if (s.phase === 'offseason') { go('/offseason'); return null; }
@@ -44,8 +44,10 @@ export async function runSim(mode: RunMode, onProgress?: (txt: string) => void):
     lastStop = '';
     const smart = (mode === 'week' || mode === 'month' || mode === 'season') && s.settings.stopOnEvents !== false;
     while (n < limit && !cancel) {
+      if (stopBeforeGame) { const ng = nextUserGame(s); if (ng && ng.day <= s.day) break; }
       if (allLeaguesDone(s)) { enterOffseason(s); commit(true); go('/offseason'); break; }
       const seen = smart ? new Set(s.inbox.slice(0, 30).map(m => m.id)) : null;
+      const before = mode === 'next' ? new Set(s.inbox.slice(0, 40).map(m => m.id)) : null;
       const rep = advanceDay(s);
       n++;
       if (s.fired) { lastStop = 'Du bist entlassen'; if (rep.userGame) last = rep.userGame; go('/board'); break; }
@@ -57,6 +59,12 @@ export async function runSim(mode: RunMode, onProgress?: (txt: string) => void):
       if (rep.userGame) {
         last = rep.userGame;
         if (mode === 'next') break;
+      }
+      // „Weiter“: Tag für Tag, bis eine neue Nachricht kommt (Spielberichte zählen nicht)
+      if (before) {
+        const fresh = s.inbox.find(m => !before.has(m.id) && m.kind !== 'game');
+        if (fresh) { lastStop = fresh.subject; go('/inbox'); break; }
+        onProgress?.(`Tag ${s.day - startDay}`); await new Promise(r => setTimeout(r, 140));
       }
       if (mode === 'next' && !nextUserGame(s) && userSeasonOver(s)) {
         // eigene Saison vorbei: bis zum Ende aller Ligen weiter

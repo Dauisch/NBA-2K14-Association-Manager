@@ -137,7 +137,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </div>; })}</div> : <div class="muted">Gerade findet sich kein Klub, bei dem er sicher spielen würde.</div>}
     </Modal>}
     <div class="row wrap">
-      <Seg value={t} onChange={setT} options={[['overview', 'Attribute'], ['stats', 'Statistik'], ['contract', 'Vertrag'], ['history', 'Verlauf']]} />
+      <Seg value={t} onChange={setT} options={[['overview', 'Attribute'], ['stats', 'Statistik'], ['persona', 'Persönlichkeit'], ['contract', 'Vertrag'], ['history', 'Verlauf']]} />
       <div class="spacer" />
       {own && <a class="btn" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch</a>}
       {own && <a class="btn" href="#/contracts"><Icon e="✍️" /> Vertrag</a>}
@@ -157,13 +157,6 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         {POSITIONS.map(pos => <div class="attr"><span><b>{pos}</b> <span class="small muted">{({ PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' })[pos]}</span></span><RB v={pr[pos]} size="sm" /><Bar v={pr[pos]} /></div>)}
         </div><div class="pos-radar"><Radar p={p} s={s} /></div></div>
       </Card>
-      <Card title="Persönlichkeit">
-        <div class="row wrap">{personality(s, p).map(x => <span class="pill">{x}</span>)}</div>
-        {(s.awards ?? []).some(a => a.playerId === p.id) && <div class="row wrap" style={{ marginTop: 10 }}>{(s.awards ?? []).filter(a => a.playerId === p.id).map(a => <span class="pill warn"><Icon e="🏅" /> {a.award} {a.season}</span>)}</div>}
-        {(s.potm ?? []).some(x => x.playerId === p.id) && <div class="row wrap" style={{ marginTop: 6 }}>{(s.potm ?? []).filter(x => x.playerId === p.id).map(x => <span class="pill" title={x.line}><Icon e="🌟" /> Spieler des Monats {fmtDate(s, x.day - 15, { month: 'short', year: '2-digit' })}</span>)}</div>}
-        <div class="small muted" style={{ marginTop: 10 }}>Kenntnisstand: {Math.round(k)}%{k >= 70 ? ` · Entwicklungstyp: ${DEV_TYPE_NAMES[p.hidden.devType]}` : ''}</div>
-        {p.mood && <div class="small" style={{ marginTop: 6 }}>Zuletzt: {p.mood}</div>}
-      </Card>
       </div>
       <div class="attr-grid">
       {RATING_GROUPS.map(g => <Card title={g.name}>
@@ -172,6 +165,15 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </div>
     </div>}
 
+    {t === 'persona' && <div class="grid g2">
+      <Card title="Persönlichkeit" right={own ? <a class="btn sm primary" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch führen</a> : undefined}>
+        <div class="row wrap">{personality(s, p).map(x => <span class="pill">{x}</span>)}</div>
+        {(s.awards ?? []).some(a => a.playerId === p.id) && <div class="row wrap" style={{ marginTop: 10 }}>{(s.awards ?? []).filter(a => a.playerId === p.id).map(a => <span class="pill warn"><Icon e="🏅" /> {a.award} {a.season}</span>)}</div>}
+        {(s.potm ?? []).some(x => x.playerId === p.id) && <div class="row wrap" style={{ marginTop: 6 }}>{(s.potm ?? []).filter(x => x.playerId === p.id).map(x => <span class="pill" title={x.line}><Icon e="🌟" /> Spieler des Monats {fmtDate(s, x.day - 15, { month: 'short', year: '2-digit' })}</span>)}</div>}
+        <div class="small muted" style={{ marginTop: 10 }}>Kenntnisstand: {Math.round(k)}%{k >= 70 ? ` · Entwicklungstyp: ${DEV_TYPE_NAMES[p.hidden.devType]}` : ''}</div>
+        {p.mood && <div class="small" style={{ marginTop: 6 }}>Zuletzt: {p.mood}</div>}
+      </Card>
+    </div>}
     {t === 'stats' && <Card title="Karriere-Statistik">
       {seasons.length === 0 ? <div class="muted">Noch keine Spiele.</div> : <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Saison</th><th>Team</th><th>Liga</th><th class="r">Sp</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">FG%</th><th class="r">3P%</th><th class="r">FT%</th></tr></thead>

@@ -163,7 +163,7 @@ function usePortrait(p: Player) {
 export function Face({ p, colors, size = 76 }: { p: Player; colors: [string, string] | string[]; size?: number }) {
   const url = usePortrait(p);
   const base = { width: size, height: size, borderColor: colors[1], borderWidth: size < 40 ? 2 : 3 } as Record<string, any>;
-  if (url) return <div class="avatar face" style={{ ...base, background: `linear-gradient(160deg, ${colors[0]}, var(--panel2))` }}><img src={url} alt="" /></div>;
+  if (url) return <div class="avatar face" style={{ ...base, background: `linear-gradient(160deg, ${colors[0]}, var(--panel2))` }}><img src={url} alt="" draggable={false} /></div>;
   if (size < 40) return <div class="avatar" style={{ ...base, background: 'var(--panel3)', borderColor: 'var(--line)', color: 'var(--dim)' }}><Icon n="user" size={Math.round(size * 0.55)} /></div>;
   // Erzeugter Platzhalter: Silhouette in Teamfarben mit Trikotnummer
   const fg = contrast(colors[0]);

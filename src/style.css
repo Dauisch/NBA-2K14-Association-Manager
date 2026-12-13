@@ -533,3 +533,11 @@ nav.side a.pin .ico { color: var(--accent2); }
 .face-edit { position: relative; cursor: pointer; display: inline-block; }
 .face-edit-btn { position: absolute; right: 6px; bottom: 6px; width: 32px; height: 32px; border-radius: 50%; background: var(--panel3); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; opacity: .85; }
 .face-edit:hover .face-edit-btn { opacity: 1; background: var(--accent); }
+/* Suche über die ganze Kopfleiste */
+.search-btn.search-wide { flex: 1 1 auto; max-width: none; margin: 0 12px; justify-content: flex-start; }
+.search-btn.search-wide kbd { margin-left: auto; }
+/* Gesichter nie selbst ziehbar (sonst fängt das Bild das Ziehen ab) */
+.avatar img { pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+.tok-mode { display: flex; flex-direction: column; gap: 4px; }
+.tok-mode button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.tok-mode button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
