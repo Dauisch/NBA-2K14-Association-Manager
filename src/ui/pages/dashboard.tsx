@@ -14,7 +14,6 @@ import { canStash } from '../../world/loan';
 import { injuryLabel } from '../../world/season';
 import { nationalDef } from '../../data/national';
 import { HighlightCard } from '../highlight';
-import { KeyPlayCard, lastKeyGame } from '../keyplay';
 import { latestHighlight } from '../../world/highlight';
 import { cupStatus } from '../../world/cup';
 import { natCupStatus } from '../../world/natcup';
@@ -226,7 +225,7 @@ export function Dashboard() {
     </div>
 
     {(() => {
-      const hl = latestHighlight(s, team.leagueId), kg = lastKeyGame(s.games, s.userTeamId);
+      const hl = latestHighlight(s, team.leagueId);
       const injCard = <>
       <Card title="Verletzungen & Fitness">
         {injured.length === 0 && tired.length === 0 && <div class="muted">Alle Spieler sind fit. <Icon e="💪" /></div>}
@@ -247,8 +246,8 @@ export function Dashboard() {
       </Card>
       </>;
       // Zwei Spalten ohne Lücken: links Termine, Fitness und News, rechts die Szene des letzten Spiels
-      return hl || kg
-        ? <div class="grid g2" style={{ alignItems: 'start' }}><div class="grid" style={{ gap: 14 }}>{nextCard}{injCard}<News s={s} /></div><div class="grid" style={{ gap: 14 }}>{kg && <KeyPlayCard g={kg} />}{hl && <HighlightCard h={hl} />}</div></div>
+      return hl
+        ? <div class="grid g2" style={{ alignItems: 'start' }}><div class="grid" style={{ gap: 14 }}>{nextCard}{injCard}<News s={s} /></div><div class="grid" style={{ gap: 14 }}>{hl && <HighlightCard h={hl} />}</div></div>
         : <div class="grid g2" style={{ alignItems: 'start' }}><div class="grid" style={{ gap: 14 }}>{nextCard}{injCard}</div><News s={s} /></div>;
     })()}
   </div>;

@@ -12,7 +12,6 @@ import type { BoxLine, ShotEvent, Zone } from '../../engine/sim';
 import type { Team } from '../../engine/types';
 import { gameScore, grade, isNeutral } from '../../world/season';
 import { Court2D } from './court2d';
-import { KeyPlayCard } from '../keyplay';
 import { Icon, clean } from '../icons';
 
 export const gradeColor = (n: number) => (n >= 8 ? 'var(--good)' : n >= 6 ? 'var(--text)' : n >= 4.5 ? 'var(--warn)' : 'var(--bad)');
@@ -155,7 +154,6 @@ export function GamePage({ id }: { id: string }) {
     </table></div>}
     {st && st.pbp.length > 1 && <Card title="Führungsverlauf"><ScoreFlow pbp={st.pbp} home={h} away={a} qSec={s.leagues[g.league]?.ruleset === 'NBA' ? 720 : 600} /></Card>}
     {(g.key || st) && <div class="grid g-key" style={{ gap: 12 }}>
-      {g.key && <KeyPlayCard g={g} link={false} />}
       {st && <div class="grid" style={{ gap: 12, alignContent: 'start' }}><Card title="Beste Spieler">{([0, 1] as const).map(side => { const T = side === 0 ? h : a; const rows = [...st.box[side]].filter(b => b.sec > 0).sort((x, y) => ((grade(y) ?? 0) - (grade(x) ?? 0)) || gameScore(y) - gameScore(x)).slice(0, 3); return <div style={{ marginBottom: 10 }}>
         <div class="small muted" style={{ fontWeight: 700, letterSpacing: '.4px', textTransform: 'uppercase', margin: '2px 0 6px' }}>{teamName(T)}</div>
         {rows.map(b => { const n = grade(b); return <a href={`#/player/${b.id}`} class="list-item" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>

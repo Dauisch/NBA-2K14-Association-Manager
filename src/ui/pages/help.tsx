@@ -26,7 +26,6 @@ export const SECTIONS: [string, string, [string, string][]][] = [
     ['Zonen', '2-3-Zone schützt den Korb, gibt Dreier aus der Ecke und Offensivrebounds frei. 3-2-Zone stört den Dreier von oben, ist am Lowpost offen. 1-3-1 erzeugt Ballverluste, öffnet aber die Ecken. Unter FIBA-Regeln wirken Zonen stärker, weil es kein Defensive Three Seconds gibt. Gegen Zonen laufen Teams weniger Pick & Roll und mehr Ballbewegung.'],
     ['Help-Defense', 'Packline: alle helfen in der Zone, weniger Korbleger, mehr offene Dreier. Passwege zu (Deny): mehr Ballverluste, aber anfällig für Backdoor-Cuts.'],
     ['Eingespieltheit', 'Ein neues Angriffssystem muss sich einspielen. Jedes Spiel im System steigert die Eingespieltheit (schneller mit gutem Taktik-Coach und Teamtraining Taktik/IQ). Ein Systemwechsel mitten in der Saison kostet anfangs ein paar Punkte.'],
-    ['Entscheidende Szene', 'Nach jedem eigenen Spiel läuft auf der Übersicht und im Spielbericht die entscheidende Szene als 2D-Wiederholung: in engen Spielen der letzte Führungswechsel, den der Sieger nicht mehr hergab, sonst die spektakulärste Aktion des Siegers im Schlussabschnitt. „Zeitlupe“ spielt sie langsamer ab.'],
     ['Highlight des Spieltags', 'Auf der Übersicht zeigt eine animierte Karte die beste Einzelleistung des letzten Spieltags deiner Liga (Triple-Double, 40-Punkte-Gala, Dreier-Show …). Mit „Bild speichern“ lädst du die Karte als quadratisches Bild herunter, „Teilen“ öffnet auf dem iPad/Handy das Teilen-Menü.'],
   ]],
   ['🏆', 'Wettbewerbe', [
