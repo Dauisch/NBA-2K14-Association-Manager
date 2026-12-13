@@ -1,3 +1,4 @@
+import { useLogo } from './portraits';
 import { teamName } from '../world/state';
 import { dec } from '../world/format';
 import { injuryLabel } from '../world/season';
@@ -31,6 +32,8 @@ export function TeamBadge({ t, size = 34 }: { t: Team; size?: number }) {
   const v = crestHash(t.id) % 5;
   const fg = contrast(c1);
   const small = size < 26;
+  const logo = useLogo(t.abbr);
+  if (logo) return <img class="tb logo" src={logo} width={size} height={size} alt={teamName(t)} />;
   return <svg class="tb" width={size * 0.92} height={size} viewBox="0 0 100 110" role="img" aria-label={`${teamName(t)}`}>
     <defs><clipPath id={`cr-${t.id}`}><path d={SHIELD} /></clipPath></defs>
     <path d={SHIELD} fill={c1} />
