@@ -2,7 +2,7 @@
 
 1. Seite öffnen, Association aus deiner .ROS anlegen (oder bestehende laden; dann fragt die Seite einmal nach der Original-.ROS).
 2. Oben rechts ⋯ → **Nächstes Spiel in 2K14** (oder beim Spieltag in der Abfrage „In 2K14 spielen“).
-3. **Roster erstellen** → Datei `…_BM.ROS` in den Saves-Ordner speichern (`%APPDATA%\2K Sports\NBA 2K14\Saves`), dann **SigAssigner** laufen lassen.
+3. **Roster erstellen** → **Herunterladen**, Datei `…_BM.ROS` aus Downloads in den Saves-Ordner kopieren (Win+R, `%APPDATA%\2K Sports\NBA 2K14\Saves`), dann **SigAssigner** laufen lassen. Chrome kann nicht direkt in den Saves-Ordner speichern (Systemordner).
 4. In 2K14 das Roster laden und ein **Schnellspiel** Heim gegen Gast wie auf der Seite angezeigt spielen, Viertellänge z. B. 5 Minuten.
 5. Auf der Seite dieselbe **Viertellänge** eintragen (5 → alles × 2,4; 4 → × 3).
 6. Nach dem Spiel **Screenshots** vom Box Score machen (beide Teams, alle Seiten) und über „Screenshots einlesen“ alle auf einmal wählen.

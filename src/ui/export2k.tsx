@@ -32,6 +32,12 @@ export function Export2kDialog({ s }: { s: GameState }) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) await build(new Uint8Array(await f.arrayBuffer()));
   }
+  function download() {
+    if (!res) return;
+    const blob = new Blob([res.bytes as BlobPart], { type: 'application/octet-stream' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = outName; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
   async function save() {
     if (!res) return;
     const blob = new Blob([res.bytes as BlobPart], { type: 'application/octet-stream' });
@@ -68,8 +74,12 @@ export function Export2kDialog({ s }: { s: GameState }) {
       {res.errors.length > 0
         ? <div class="card" style={{ borderColor: 'var(--bad)' }}><b>Prüfung fehlgeschlagen, Datei nicht verwenden:</b><ul class="small">{res.errors.slice(0, 10).map(e => <li>{e}</li>)}</ul></div>
         : <>
-          <p class="small">Prüfung bestanden. Speichere die Datei unter neuem Namen (Vorschlag: {outName}) in deinen Saves-Ordner (%APPDATA%\2K Sports\NBA 2K14\Saves), lass danach den SigAssigner laufen und lade sie in 2K14.</p>
-          <button class="btn primary" onClick={save}><Icon n="download" /> Datei speichern</button>
+          <p class="small">Prüfung bestanden. Lade die Datei herunter ({outName}), kopiere sie in deinen Saves-Ordner, lass danach den SigAssigner laufen und lade sie in 2K14.</p>
+          <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button class="btn primary" onClick={download}><Icon n="download" /> Herunterladen</button>
+            <button class="btn" onClick={save}>Speicherort wählen …</button>
+          </div>
+          <div class="small muted" style={{ marginTop: 10 }}>Chrome erlaubt keinen direkten Zugriff auf den Saves-Ordner (er liegt in AppData und gilt als Systemordner). Darum: <b>Herunterladen</b>, dann die Datei aus „Downloads“ in den Saves-Ordner kopieren. Schnell hinkommen: Windows-Taste + R, <code>%APPDATA%\2K Sports\NBA 2K14\Saves</code> eingeben, Enter.</div>
         </>}
     </div>}
   </div>;
