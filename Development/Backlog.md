@@ -47,6 +47,6 @@ Offen:
 
 ## Spielen in 2K14 (Luis 13.12. abends)
 - Ablauf: Jedes eigene Spiel als Schnellspiel/Freundschaftsspiel in 2K14 mit der übertragenen .ROS, keine 2K-Association.
-- Box-Score-Import mit Einstellung „Viertellänge gespielt“ (z. B. 5 Min.): Zählwerte × 12/Länge (5 Min. → ×2,4), Quoten bleiben. Minuten ebenso hochrechnen.
+- Vor jedem Spiel wählbar „In 2K14 spielen“ mit Viertellänge (beliebig, z. B. 4 Min. → ×3, 5 Min. → ×2,4). Beim Box-Score-Import alle Zählwerte und Minuten × 12/Länge, Quoten bleiben.
 - Box-Score automatisch erfassen (z. B. Mod, die das Ergebnis ausliest); Grundlage bleibt der Screenshot-Import. Machbarkeit prüfen.
 - Pokal bzw. Feier bei Playoffs und Finals, evtl. über eine Mod. Machbarkeit prüfen.
