@@ -3,6 +3,7 @@
 // es entsteht eine neue Datei, das Original bleibt unverändert.
 import type { Player, RatingKey } from '../engine/types';
 import { clamp } from '../engine/rng';
+import { dayRating } from '../engine/ratings';
 import type { GameState } from './state';
 import {
   parseRos, serializeRos, readPlayer, readTeams, readFreeAgents, validateRos, RATING_KEYS,
@@ -33,14 +34,15 @@ const DEFAULT_INJURY = 68;
  * jede Änderung eines Manager-Attributs (gegenüber dem Stand direkt nach dem Import) geht anteilig
  * auf die 2K-Werte zurück, aus denen es gebildet wird. Unveränderte Spieler behalten exakt ihre Werte.
  */
-export function ratingsTo2k(p: Player, map: Map2k): number[] {
+/** extra = zusätzliche Verschiebung aller Manager-Attribute (Tagesform: Tagesrating − OVR) */
+export function ratingsTo2k(p: Player, map: Map2k, extra = 0): number[] {
   const r0 = p.ext2k!.r;
   const base = ratingsFrom2k(r0, map, p.ratings);
   const d = p.ext2k!.d ?? 0;
   const sum = new Array(42).fill(0), wsum = new Array(42).fill(0);
   for (const [k, mix] of Object.entries(MIX) as [RatingKey, Mix][]) {
     const start = Math.round(clamp(base[k] + d, 1, 99));
-    const delta = p.ratings[k] - start;
+    const delta = p.ratings[k] + extra - start;
     const [, s2] = map[k]!, [, st] = TARGET[k]!;
     for (const [key, w] of mix) { const j = KI[key]; sum[j] += w * delta * (s2 / st); wsum[j] += w; }
   }
@@ -49,7 +51,8 @@ export function ratingsTo2k(p: Player, map: Map2k): number[] {
 
 const nameOf = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
 
-export function exportTo2k(s: GameState, original: Uint8Array): Export2k {
+/** dayForm: Tagesform (Moral, Form, Fitness) in die Ratings einrechnen, wie das Tagesrating „Heute“ im Manager */
+export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false): Export2k {
   if (!s.ext2k) throw new Error('Dieser Spielstand ist keine 2K14-Association');
   const ext = s.ext2k;
   const base = parseRos(original);
@@ -98,7 +101,7 @@ export function exportTo2k(s: GameState, original: Uint8Array): Export2k {
     const i = p.ext2k!.idx;
     const rp = readPlayer(ros, i);
     // Ratings
-    const r = ratingsTo2k(p, ext.map);
+    const r = ratingsTo2k(p, ext.map, dayForm && !p.retired ? dayRating(p) - p.ovr : 0);
     if (r.some((v, k) => v !== rp.ratings[k])) {
       // Nur geänderte Werte wirklich neu schreiben: unveränderte behalten ihre exakten Dateiwerte (z. B. 86,7)
       const changed = r.map((v, k) => v !== p.ext2k!.r[k]);

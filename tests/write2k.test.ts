@@ -1,3 +1,4 @@
+// @ts-nocheck: Node-APIs (fs, Buffer) ohne @types/node
 // Rückschreiben in die .ROS. Braucht eine echte Testdatei (nicht im Repo); ohne sie wird übersprungen.
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
