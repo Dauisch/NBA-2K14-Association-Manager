@@ -1,0 +1,133 @@
+// „In 2K14 spielen“: Viertellänge wählen, Roster exportieren, in 2K14 spielen, Box Score eintragen oder per Screenshot einlesen.
+import { useState, useEffect } from 'preact/hooks';
+import { useGame, commit, go } from '../store';
+import { Card, Modal, TeamBadge, toast } from '../components';
+import { Icon } from '../icons';
+import { teamName, fmtDate } from '../../world/state';
+import { activeRoster, liveResults, advanceDay } from '../../world/season';
+import { FIELDS, FIELD_LABEL, emptyLine, scaleFor, buildResult, parseBoxText, mergeLine, checkLine, DEFAULT_COLS, type Line2k } from '../../world/play2k';
+import { Export2kDialog } from '../export2k';
+import { dec } from '../../world/format';
+import type { Player } from '../../engine/types';
+
+const draftKey = (id: string) => `bm-2k-${id}`;
+
+/** Bild für die Texterkennung aufbereiten: 2× vergrößern, Graustufen, helle Schrift auf dunklem Grund umdrehen */
+async function prepImage(file: File): Promise<HTMLCanvasElement> {
+  const img = await createImageBitmap(file);
+  const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2;
+  const x = c.getContext('2d')!; x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height); const p = d.data;
+  let sum = 0; for (let i = 0; i < p.length; i += 4) sum += (p[i] + p[i + 1] + p[i + 2]) / 3;
+  const dark = sum / (p.length / 4) < 128;
+  for (let i = 0; i < p.length; i += 4) { let v = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; if (dark) v = 255 - v; p[i] = p[i + 1] = p[i + 2] = v; }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
+export function Play2kPage({ id }: { id: string }) {
+  const s = useGame();
+  const g = s.games.find(x => x.id === id);
+  const [qmin, setQmin] = useState(s.settings.q2k ?? 5);
+  const [cols, setCols] = useState(s.settings.cols2k ?? DEFAULT_COLS);
+  const [exp, setExp] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState<string[]>([]);
+  const rosters: [Player[], Player[]] = g ? [activeRoster(s, g.home, g), activeRoster(s, g.away, g)] : [[], []];
+  const [lines, setLines] = useState<[Line2k[], Line2k[]]>(() => {
+    try { const d = JSON.parse(localStorage.getItem(draftKey(id)) ?? 'null'); if (d) return d; } catch { /* leer */ }
+    return [rosters[0].map(p => emptyLine(p.id)), rosters[1].map(p => emptyLine(p.id))];
+  });
+  useEffect(() => { localStorage.setItem(draftKey(id), JSON.stringify(lines)); }, [lines]);
+  if (!g) return <div class="empty">Spiel nicht gefunden.</div>;
+  if (g.played) return <div class="card">Dieses Spiel ist schon eingetragen. <a href={`#/game/${g.id}`}>Zum Spielbericht</a></div>;
+  const h = s.teams[g.home], a = s.teams[g.away];
+  const f = scaleFor(qmin);
+  const setQ = (v: number) => { const q = Math.max(1, Math.min(12, Math.round(v) || 1)); setQmin(q); s.settings.q2k = q; commit(); };
+  const setVal = (side: 0 | 1, i: number, k: keyof Line2k, v: number) => setLines(L => { const n: [Line2k[], Line2k[]] = [[...L[0]], [...L[1]]]; n[side][i] = { ...n[side][i], [k]: v }; return n; });
+  const raw = lines.map(side => side.reduce((x, l) => x + l.pts, 0));
+
+  async function ocr(e: Event) {
+    const files = [...((e.target as HTMLInputElement).files ?? [])];
+    if (!files.length) return;
+    setBusy('Texterkennung lädt …'); setNote([]);
+    try {
+      const { createWorker } = await import('tesseract.js');
+      const worker = await createWorker('eng');
+      const next: [Line2k[], Line2k[]] = [[...lines[0]], [...lines[1]]];
+      const msgs: string[] = [];
+      for (const file of files) {
+        setBusy(`Lese ${file.name} …`);
+        const { data } = await worker.recognize(await prepImage(file));
+        const r = [parseBoxText(data.text, rosters[0], cols), parseBoxText(data.text, rosters[1], cols)];
+        const side: 0 | 1 = r[1].lines.length > r[0].lines.length ? 1 : 0;
+        const got = r[side];
+        for (const l of got.lines) { const i = next[side].findIndex(x => x.id === l.id); if (i >= 0) next[side][i] = mergeLine(next[side][i], l); }
+        msgs.push(`${file.name}: ${got.lines.length} Spieler von ${side ? a.abbr : h.abbr} erkannt${got.unmatched.length ? `, ${got.unmatched.length} Zeilen ohne Spieler` : ''}.`);
+      }
+      await worker.terminate();
+      setLines(next); setNote(msgs);
+      toast('Screenshot gelesen: bitte die Werte prüfen');
+    } catch (err) { toast('Texterkennung fehlgeschlagen: ' + (err as Error).message); }
+    finally { setBusy(''); }
+  }
+
+  function finish() {
+    if (raw[0] === raw[1]) { toast('Gleichstand: bitte die Punkte prüfen (in 2K gibt es Verlängerung)'); return; }
+    if (!lines.some(side => side.some(l => l.min > 0))) { toast('Bitte die Minuten eintragen'); return; }
+    const res = buildResult(lines, s.players, f);
+    if (!confirm(`Ergebnis übernehmen? ${h.abbr} ${res.score[0]} : ${res.score[1]} ${a.abbr} (in 2K ${raw[0]} : ${raw[1]}, hochgerechnet ×${dec(f, 2)}).`)) return;
+    liveResults.set(g!.id, res);
+    // Tage bis zum Spieltag mitlaufen lassen (falls das Spiel nicht heute ist), dann den Spieltag
+    for (let i = 0; i < 400 && !g!.played; i++) advanceDay(s);
+    liveResults.delete(g!.id);
+    commit(true);
+    localStorage.removeItem(draftKey(g!.id));
+    go(`/game/${g!.id}`);
+  }
+
+  return <div class="grid" style={{ gap: 14 }}>
+    <div class="page-h"><h1>In 2K14 spielen</h1></div>
+    <Card>
+      <div class="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+        <TeamBadge t={h} size={40} /><b>{teamName(h)}</b><span class="muted">vs</span><b>{teamName(a)}</b><TeamBadge t={a} size={40} />
+        <div class="spacer" /><span class="small muted">{fmtDate(s, g.day)}{g.day > s.day ? ` (in ${g.day - s.day} Tagen: beim Übernehmen laufen die Tage bis dahin mit)` : ' (heute)'}</span>
+      </div>
+    </Card>
+    <Card title="1. Vorbereiten">
+      <ol class="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+        <li>Kader nach 2K14 übertragen: <button class="btn sm" onClick={() => setExp(true)}><Icon n="download" /> Roster erstellen</button> (Datei in den Saves-Ordner, danach SigAssigner).</li>
+        <li>In 2K14 ein Schnellspiel <b>{teamName(h)}</b> (Heim) gegen <b>{teamName(a)}</b> mit diesem Roster starten.</li>
+        <li>Viertellänge in 2K14: <input type="number" min={1} max={12} value={qmin} onChange={e => setQ(+(e.target as HTMLInputElement).value)} style={{ width: 64 }} /> Minuten. Alle Werte werden mit <b>{dec(f, 2)}</b> hochgerechnet (12 ÷ {qmin}), Quoten bleiben gleich.</li>
+      </ol>
+    </Card>
+    <Card title="2. Box Score eintragen" right={<label class="btn sm primary"><Icon n="upload" /> {busy || 'Screenshots einlesen'}<input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={!!busy} onChange={ocr} /></label>}>
+      <div class="small muted" style={{ marginBottom: 8 }}>Werte so eintragen, wie sie in 2K stehen (vor dem Hochrechnen). Screenshots des Box Scores werden im Browser gelesen, ohne KI. Du kannst mehrere auf einmal wählen (beide Teams, mehrere Seiten): jedes Bild wird dem passenden Team zugeordnet und die Werte je Spieler zusammengeführt. Hat ein Bild andere Spalten, vorher unten die Spaltenreihenfolge für dieses Bild anpassen. Danach bitte prüfen und korrigieren. Die Eingabe bleibt gespeichert, auch wenn du die Seite schließt.</div>
+      <details class="small" style={{ marginBottom: 8 }}><summary>Spaltenreihenfolge im 2K-Box-Score (für die Texterkennung)</summary>
+        <input value={cols} style={{ width: '100%', marginTop: 6 }} onChange={e => { const v = (e.target as HTMLInputElement).value; setCols(v); s.settings.cols2k = v; commit(); }} />
+        <div class="dim">Kürzel: MIN PTS REB OREB DREB AST STL BLK TO PF FG 3P FT (als „5-10“) oder FGM FGA 3PM 3PA FTM FTA, +/-. Reihenfolge wie im Spiel von links nach rechts.</div>
+      </details>
+      {note.map(n => <div class="small good">{n}</div>)}
+      {([0, 1] as const).map(side => { const T = side ? a : h; return <div style={{ marginTop: 12 }}>
+        <div class="row" style={{ gap: 8, marginBottom: 6 }}><TeamBadge t={T} size={22} /><b>{teamName(T)}</b><span class="small muted num">{raw[side]} Pkt in 2K · hochgerechnet ca. {Math.round(raw[side] * f)}</span></div>
+        <div class="tbl-wrap"><table class="tbl small box2k">
+          <thead><tr><th>Spieler</th>{FIELDS.map(k => <th class="r">{FIELD_LABEL[k]}</th>)}</tr></thead>
+          <tbody>{lines[side].map((l, i) => { const p = s.players[l.id]; const warn = checkLine(l); return <tr>
+            <td style={{ whiteSpace: 'nowrap' }}><span class="pos" style={{ marginRight: 6 }}>{p?.pos}</span>{p ? `${p.firstName[0]}. ${p.lastName}` : l.id}{warn.length > 0 && <span class="warn" title={warn.join(', ')}> <Icon n="warn" size={13} /></span>}</td>
+            {FIELDS.map(k => <td class="r"><input type="number" inputMode="numeric" value={l[k] || ''} placeholder="0" onInput={e => setVal(side, i, k, +(e.target as HTMLInputElement).value || 0)} style={{ width: k === 'min' ? 52 : 44, padding: '2px 4px', textAlign: 'right' }} /></td>)}
+          </tr>; })}</tbody>
+        </table></div>
+      </div>; })}
+    </Card>
+    <Card title="3. Übernehmen">
+      <div class="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+        <span class="num">In 2K: <b>{h.abbr} {raw[0]} : {raw[1]} {a.abbr}</b></span>
+        <div class="spacer" />
+        <button class="btn" onClick={() => { if (confirm('Alle Eingaben löschen?')) setLines([rosters[0].map(p => emptyLine(p.id)), rosters[1].map(p => emptyLine(p.id))]); }}>Leeren</button>
+        <button class="btn primary" onClick={finish}><Icon n="ok" /> Ergebnis übernehmen</button>
+      </div>
+      <div class="small muted" style={{ marginTop: 8 }}>Das Spiel zählt dann wie jedes andere: Tabelle, Statistiken, Form, Fitness. Danach geht der Tag weiter.</div>
+    </Card>
+    {exp && <Modal wide onClose={() => setExp(false)}><Export2kDialog s={s} /></Modal>}
+  </div>;
+}

@@ -20,6 +20,6 @@ Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **A
 
 ## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)
 1. Schritt 5 gebaut (13.12.): `src/world/write2k.ts` `exportTo2k(s, original)` schreibt Wechsel, Entlassungen, Verpflichtungen, Verträge, Ratings (Manager-Änderung anteilig zurück auf die 2K-Werte), Verletzungen (neue = Art 68) und Rückennummern; ohne Änderungen bytegleich. Original-.ROS liegt je Spielstand in IndexedDB (`bm-ros-src-<saveId>`), Dialog `src/ui/export2k.tsx` im ⋯-Menü. Offen: Spieltest durch Luis, eigene Draft-Picks (nicht in der Datei) werden noch übersprungen.
-2. OVR-Formel aus ~30 im Spiel abgelesenen Werten (Luis), danach Umrechnung nachziehen.
-3. Box-Scores der eigenen Spiele aus Screenshots importieren.
+2. „In 2K14 spielen“ gebaut (13.12.): Seite `src/ui/pages/play2k.tsx` (`#/play2k/<Spiel>`, ⋯-Menü „Nächstes Spiel in 2K14“ und Spielabfrage), Logik `src/world/play2k.ts` (Hochrechnen 12/Viertellänge, `buildResult` → `liveResults` + `advanceDay`, Texterkennung mit tesseract.js im Browser, `parseBoxText` mit einstellbarer Spaltenreihenfolge `settings.cols2k`, mehrere Screenshots werden zusammengeführt). Eingaben je Spiel im localStorage `bm-2k-<Spiel>`. Fremde Spiele speichern einen kompakten Box Score (`Game.mini`, `Game.qs`). Testschritte: `Development/Test_In_2K14_spielen.md`. Offen: echte 2K14-Spaltenreihenfolge (Luis), Viertelstände (aktuell gleichmäßig verteilt), Mod zum automatischen Auslesen.
+3. OVR-Formel aus ~30 im Spiel abgelesenen Werten (Luis), danach Umrechnung nachziehen.
 4. Übernommene Seiten aufräumen, die nur für EuroLeague/BBL/Nationalteams Sinn haben.

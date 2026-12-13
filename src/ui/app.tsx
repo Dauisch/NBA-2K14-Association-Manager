@@ -1,4 +1,5 @@
 import { Export2kDialog } from './export2k';
+import { Play2kPage } from './pages/play2k';
 import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
@@ -159,6 +160,7 @@ function Shell({ route }: { route: string[] }) {
     case 'roster': content = <RosterPage />; break;
     case 'player': content = <PlayerPage id={route[1]} tab={route[2]} />; break;
     case 'game': content = <GamePage id={route[1]} />; break;
+    case 'play2k': content = <Play2kPage key={route[1]} id={route[1]} />; break;
     case 'live': content = <LivePage key={route[1]} id={route[1]} quarter={route[2] === 'q'} />; break;
     case 'schedule': content = <SchedulePage />; break;
     case 'standings': content = <StandingsPage league={route[1]} />; break;
@@ -210,6 +212,7 @@ function Shell({ route }: { route: string[] }) {
           {([['day', 'Einen Tag'], ['week', 'Eine Woche'], ['month', 'Einen Monat'], ['season', 'Bis Saisonende']] as [RunMode, string][]).map(([m, l]) =>
             <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => doRun(m)}><Icon e="⏩" /> {l}</button>)}
           <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
+          {s.ext2k && (() => { const ng = nextUserGame(s); return ng && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); go(`/play2k/${ng.id}`); }}><Icon n="ball" /> Nächstes Spiel in 2K14</button>; })()}
           {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setExportOpen(true); }}><Icon n="download" /> Nach 2K14 übertragen</button>}
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/help" onClick={() => setMenu(false)}><Icon n="help" /> Hilfe</a>
@@ -240,6 +243,7 @@ function Shell({ route }: { route: string[] }) {
         const pick = (m: 'quick' | 'live' | 'quarter') => { if (remember) { s.settings.simMode = m; commit(); } setAsk(null); if (m === 'quick') doRun('next', true); else go(`/live/${ask.id}${m === 'quarter' ? '/q' : ''}`); };
         return <div class="grid" style={{ gap: 10 }}>
           <div class="row" style={{ gap: 10 }}><TeamBadge t={opp} size={40} /><div><b>Nächstes Spiel: {home ? 'vs' : '@'} {teamName(opp)}</b><div class="small muted">{fmtDate(s, ask.day)} · Wie willst du spielen?</div></div></div>
+          {s.ext2k && <button class="choice" onClick={() => { setAsk(null); go(`/play2k/${ask.id}`); }}><b><Icon n="ball" /> In 2K14 spielen</b><span class="small muted">Du spielst das Spiel selbst in NBA 2K14 (beliebige Viertellänge) und trägst danach den Box Score ein oder liest Screenshots ein.</span></button>}
           <button class="choice" onClick={() => pick('quick')}><b><Icon e="⚡" /> Schnellsimulation</b><span class="small muted">Sofort das Ergebnis. Dein Head Coach entscheidet im Spiel.</span></button>
           <button class="choice" onClick={() => pick('live')}><b><Icon e="🎮" /> Taktik-Simulation (2D)</b><span class="small muted">Du siehst jeden Angriff und entscheidest selbst: Taktik, Wechsel, Auszeiten.</span></button>
           <button class="choice" onClick={() => pick('quarter')}><b><Icon e="⏱" /> Viertelweise</b><span class="small muted">Ein Viertel nach dem anderen ohne Animation. Nach jedem Viertel kannst du eingreifen oder in die Taktik-Simulation wechseln.</span></button>
