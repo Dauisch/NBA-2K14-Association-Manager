@@ -45,7 +45,7 @@ function runBuyouts(s: GameState, rng: Rng, league: LeagueId, notify: boolean) {
     if (t.tactics.starters?.includes(p.id)) t.tactics.starters = null;
     out.push(p);
   }
-  if (notify && out.length) addMessage(s, { from: 'Transfers', subject: `Buyout-Markt: ${out.length} Routinier${out.length === 1 ? '' : 's'} frei`, kind: 'transfer', playerId: out[0].id,
+  if (notify && out.length) addMessage(s, { from: 'Trades', subject: `Buyout-Markt: ${out.length} Routinier${out.length === 1 ? '' : 's'} frei`, kind: 'transfer', playerId: out[0].id,
     body: `Nach der Deadline haben schwache Teams Verträge aufgelöst:\n${out.map(p => `• ${p.firstName} ${p.lastName} (${p.pos}, ${s.season - p.born} J., OVR ${p.ovr})`).join('\n')}\n\nSie wollen zu einem Titelkandidaten und sind günstig zu haben. In etwa einer Woche greifen die Topteams zu.`,
     action: { label: 'Free Agents', route: '#/market/fa' } });
 }

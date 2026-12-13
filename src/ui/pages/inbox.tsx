@@ -50,7 +50,7 @@ export function InboxPage({ id }: { id?: string }) {
   if (m && !m.read) { m.read = true; setTimeout(() => commit(), 0); }
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Posteingang</h1><div class="spacer" />
-      <Seg value={filter} onChange={f => { setFilter(f); const first = s.inbox.find(m => f === 'all' || (f === 'unread' ? !m.read : f === 'todo' ? isTodo(m) : m.kind === f)); setSel(first?.id ?? null); }} options={[['all', 'Alle'], ['unread', 'Ungelesen'], ['todo', `Aufgaben${todo ? ` (${todo})` : ''}`], ['game', 'Spiele'], ['transfer', 'Transfers'], ['injury', 'Verletzungen']]} />
+      <Seg value={filter} onChange={f => { setFilter(f); const first = s.inbox.find(m => f === 'all' || (f === 'unread' ? !m.read : f === 'todo' ? isTodo(m) : m.kind === f)); setSel(first?.id ?? null); }} options={[['all', 'Alle'], ['unread', 'Ungelesen'], ['todo', `Aufgaben${todo ? ` (${todo})` : ''}`], ['game', 'Spiele'], ['transfer', 'Trades'], ['injury', 'Verletzungen']]} />
       <button class="btn sm" onClick={() => { s.inbox.forEach(x => (x.read = true)); commit(); }}>Alle gelesen</button>
     </div>
     <div class="grid inbox-grid" style={{ alignItems: 'start' }}>

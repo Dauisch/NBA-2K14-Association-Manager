@@ -117,7 +117,7 @@ export function signFreeAgent(s: GameState, p: Player, salary: number, years: nu
   p.rfa = undefined;
   unlock(s, 'fa');
   logTx(s, '✍️', `${p.firstName} ${p.lastName} verpflichtet: ${fmtMoney(salary, s.leagues[team.leagueId].currency)} × ${years} J.${aff.exc ? ` (${aff.exc === 'mle' ? 'MLE' : 'Taxpayer-MLE'})` : ''}`, p.id);
-  addMessage(s, { from: 'Transfers', subject: `${p.firstName} ${p.lastName} unterschreibt`, body: `${p.firstName} ${p.lastName} unterschreibt für ${years} Saison(en) bei euch (${fmtMoney(salary, s.leagues[team.leagueId].currency)} pro Saison).`, kind: 'transfer', playerId: p.id });
+  addMessage(s, { from: 'Trades', subject: `${p.firstName} ${p.lastName} unterschreibt`, body: `${p.firstName} ${p.lastName} unterschreibt für ${years} Saison(en) bei euch (${fmtMoney(salary, s.leagues[team.leagueId].currency)} pro Saison).`, kind: 'transfer', playerId: p.id });
   return { ok: true, reason: 'Vertrag unterschrieben!' };
 }
 
@@ -185,7 +185,7 @@ export function tradesClosed(s: GameState, league: string): boolean {
 
 export function evaluateTrade(s: GameState, otherTeamId: string, t: TradeProposal): Verdict & { score: number } {
   const me = s.teams[s.userTeamId], other = s.teams[otherTeamId];
-  if (tradesClosed(s, me.leagueId) || tradesClosed(s, other.leagueId)) return { ok: false, reason: 'Die Trade-Deadline ist vorbei. Transfers sind erst wieder in der Offseason möglich.', score: 0 };
+  if (tradesClosed(s, me.leagueId) || tradesClosed(s, other.leagueId)) return { ok: false, reason: 'Die Trade-Deadline ist vorbei. Trades sind erst wieder in der Offseason möglich.', score: 0 };
   if ([...t.get, ...t.give].some(id => s.players[id]?.loan)) return { ok: false, reason: 'Leihspieler können nicht getauscht werden.', score: 0 };
   const val = (ids: string[]) => ids.reduce((a, id) => a + tradeValue(s.players[id], s.season) * (s.players[id].transferListed && s.players[id].teamId !== s.userTeamId ? 0.8 : 1), 0);
   const pv = (ids: string[]) => ids.reduce((a, id) => { const k = s.picks.find(p => p.id === id)!; return a + pickValue(k.round) * protFactor(s, k, t.prot?.[id] ?? k.prot ?? 0); }, 0);
@@ -246,7 +246,7 @@ export function executeTrade(s: GameState, otherTeamId: string, t: TradeProposal
   const names = (ids: string[]) => ids.map(id => `${s.players[id].firstName} ${s.players[id].lastName}`).join(', ') || '–';
   unlock(s, 'trade');
   logTx(s, '🔄', `Trade mit ${s.teams[otherTeamId].name}: Neu ${names(t.get)}${t.getPicks.length ? ` + ${t.getPicks.length} Pick(s)` : ''}, abgegeben ${names(t.give)}${t.givePicks.length ? ` + ${t.givePicks.length} Pick(s)` : ''}${t.fee ? `, Ablöse ${fmtMoney(Math.abs(t.fee), s.leagues[team.leagueId].currency)} ${t.fee > 0 ? 'gezahlt' : 'erhalten'}` : ''}`, t.get[0] ?? t.give[0]);
-  addMessage(s, { from: 'Transfers', subject: `Transfer mit ${teamName(s.teams[otherTeamId])}`, body: `Neu: ${names(t.get)}${t.getPicks.length ? ` + ${t.getPicks.length} Pick(s)` : ''}. Abgegeben: ${names(t.give)}${t.givePicks.length ? ` + ${t.givePicks.length} Pick(s)` : ''}${t.fee ? `. Ablöse: ${fmtMoney(t.fee, s.leagues[team.leagueId].currency)}` : ''}.`, kind: 'transfer' });
+  addMessage(s, { from: 'Trades', subject: `Trade mit ${teamName(s.teams[otherTeamId])}`, body: `Neu: ${names(t.get)}${t.getPicks.length ? ` + ${t.getPicks.length} Pick(s)` : ''}. Abgegeben: ${names(t.give)}${t.givePicks.length ? ` + ${t.givePicks.length} Pick(s)` : ''}${t.fee ? `. Ablöse: ${fmtMoney(t.fee, s.leagues[team.leagueId].currency)}` : ''}.`, kind: 'transfer' });
 }
 
 /** KI-Teams machen gelegentlich Angebote für eigene Spieler. */

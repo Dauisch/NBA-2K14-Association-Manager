@@ -14,7 +14,7 @@ function statusKey(s: GameState, id: string) {
   return p ? `${p.teamId ?? 'FA'}|${p.transferListed ? 1 : 0}|${p.retired ? 1 : 0}` : 'gone';
 }
 
-/** Meldet Änderungen bei beobachteten Spielern (Vereinswechsel, vereinslos, Transferliste, Karriereende). */
+/** Meldet Änderungen bei beobachteten Spielern (Vereinswechsel, vereinslos, Trade-Block, Karriereende). */
 export function checkShortlist(s: GameState) {
   const seen = (s.shortlistSeen ??= {});
   for (const id of [...(s.shortlist ?? [])]) {
@@ -27,6 +27,6 @@ export function checkShortlist(s: GameState) {
     const name = `${p.firstName} ${p.lastName}`;
     if (!p.teamId && bt !== 'FA') addMessage(s, { from: 'Scouting', subject: `Beobachtet: ${name} ist vereinslos`, body: `${name} (OVR ${p.ovr}) ist jetzt Free Agent. Jetzt zuschlagen?`, kind: 'scout', playerId: p.id, action: { label: 'Verpflichten', route: `#/market/fa/${p.id}` } });
     else if (p.teamId && bt !== p.teamId) addMessage(s, { from: 'Scouting', subject: `Beobachtet: ${name} wechselt`, body: `${name} spielt jetzt für ${teamName(s.teams[p.teamId])}.`, kind: 'scout', playerId: p.id });
-    else if (p.transferListed && bl === '0') addMessage(s, { from: 'Scouting', subject: `Beobachtet: ${name} steht auf der Transferliste`, body: `${teamName(s.teams[p.teamId!])} gibt ${name} ab. Ein Angebot könnte günstig sein.`, kind: 'scout', playerId: p.id, action: { label: 'Anfragen', route: `#/market/trade/${p.id}` } });
+    else if (p.transferListed && bl === '0') addMessage(s, { from: 'Scouting', subject: `Beobachtet: ${name} steht auf dem Trade-Block`, body: `${teamName(s.teams[p.teamId!])} gibt ${name} ab. Ein Angebot könnte günstig sein.`, kind: 'scout', playerId: p.id, action: { label: 'Anfragen', route: `#/market/trade/${p.id}` } });
   }
 }

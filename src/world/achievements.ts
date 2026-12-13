@@ -23,7 +23,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'facility', icon: '🏗️', name: 'Bauherr', desc: 'Bau eine Einrichtung auf Stufe 5 aus.', check: s => Object.values(s.teams[s.userTeamId].facilities ?? {}).some(v => v >= 5) },
   { id: 'talent', icon: '🌱', name: 'Talentschmiede', desc: 'Hab einen Spieler mit höchstens 22 Jahren, der deutlich über Liganiveau liegt.', check: s => { const t = s.teams[s.userTeamId]; return teamPlayers(s, t.id).some(p => s.season - p.born <= 22 && p.ovr >= LEAGUE_BASE[t.leagueId] + 8); } },
   { id: 'cup', icon: '🥇', name: 'Pokalsieger', desc: 'Gewinne den BBL-Pokal.' },
-  { id: 'trade', icon: '🔄', name: 'Dealmaker', desc: 'Schließ einen Trade oder Transfer ab.' },
+  { id: 'trade', icon: '🔄', name: 'Dealmaker', desc: 'Schließ einen Trade oder Trade ab.' },
   { id: 'fa', icon: '✍️', name: 'Unterschrift', desc: 'Verpflichte einen Free Agent.' },
   { id: 'big', icon: '💥', name: 'Gala-Abend', desc: 'Ein Spieler deines Teams erzielt 40 Punkte oder mehr.' },
   { id: 'derby', icon: '⚔️', name: 'Herr der Stadt', desc: 'Gewinne ein Stadtderby.', check: s => userGames(s).some(g => won(s, g) && isDerby(s, g)) },

@@ -51,7 +51,7 @@ function todos(s: GameState): { icon: string; text: string; href: string; level:
   if (ps.length < lim.min) out.push({ icon: '👥', text: `Kader zu klein (${ps.length}/${lim.min}) – Spieler verpflichten`, href: '#/market/fa', level: 'bad' });
   if (ps.length > lim.max) out.push({ icon: '👥', text: `Kader zu groß (${ps.length}/${lim.max}) – Spieler abgeben`, href: '#/contracts', level: 'bad' });
   const offers = s.offers.filter(o => o.status === 'open' && o.toTeam === team.id).length;
-  if (offers) out.push({ icon: '📨', text: `${offers} Transferangebot${offers > 1 ? 'e' : ''} für deine Spieler`, href: '#/market/offers', level: 'warn' });
+  if (offers) out.push({ icon: '📨', text: `${offers} Trade-Angebot${offers > 1 ? 'e' : ''} für deine Spieler`, href: '#/market/offers', level: 'warn' });
   const starters = team.tactics.starters ?? [];
   const injStart = starters.map(id => s.players[id]).filter(p => p && p.injury && p.injury.daysOut > 0);
   if (injStart.length) out.push({ icon: '✚', text: `Verletzt in der Startfünf: ${injStart.map(p => p.lastName).join(', ')}`, href: '#/tactics', level: 'bad' });
@@ -142,7 +142,7 @@ export function Dashboard() {
         <div style={{ flex: '1 1 260px' }}><div class="small muted">Experten-Tipp vor der Saison</div><b>{team.name}: Platz {me} von {f.order.length} in der {lg.name}</b><div class="small muted">Favoriten: {f.order.slice(0, 3).map((id, i) => <>{i ? ', ' : ''}<a href={`#/team/${id}`}>{s.teams[id]?.name}</a></>)}</div></div>
         {mvp && <div class="small"><span class="muted">MVP-Tipp:</span> <a href={`#/player/${mvp.id}`}><b>{mvp.firstName} {mvp.lastName}</b></a> <span class="muted">({s.teams[mvp.teamId ?? '']?.abbr ?? ''})</span></div>}
       </div>; })()}
-    {played.length === 0 && s.history.length === 0 && <div class="card welcome">
+    {played.length === 0 && s.history.length === 0 && s.settings.tutorial !== false && <div class="card welcome">
       <b style={{ fontSize: 17 }}>Willkommen, {s.gmName || 'GM'}! <Icon e="👋" /></b>
       <div class="small muted" style={{ margin: '4px 0 10px' }}>Du bist General Manager von {teamName(team)}. Ziel des Vorstands: <b style={{ color: 'var(--text)' }}>{s.board.expectation}</b>. So legst du los:</div>
       <div class="row wrap" style={{ gap: 8 }}>

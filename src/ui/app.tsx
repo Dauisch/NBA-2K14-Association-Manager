@@ -1,7 +1,7 @@
 import { restorePortraits } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
-import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack } from './store';
+import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack, saveGame, setState } from './store';
 import { livePending } from './pages/live';
 import { nextUserGame } from '../world/season';
 import { runSim, continueLabel, isRunning, lastStop, type RunMode } from './runner';
@@ -47,7 +47,7 @@ import { SearchBox } from './search';
 const NAV: [string, string, string, string?][] = [
   ['', '🏠', 'Übersicht'], ['inbox', '✉️', 'Posteingang'], ['roster', '👥', 'Kader'], ['tactics', '📋', 'Taktik'], ['training', '🏋️', 'Training'], ['medical', '🩺', 'Medizin'],
   ['schedule', '📅', 'Spielplan'], ['standings', '🏆', 'Tabelle'], ['stats', '📊', 'Statistiken'],
-  ['market', '🔄', 'Transfers', 'Markt'], ['contracts', '✍️', 'Verträge'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'], ['press', '🎤', 'Presse & Fans'],
+  ['market', '🔄', 'Trades', 'Markt'], ['contracts', '✍️', 'Verträge'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'], ['press', '🎤', 'Presse & Fans'],
   ['history', '📜', 'Historie'], ['editor', '🛠️', 'Editor'], ['help', '❓', 'Hilfe'], ['settings', '⚙️', 'Einstellungen'],
 ];
 
@@ -77,6 +77,9 @@ function Shell({ route }: { route: string[] }) {
   const [ask, setAsk] = useState<Game | null>(null);
   const [remember, setRemember] = useState(false);
   const [search, setSearch] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Einstellungen öffnen als Pop-up über der aktuellen Seite
+  useEffect(() => { if (route[0] === 'settings') { setSettingsOpen(true); if (canGoBack()) goBack(); else go('/'); } }, [route[0]]);
   useEffect(() => {
     const tc = team.colors[0] === '#111111' || team.colors[0] === '#000000' ? team.colors[1] : team.colors[0];
     document.documentElement.style.setProperty('--team', tc);
@@ -186,6 +189,9 @@ function Shell({ route }: { route: string[] }) {
         {menu && <div class="card" style={{ position: 'absolute', right: 0, top: 56, zIndex: 50, width: 230, padding: 8 }}>
           {([['day', 'Einen Tag'], ['week', 'Eine Woche'], ['month', 'Einen Monat'], ['season', 'Bis Saisonende']] as [RunMode, string][]).map(([m, l]) =>
             <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => doRun(m)}><Icon e="⏩" /> {l}</button>)}
+          <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
+          <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
+          <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={async () => { setMenu(false); await saveGame(); setState(null); go('/new'); }}><Icon n="home" /> Speichern und Hauptmenü</button>
         </div>}
       </div>
     </header>
@@ -201,9 +207,10 @@ function Shell({ route }: { route: string[] }) {
     </nav>
     <main>{content}</main>
     <nav class="bottomnav">
-      {([['', '🏠', 'Home'], ['inbox', '✉️', 'Post'], ['roster', '👥', 'Kader'], ['standings', '🏆', 'Tabelle'], ['market', '🔄', 'Markt'], ['more', '☰', 'Mehr']] as const).map(([p, i, l]) =>
+      {([['', '🏠', 'Home'], ['inbox', '✉️', 'Post'], ['roster', '👥', 'Kader'], ['standings', '🏆', 'Tabelle'], ['market', '🔄', 'Trades'], ['more', '☰', 'Mehr']] as const).map(([p, i, l]) =>
         <a href={p === 'more' ? '#/menu' : `#/${p}`} class={page === (p === 'more' ? 'menu' : p) ? 'on' : ''}><Icon e={i} size={20} class="ico" />{l}</a>)}
     </nav>
+    {settingsOpen && <Modal wide onClose={() => setSettingsOpen(false)}><SettingsPage /></Modal>}
     {search && <SearchBox nav={NAV} onClose={() => setSearch(false)} />}
     {ask && <Modal onClose={() => setAsk(null)}>
       {(() => { const home = ask.home === s.userTeamId; const opp = s.teams[home ? ask.away : ask.home];

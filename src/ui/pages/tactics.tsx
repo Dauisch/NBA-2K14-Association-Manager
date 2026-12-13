@@ -16,6 +16,7 @@ import { skills, type SkillKey } from '../../engine/skills';
 import { Icon } from '../icons';
 import { COURT_FIBA, COURT_NBA } from '../court-draw';
 import { draggable } from '../dnd';
+import { Face } from '../portraits';
 
 /** Kurze Erklärung + Empfehlung je Taktik-Regler, berechnet aus dem eigenen Kader im Vergleich zur Liga. */
 function useAdvice(s: ReturnType<typeof useGame>, players: Player[]) {
@@ -104,30 +105,38 @@ export function TacticsPage({ tab }: { tab?: string }) {
     setSel(null);
   }
   const dnd = (id: string) => draggable(id, (a, b) => { setSel(null); swap(a, b); });
+  const faces = !!s.settings.tacFaces;
+  /** Kreis eines Spielers: Gesicht (falls gewählt und vorhanden) oder Trikotnummer */
+  const tok = (p: Player) => <div style={{ width: 54, height: 54, borderRadius: '50%', margin: '0 auto', boxShadow: sel === p.id ? '0 0 0 4px var(--accent)' : '0 3px 8px #0006' }}>
+    {faces && p.ext2k?.pt !== undefined ? <Face p={p} colors={[team.colors[0], sel === p.id ? '#fff' : team.colors[1]]} size={54} />
+      : <div style={{ width: 54, height: 54, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: team.colors[0], border: `3px solid ${sel === p.id ? '#fff' : team.colors[1]}`, color: contrast(team.colors[0]), fontWeight: 900, fontSize: 20 }}>{p.jersey}</div>}
+  </div>;
 
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Taktik & Aufstellung</h1><div class="spacer" />
       <span class="small muted">Head Coach: <b style={{ color: 'var(--text)' }}>{coach?.name ?? '–'}</b> {coach && <Stars n={stars(coach.rating)} />}</span>
-      <Seg value={view} onChange={v => { setView(v); history.replaceState(null, '', `#/tactics/${v}`); }} options={[['lineup', 'Aufstellung'], ['system', 'Spielsystem'], ['roles', 'Rollen & Vorgaben'], ['report', 'Auswertung']]} />
     </div>
+    <div class="tac-tabs"><Seg value={view} onChange={v => { setView(v); history.replaceState(null, '', `#/tactics/${v}`); }} options={[['lineup', 'Aufstellung'], ['system', 'Spielsystem'], ['roles', 'Rollen & Vorgaben'], ['report', 'Auswertung']]} /></div>
     {view === 'lineup' && <><div class="grid g2">
-      <Card title="Starting Five" right={<Seg value={tac.starters ? 'gm' : 'coach'} onChange={v => set(() => { tac.starters = v === 'coach' ? null : starters.map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} />}>
+      <Card title="Starting Five" right={<div class="row" style={{ gap: 6 }}><Seg value={faces ? 'face' : 'num'} onChange={v => set(() => { s.settings.tacFaces = v === 'face'; })} options={[['num', 'Nummer'], ['face', 'Gesicht']]} /><Seg value={tac.starters ? 'gm' : 'coach'} onChange={v => set(() => { tac.starters = v === 'coach' ? null : starters.map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} /></div>}>
         <div class="court-wrap">
           <HalfCourt ruleset={s.leagues[team.leagueId]?.ruleset ?? 'FIBA'} color={team.colors[0]} />
           {POSITIONS.map((pos, i) => { const p = starters[i]; const [x, y] = SLOT_XY[pos]; return p && <button key={pos} {...dnd(p.id)} class="court-tok" onClick={() => tap(p.id)} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, transform: 'translate(-50%,-50%)', background: 'none', border: 0, cursor: 'pointer', textAlign: 'center', color: '#fff' }}>
-            <div style={{ width: 54, height: 54, borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: team.colors[0], border: `3px solid ${sel === p.id ? '#fff' : team.colors[1]}`, color: contrast(team.colors[0]), fontWeight: 900, fontSize: 20, boxShadow: sel === p.id ? '0 0 0 4px var(--accent)' : '0 3px 8px #0006' }}>{p.jersey}</div>
+            {tok(p)}
             <div style={{ background: '#000b', borderRadius: 6, padding: '1px 6px', marginTop: 3, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{pos} · <span class="plink" onClick={e => { e.stopPropagation(); go(`/player/${p.id}`); }}>{p.lastName}</span> <span style={{ color: 'var(--accent2)' }}>{posRating(p.ratings, p.heightCm, pos)}</span></div>
           </button>; })}
         </div>
         <div class="small muted" style={{ marginTop: 8 }}>Spieler greifen und auf einen anderen ziehen, um zu tauschen (auf dem iPad kurz gedrückt halten). Antippen und dann den zweiten antippen geht auch.</div>
       </Card>
       <Card title="Bank">
-        {bench.map(p => <button key={p.id} class="list-item bench-row" {...dnd(p.id)} onClick={() => tap(p.id)} style={{ width: '100%', background: sel === p.id ? '#ffffff12' : 'none', border: 0, color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-          <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><span class="plink" title="Spielerprofil" style={{ flex: '1 1 0', minWidth: 60, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={e => { e.stopPropagation(); go(`/player/${p.id}`); }}>{p.firstName[0]}. {p.lastName}</span><DayRB p={p} /><Fitness p={p} />
-          <span class="small muted" title="Minutenlimit" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}><select value={tac.minutes[p.id] ?? ''} onClick={e => e.stopPropagation()} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; if (v) tac.minutes[p.id] = +v; else delete tac.minutes[p.id]; })} style={{ minHeight: 30, padding: '2px 4px' }}>
-            <option value="">frei</option>{[10, 15, 20, 25, 30, 34].map(m => <option value={m}>max {m}</option>)}
-          </select></span>
-        </button>)}
+        <div class="bench-grid">{bench.map(p => <div key={p.id} class="bench-tok">
+          <button class="bench-row" {...dnd(p.id)} onClick={() => tap(p.id)} title="Antippen oder auf einen Starter ziehen" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit' }}>{tok(p)}</button>
+          <div class="small" style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 96 }}><span class="plink" onClick={() => go(`/player/${p.id}`)}>{p.lastName}</span></div>
+          <div class="row" style={{ gap: 4, justifyContent: 'center' }}><span class="pos">{p.pos}</span><RB v={p.ovr} size="sm" /><Fitness p={p} /></div>
+          <select title="Minutenlimit" value={tac.minutes[p.id] ?? ''} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; if (v) tac.minutes[p.id] = +v; else delete tac.minutes[p.id]; })} style={{ minHeight: 28, padding: '1px 4px', fontSize: 12 }}>
+            <option value="">Minuten frei</option>{[10, 15, 20, 25, 30, 34].map(m => <option value={m}>max {m}</option>)}
+          </select>
+        </div>)}</div>
         {starters.map(p => tac.minutes[p.id] ? <div class="small muted"><a href={`#/player/${p.id}`}>{p.lastName}</a>: max {tac.minutes[p.id]} Min</div> : null)}
       </Card>
     </div>

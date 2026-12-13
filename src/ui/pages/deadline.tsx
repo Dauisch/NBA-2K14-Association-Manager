@@ -50,7 +50,7 @@ export function DeadlinePage() {
     <div class="grid g4">
       <div class="tile"><span class="muted small">Deadline</span><span class={`big ${st.open && st.left <= 1 && s.phase !== 'offseason' ? 'bad' : ''}`} style={{ fontSize: 18 }}>{head}</span></div>
       <div class="tile"><span class="muted small">Eure Rolle</span><span class="big">{MODE_TXT[mode][0]}</span><span class="small dim">nach Tabellenplatz</span></div>
-      <a class="tile" href="#/market/offers"><span class="muted small">Offene Angebote</span><span class={`big ${open.length ? 'good' : ''}`}>{open.length}</span><span class="small dim">{listed} Spieler auf der Transferliste</span></a>
+      <a class="tile" href="#/market/offers"><span class="muted small">Offene Angebote</span><span class={`big ${open.length ? 'good' : ''}`}>{open.length}</span><span class="small dim">{listed} Spieler auf dem Trade-Block</span></a>
       <div class="tile"><span class="muted small">Eure Trades</span><span class="big">{myGrades.length}</span><span class="small dim">{myGrades.length ? `Noten: ${myGrades.join(', ')}` : 'noch keiner in dieser Saison'}</span></div>
     </div>
     <Card title="Eure Lage">

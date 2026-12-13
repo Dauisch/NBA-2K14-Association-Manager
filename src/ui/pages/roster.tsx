@@ -142,7 +142,7 @@ function TwoWayCard() {
   return <>
     <h2 style={{ margin: '20px 0 10px' }}>Two-Way · G League <span class="small muted">{tw.length}/{TWO_WAY_SLOTS} Plätze</span></h2>
     <div class="card">
-      {!tw.length && <div class="small muted">Noch keine Two-Way-Spieler. Free Agents bis 25 mit höchstens 3 NBA-Jahren findest du unter <a href="#/market">Transfers → Free Agents</a>. Sie zählen nicht zum Kader und nicht zum Cap und dürfen bis zu {TWO_WAY_GAMES} NBA-Spiele machen (keine Playoffs).</div>}
+      {!tw.length && <div class="small muted">Noch keine Two-Way-Spieler. Free Agents bis 25 mit höchstens 3 NBA-Jahren findest du unter <a href="#/market">Trades → Free Agents</a>. Sie zählen nicht zum Kader und nicht zum Cap und dürfen bis zu {TWO_WAY_GAMES} NBA-Spiele machen (keine Playoffs).</div>}
       {tw.map(p => { const w = p.twoWay!; const full = w.gp >= TWO_WAY_GAMES; const cb = convertBlock(s, p);
         return <div class="list-item wrap"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span>
           <span class={`pill small ${w.up ? 'good' : ''}`}>{w.up ? 'NBA-Kader' : 'G League'}</span>
@@ -156,11 +156,11 @@ function TwoWayCard() {
   </>;
 }
 
-/** Kleine Status-Symbole am Namen: Vertragsjahr, Transferliste, Nationalspieler, offene Versprechen. */
+/** Kleine Status-Symbole am Namen: Vertragsjahr, Trade-Block, Nationalspieler, offene Versprechen. */
 function Flags({ s, p }: { s: GameState; p: Player }) {
   const f: [string, string][] = [];
   if (p.contract && p.contract.expires <= s.season && !p.youth) f.push(['📝', `Vertragsjahr: Der Vertrag läuft nach dieser Saison aus${p.cy ? '. Er spielt um seinen nächsten Vertrag (+1 Tagesform)' : ''}`]);
-  if (p.transferListed) f.push(['🏷️', 'Steht auf der Transferliste']);
+  if (p.transferListed) f.push(['🏷️', 'Steht auf dem Trade-Block']);
   if (p.farm) f.push([s.teams[s.userTeamId].leagueId === 'NBA' ? '🏟️' : '🔁', s.teams[s.userTeamId].leagueId === 'NBA' ? 'In der G League' : 'Doppellizenz (ProA)']);
   if (p.tenDay) f.push(['⏱️', `Zehn-Tages-Vertrag bis Tag ${p.tenDay.until}`]);
   if (p.suspended) f.push(['⛔', `Gesperrt für ${p.suspended} Spiel(e) nach Platzverweis`]);

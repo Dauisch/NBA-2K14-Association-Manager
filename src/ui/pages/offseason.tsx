@@ -196,7 +196,7 @@ export function OffseasonPage() {
     </Card>}
 
     {step === 'freeagency' && <Card title="Free Agency">
-      <div>Jetzt kannst du vereinslose Spieler verpflichten und Transfers machen. Die KI-Teams schlagen zu, sobald du die neue Saison startest.</div>
+      <div>Jetzt kannst du vereinslose Spieler verpflichten und Trades machen. Die KI-Teams schlagen zu, sobald du die neue Saison startest.</div>
       <div class="row wrap" style={{ marginTop: 10 }}>
         <a class="btn team" href="#/market/fa">Free Agents ansehen</a><a class="btn" href="#/market/trade">Tausch / Ablöse</a><a class="btn" href="#/roster">Kader</a>
         <div class="spacer" />

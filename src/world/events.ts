@@ -172,7 +172,7 @@ export function weeklyEvents(s: GameState, rng: Rng) {
         [
           { label: 'Mehr Minuten versprechen', hint: 'Moral steigt, er erwartet ab jetzt 22+ Minuten', effect: 'promise' },
           { label: 'Rolle erklären', hint: 'kleiner Moral-Effekt, je nach Persönlichkeit', effect: 'explain' },
-          { label: 'Er kann gehen', hint: 'Moral sinkt, er wird auf die Transferliste gesetzt', effect: 'list' },
+          { label: 'Er kann gehen', hint: 'Moral sinkt, er wird auf den Trade-Block gesetzt', effect: 'list' },
         ]);
     }
     // Wunsch nach Verlängerung
@@ -190,7 +190,7 @@ export function weeklyEvents(s: GameState, rng: Rng) {
       ask(s, p, 'transferRequest', `${p.firstName} ${p.lastName} will wechseln`,
         `Sein Agent ruft an: ${p.lastName} ist unzufrieden und bittet um einen Wechsel. „Er sieht hier keine Zukunft mehr.“\n\nDie Presse hat schon Wind davon bekommen.`,
         [
-          { label: 'Auf die Transferliste setzen', hint: 'Moral steigt etwas, andere Teams fragen eher an', effect: 'reqList' },
+          { label: 'Auf den Trade-Block setzen', hint: 'Moral steigt etwas, andere Teams fragen eher an', effect: 'reqList' },
           { label: 'Versuchen, ihn zu überzeugen', hint: 'gelingt eher bei loyalen Spielern und gutem Head Coach', effect: 'reqStay' },
           { label: 'Wechsel ablehnen', hint: 'Moral und Form sinken, die Kabine bekommt es mit', effect: 'reqDeny' },
         ], 'Spieleragent');
@@ -288,12 +288,12 @@ export function resolveEvent(s: GameState, m: Message, idx: number): string {
     case 'surgery': if (p.injury) p.injury.daysOut *= 1.15; p.hidden.injuryProne = Math.max(0, p.hidden.injuryProne - 8); out = 'Operation erfolgreich verlaufen.'; break;
     case 'promise': mor(14); p.promises.push({ kind: 'minutes', due: s.day + 42, text: 'mehr Spielzeit', base: promiseBase(s, p) }); p.mood = 'Freut sich auf mehr Spielzeit'; out = `${p.lastName} ist erleichtert. Du hast 6 Wochen Zeit, das Versprechen zu halten.`; break;
     case 'explain': { const d = p.hidden.ego > 65 ? -4 : p.hidden.professionalism > 60 ? 7 : 2; mor(d); out = d > 0 ? `${p.lastName} akzeptiert seine Rolle.` : `${p.lastName} ist nicht überzeugt.`; break; }
-    case 'list': mor(-15); p.transferListed = true; p.mood = 'Fühlt sich abgeschoben'; out = `${p.lastName} steht auf der Transferliste. Andere Teams werden eher anfragen.`; break;
+    case 'list': mor(-15); p.transferListed = true; p.mood = 'Fühlt sich abgeschoben'; out = `${p.lastName} steht auf dem Trade-Block. Andere Teams werden eher anfragen.`; break;
     case 'talk': out = 'Ab zur Vertragsseite.'; break;
     case 'later': mor(-4); out = 'Der Agent ist etwas enttäuscht.'; break;
     case 'family': { const t = s.teams[s.userTeamId]; t.finances.cash -= Math.round(t.finances.budget * 0.004); mor(16); out = `${p.lastName} blüht auf.`; break; }
     case 'mentor': mor(p.ratings.teamwork > 60 ? 10 : 5); out = 'Der Mentor kümmert sich.'; break;
-    case 'reqList': mor(8); p.transferListed = true; p.mood = 'Hofft auf einen Wechsel'; out = `${p.lastName} steht auf der Transferliste. Er bedankt sich für die Offenheit.`; break;
+    case 'reqList': mor(8); p.transferListed = true; p.mood = 'Hofft auf einen Wechsel'; out = `${p.lastName} steht auf dem Trade-Block. Er bedankt sich für die Offenheit.`; break;
     case 'reqStay': {
       const hc = headCoach(s, s.userTeamId);
       const chance = clamp(0.2 + p.hidden.loyalty / 200 + ((hc?.manMgmt ?? 50) - 50) / 150 - (p.hidden.ambition - 50) / 250, 0.1, 0.85);

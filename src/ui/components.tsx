@@ -62,7 +62,7 @@ export function TeamLink({ t, short }: { t: Team; short?: boolean }) {
   </a>;
 }
 
-export function Flag({ nat }: { nat: string }) { return <span class="nat" title={NAT_NAMES[nat] ?? nat}>{nat}</span>; }
+export function Flag({ nat }: { nat: string }) { if (!nat || nat === 'XX') return null; return <span class="nat" title={NAT_NAMES[nat] ?? nat}>{nat}</span>; }
 
 export function PlayerLink({ p }: { p: Player }) {
   return <a href={`#/player/${p.id}`} style={{ color: 'inherit' }}>{p.firstName} {p.lastName}</a>;
@@ -104,12 +104,12 @@ export function LeaguePicker({ s, value, onChange }: { s: GameState; value: stri
   </div>;
 }
 
-export function Modal({ children, onClose }: { children: ComponentChildren; onClose: () => void }) {
+export function Modal({ children, onClose, wide }: { children: ComponentChildren; onClose: () => void; wide?: boolean }) {
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
-  return <div class="modal-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div class="modal"><button class="modal-x" title="Schließen (Esc)" aria-label="Schließen" onClick={onClose}><Icon n="close" size={18} /></button>{children}</div></div>;
+  return <div class="modal-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div class={wide ? 'modal wide' : 'modal'}><button class="modal-x" title="Schließen (Esc)" aria-label="Schließen" onClick={onClose}><Icon n="close" size={18} /></button>{children}</div></div>;
 }
 
 export interface Col<T> { key: string; label: string; get: (r: T) => number | string; render?: (r: T) => ComponentChildren; align?: 'r' | 'c'; title?: string; hide?: boolean }

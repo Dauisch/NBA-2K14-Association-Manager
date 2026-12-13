@@ -167,7 +167,7 @@ const INJURY_NAMES: Record<number, string> = { 68: 'Wadenzerrung' };
 export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng, salaryScale: number): Player {
   const pos: Pos = POSITIONS[rp.pos] ?? 'SF';
   const age = clamp(season - 1 - rp.birth.year, 18, 45);
-  const p = generatePlayer({ pos, ovr: 70, age, nat: 'USA', league: 'NBA', season, heightCm: Math.round(rp.heightCm) }, rng);
+  const p = generatePlayer({ pos, ovr: 70, age, nat: 'XX', league: 'NBA', season, heightCm: Math.round(rp.heightCm) }, rng);
   p.firstName = rp.firstName; p.lastName = rp.lastName; p.real = true; p.pos = pos;
   p.born = rp.birth.year; p.heightCm = Math.round(rp.heightCm); p.weightKg = Math.round(rp.weightLb * 0.4536);
   p.jersey = rp.number;

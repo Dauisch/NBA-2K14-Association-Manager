@@ -72,7 +72,7 @@ export function loanOut(s: GameState, p: Player, teamId: string): { ok: boolean;
     p.mood = `In Europa geparkt (${t.name})`;
     const me = s.teams[s.userTeamId];
     if (me.tactics.starters?.includes(p.id)) me.tactics.starters = null;
-    addMessage(s, { from: 'Transfers', subject: `${p.lastName} spielt ein Jahr in Europa`, kind: 'transfer', playerId: p.id,
+    addMessage(s, { from: 'Trades', subject: `${p.lastName} spielt ein Jahr in Europa`, kind: 'transfer', playerId: p.id,
       body: `${p.firstName} ${p.lastName} spielt die nächste Saison für ${teamName(t)}. Die Draft-Rechte bleiben bei uns, sein Rookie-Vertrag ruht und zählt nicht zum Cap. Zum Saisonende kommt er zurück und du entscheidest neu.` });
     logTx(s, '🌍', `${p.firstName} ${p.lastName} in Europa geparkt: ${teamName(t)}`, p.id);
     return { ok: true, text: `${p.lastName} ist in Europa geparkt.` };
@@ -83,7 +83,7 @@ export function loanOut(s: GameState, p: Player, teamId: string): { ok: boolean;
   p.morale = Math.min(100, p.morale + 6); // Spielzeit in Aussicht
   const me = s.teams[s.userTeamId];
   if (me.tactics.starters?.includes(p.id)) me.tactics.starters = null;
-  addMessage(s, { from: 'Transfers', subject: `${p.lastName} an ${teamName(t)} verliehen`, kind: 'transfer', playerId: p.id,
+  addMessage(s, { from: 'Trades', subject: `${p.lastName} an ${teamName(t)} verliehen`, kind: 'transfer', playerId: p.id,
     body: `${p.firstName} ${p.lastName} spielt bis zum Saisonende für ${teamName(t)}. Der Klub zahlt sein Gehalt. Zum Saisonende kommt er zurück.` });
   logTx(s, '🔁', `${p.firstName} ${p.lastName} an ${teamName(t)} verliehen`, p.id);
   return { ok: true, text: `${p.lastName} ist an ${t.name} verliehen.` };

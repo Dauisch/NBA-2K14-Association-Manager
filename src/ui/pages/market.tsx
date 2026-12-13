@@ -30,7 +30,7 @@ export function MarketPage({ tab, arg }: { tab?: string; arg?: string }) {
   const ul = s.teams[s.userTeamId].leagueId;
   const dl = deadlineDay(s, ul), closed = tradesClosed(s, ul);
   return <div class="grid" style={{ gap: 14 }}>
-    <div class="page-h"><h1>Transfers</h1>
+    <div class="page-h"><h1>Trades</h1>
       {s.phase !== 'offseason' && <span class={`pill ${closed ? 'bad' : dl - s.day <= 7 ? 'warn' : ''}`}>{closed ? 'Trade-Deadline vorbei – nur Free Agents' : `Trade-Deadline: ${fmtD(s, dl, { day: 'numeric', month: 'short' })} (in ${dl - s.day} Tagen)`}</span>}
       <a class="btn small" href="#/deadline"><Icon e="⏰" /> Deals der Saison</a>
       <div class="spacer" />
@@ -143,7 +143,7 @@ function Search({ watch, pre }: { watch?: boolean; pre?: string }) {
     && (lg === 'all' || (lg === 'FA' ? !p.teamId : p.teamId && s.teams[p.teamId].leagueId === lg)) && (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!arch || archetype(p) === arch) && (!listed || p.transferListed));
   const cols: Col<Player>[] = [
     { key: 'name', label: 'Name', get: p => p.lastName, render: p => <a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 650 }}><Flag nat={p.nat} /> {p.firstName} {p.lastName}</a> },
-    { key: 'team', label: 'Team', get: p => p.teamId ?? '', render: p => p.teamId ? <span class="row" style={{ gap: 6 }}><TeamLink t={s.teams[p.teamId]} short />{p.transferListed && <span class="pill warn small" title="Steht auf der Transferliste">TL</span>}</span> : <span class="pill warn">FA</span> },
+    { key: 'team', label: 'Team', get: p => p.teamId ?? '', render: p => p.teamId ? <span class="row" style={{ gap: 6 }}><TeamLink t={s.teams[p.teamId]} short />{p.transferListed && <span class="pill warn small" title="Steht auf dem Trade-Block">TL</span>}</span> : <span class="pill warn">FA</span> },
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
     { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
@@ -154,7 +154,7 @@ function Search({ watch, pre }: { watch?: boolean; pre?: string }) {
     { key: 'act', label: '', get: () => 0, render: p => <a class="btn sm" href={p.teamId ? `#/market/trade/${p.id}` : `#/market/fa/${p.id}`}>{p.teamId ? 'Anfragen' : 'Verpflichten'}</a> },
   ];
   if (watch) return list.length ? <div class="card pad0"><Table key="watch" rows={list} cols={[...cols.slice(0, -1), { key: 'rm', label: '', get: () => 0, render: p => <div class="row" style={{ justifyContent: 'flex-end' }}>{cols[cols.length - 1].render!(p)}<button class="btn sm ghost" title="Entfernen" onClick={() => { toggleShortlist(s, p.id); commit(); }}>✕</button></div> }]} initial={['ovr', -1]} /></div>
-    : <Card><div class="muted">Noch niemand beobachtet. Auf jeder Spielerseite gibt es „☆ Beobachten“. Du bekommst dann Bescheid, wenn der Spieler vereinslos wird, wechselt oder auf die Transferliste kommt.</div></Card>;
+    : <Card><div class="muted">Noch niemand beobachtet. Auf jeder Spielerseite gibt es „☆ Beobachten“. Du bekommst dann Bescheid, wenn der Spieler vereinslos wird, wechselt oder auf den Trade-Block kommt.</div></Card>;
   return <>
     <Card>
       <div class="row wrap">
@@ -163,7 +163,7 @@ function Search({ watch, pre }: { watch?: boolean; pre?: string }) {
         <select value={lg} onChange={e => setLg((e.target as HTMLSelectElement).value)}><option value="all">Alle Ligen</option><option value="NBA">NBA</option><option value="EL">EuroLeague</option><option value="BBL">BBL</option>{Object.values(s.leagues).filter(l => !['NBA', 'EL', 'BBL'].includes(l.id)).map(l => <option value={l.id}>{l.name}</option>)}<option value="FA">Vereinslos</option></select>
         <select value={arch} onChange={e => setArch((e.target as HTMLSelectElement).value)}><option value="">Alle Typen</option>{['Floor General', 'Scoring Guard', '3&D Wing', 'Slasher', 'Point Forward', 'Stretch Four', 'Rim Runner', 'Post Scorer', 'Rim Protector', 'Two-Way Star', 'Allrounder'].map(a => <option>{a}</option>)}</select>
         <label class="small muted">max. Alter <input type="number" value={maxAge} style={{ width: 70 }} onInput={e => setMaxAge(+(e.target as HTMLInputElement).value || 40)} /></label>
-        <label class="small muted"><input type="checkbox" checked={listed} onChange={e => setListed((e.target as HTMLInputElement).checked)} /> nur Transferliste</label>
+        <label class="small muted"><input type="checkbox" checked={listed} onChange={e => setListed((e.target as HTMLInputElement).checked)} /> nur Trade-Block</label>
         <label class="small muted">min. OVR <input type="number" value={minOvr} style={{ width: 70 }} onInput={e => setMinOvr(+(e.target as HTMLInputElement).value || 0)} /></label>
       </div>
     </Card>
@@ -225,7 +225,7 @@ function Trade({ pre }: { pre?: string }) {
         {msg && <div style={{ marginTop: 6, fontWeight: 650 }}>{msg}</div>}
       </div>
       <button class="btn" disabled={!(prop.get.length || prop.getPicks.length || prop.give.length || prop.givePicks.length)} title="Lässt den Co-GM ein passendes Paket suchen" onClick={() => { const r = suggestTrade(s, other, prop); if (r) { setProp(r.prop); setMsg(r.text); } else setMsg('Kein passendes Paket gefunden. Versuch es mit anderen Spielern oder einem anderen Team.'); }}><Icon e="🔎" /> Was wollt ihr dafür?</button>
-      <button class="btn primary" disabled={!ev} onClick={() => { const r = evaluateTrade(s, other, prop); setMsg(r.reason); if (r.ok) { executeTrade(s, other, prop); commit(); toast('Transfer abgeschlossen!'); setProp({ give: [], get: [], givePicks: [], getPicks: [], fee: 0 }); } }}>Angebot abschicken</button>
+      <button class="btn primary" disabled={!ev} onClick={() => { const r = evaluateTrade(s, other, prop); setMsg(r.reason); if (r.ok) { executeTrade(s, other, prop); commit(); toast('Trade abgeschlossen!'); setProp({ give: [], get: [], givePicks: [], getPicks: [], fee: 0 }); } }}>Angebot abschicken</button>
     </div>
   </>;
 }
@@ -241,7 +241,7 @@ function Offers() {
       <span>will <b>{o.playerIds.map(id => s.players[id]?.lastName).join(', ')}</b> für {o.fee ? <b>{fmtMoney(o.fee, cur)}</b> : <b>{o.getPlayerIds.map(id => `${s.players[id]?.firstName} ${s.players[id]?.lastName} (OVR ${s.players[id]?.ovr})`).join(', ')}</b>}</span>
       <div class="spacer" />
       <button class="btn sm" onClick={() => { o.status = 'rejected'; commit(); }}>Ablehnen</button>
-      <button class="btn sm primary" onClick={() => { acceptOffer(s, o); commit(); toast(o.status === 'accepted' ? 'Transfer abgeschlossen' : 'Angebot nicht mehr gültig'); }}>Annehmen</button>
+      <button class="btn sm primary" onClick={() => { acceptOffer(s, o); commit(); toast(o.status === 'accepted' ? 'Trade abgeschlossen' : 'Angebot nicht mehr gültig'); }}>Annehmen</button>
     </div>)}
   </Card>;
 }

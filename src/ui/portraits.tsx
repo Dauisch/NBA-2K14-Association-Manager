@@ -13,6 +13,8 @@ const DIR_KEY = 'bm-mod-dir';
 const CACHE = 'bm-pt-';
 const THUMB = 192;
 const LOGO_CACHE = 'bm-logo-';
+const OWN = 'bm-own-';
+const ownUrls = new Map<string, Promise<string | null>>();
 
 export type PortraitStatus = 'unsupported' | 'none' | 'permission' | 'ready' | 'error';
 let status: PortraitStatus = typeof window !== 'undefined' && typeof (window as any).showDirectoryPicker === 'function' ? 'none' : 'unsupported';
@@ -107,24 +109,67 @@ export function usePortraitStatus() {
   return portraitInfo();
 }
 
-function usePortrait(id: number | undefined) {
+/** Schlüssel für eigene Bilder: Porträt-Nummer aus der .ROS (bleibt über Spielstände gleich), sonst Spieler-ID */
+export const ownKey = (p: Player) => p.ext2k ? `r${p.ext2k.idx}` : `p${p.id}`;
+
+function ownUrl(key: string): Promise<string | null> {
+  let u = ownUrls.get(key);
+  if (!u) { u = get(OWN + key).then(b => b instanceof Blob ? URL.createObjectURL(b) : null).catch(() => null); ownUrls.set(key, u); }
+  return u;
+}
+
+/** Eigenes Bild speichern (quadratisch zugeschnitten, 256 px, nur lokal) */
+export async function setOwnImage(p: Player, file: File | null) {
+  const key = ownKey(p);
+  if (!file) await del(OWN + key);
+  else {
+    const img = await createImageBitmap(file);
+    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 256;
+    c.getContext('2d')!.drawImage(img, (img.width - n) / 2, 0, n, n, 0, 0, 256, 256);
+    const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/webp', 0.88));
+    if (blob) await set(OWN + key, blob);
+  }
+  ownUrls.delete(key); emit();
+}
+
+/** Viele Bilder auf einmal: Dateiname = „Vorname Nachname“ (auch mit _ oder -) oder Porträt-Nummer */
+export async function importOwnImages(files: File[], players: Player[]): Promise<number> {
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const byName = new Map(players.map(p => [norm(`${p.firstName} ${p.lastName}`), p]));
+  const byPt = new Map(players.filter(p => p.ext2k?.pt !== undefined).map(p => [String(p.ext2k!.pt), p]));
+  let n = 0;
+  for (const f of files) {
+    const base = norm(f.name.replace(/\.[^.]+$/, ''));
+    const p = byName.get(base) ?? byPt.get(base.replace(/^0+/, ''));
+    if (p) { await setOwnImage(p, f); n++; }
+  }
+  return n;
+}
+
+function usePortrait(p: Player) {
   const st = usePortraitStatus().status;
   const [url, setUrl] = useState<string | null>(null);
+  const id = p.ext2k?.pt, key = ownKey(p);
   useEffect(() => {
     let live = true; setUrl(null);
-    if (id !== undefined && id >= 0) portraitUrl(id).then(u => { if (live) setUrl(u); });
+    ownUrl(key).then(own => own ?? (id !== undefined && id >= 0 ? portraitUrl(id) : null)).then(u => { if (live) setUrl(u); });
     return () => { live = false; };
-  }, [id, st]);
+  }, [id, key, st, ownUrls.has(key)]);
   return url;
 }
 
 /** Gesicht des Spielers aus dem Mod-Ordner, sonst die Trikotnummer im Kreis. */
 export function Face({ p, colors, size = 76 }: { p: Player; colors: [string, string] | string[]; size?: number }) {
-  const url = usePortrait(p.ext2k?.pt);
+  const url = usePortrait(p);
   const base = { width: size, height: size, borderColor: colors[1], borderWidth: size < 40 ? 2 : 3 } as Record<string, any>;
   if (url) return <div class="avatar face" style={{ ...base, background: `linear-gradient(160deg, ${colors[0]}, var(--panel2))` }}><img src={url} alt="" /></div>;
   if (size < 40) return <div class="avatar" style={{ ...base, background: 'var(--panel3)', borderColor: 'var(--line)', color: 'var(--dim)' }}><Icon n="user" size={Math.round(size * 0.55)} /></div>;
-  return <div class="avatar" style={{ ...base, background: colors[0], color: contrast(colors[0]), fontSize: Math.round(size * 0.45) }}>{p.jersey}</div>;
+  // Erzeugter Platzhalter: Silhouette in Teamfarben mit Trikotnummer
+  const fg = contrast(colors[0]);
+  return <div class="avatar face" style={{ ...base, background: `linear-gradient(160deg, ${colors[0]}, var(--panel2))`, position: 'relative' }}>
+    <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="40" r="19" fill={fg} opacity="0.28" /><path d="M14 100C14 76 30 64 50 64S86 76 86 100Z" fill={fg} opacity="0.28" /></svg>
+    <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fg, fontFamily: 'var(--num)', fontWeight: 800, fontSize: Math.round(size * 0.36), textShadow: '0 2px 6px #0008' }}>{p.jersey}</span>
+  </div>;
 }
 
 async function makeLogoUrl(abbr: string): Promise<string | null> {

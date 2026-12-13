@@ -1,5 +1,5 @@
 import { teamName } from './state';
-// Gerüchteküche: wöchentliche Transfergerüchte aus den Medien. Hinweise auf wechselwillige Spieler anderer Klubs
+// Gerüchteküche: wöchentliche Trade-Gerüchte aus den Medien. Hinweise auf wechselwillige Spieler anderer Klubs
 // und auf Klubs, die eigene Spieler beobachten.
 import type { Rng } from '../engine/rng';
 import type { GameState } from './state';
@@ -27,7 +27,7 @@ export function weeklyRumors(s: GameState, rng: Rng) {
     const top = cands.sort((a, b) => b.ovr - a.ovr).slice(0, 8);
     if (top.length) {
       const p = rng.pick(top); const t = s.teams[p.teamId!];
-      const why = p.transferListed ? 'steht auf der Transferliste und' : p.morale < 30 ? 'ist sauer über seine Rolle und' : 'ist unzufrieden und';
+      const why = p.transferListed ? 'steht auf dem Trade-Block und' : p.morale < 30 ? 'ist sauer über seine Rolle und' : 'ist unzufrieden und';
       out.push({ day: s.day, pid: p.id, teamId: t.id, text: `${rng.pick(OUTLETS)}: ${p.firstName} ${p.lastName} (${t.abbr}, ${p.pos}, OVR ${p.ovr}) ${why} wäre für das richtige Angebot zu haben.` });
     }
   }

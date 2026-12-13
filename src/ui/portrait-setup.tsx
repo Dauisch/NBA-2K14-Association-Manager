@@ -1,7 +1,9 @@
 // Einrichtung der Spielerbilder (Mod-Ordner freigeben) für Startseite und Einstellungen
 import { Card } from './components';
 import { Icon } from './icons';
-import { connectModFolder, forgetModFolder, usePortraitStatus } from './portraits';
+import { connectModFolder, forgetModFolder, usePortraitStatus, importOwnImages } from './portraits';
+import { useGame } from './store';
+import { toast } from './components';
 
 export function PortraitSetup() {
   const i = usePortraitStatus();
@@ -18,10 +20,16 @@ export function PortraitSetup() {
       </> : <button class="btn" onClick={() => connectModFolder()}><Icon n="image" /> Mod-Ordner freigeben</button>}
     </div>
     {i.status === 'error' && <div class="small" style={{ color: 'var(--bad)', marginTop: 6 }}>{i.error}</div>}
-    <div class="small muted" style={{ marginTop: 6 }}>Wähle den Ordner deines 2K14-Mods mit <code>portrait.iff</code> und <code>portrait.cdf</code>. Die Bilder werden nur in deinem Browser gelesen und angezeigt, nichts wird hochgeladen. Spieler ohne Porträt zeigen ihre Trikotnummer.</div>
+    <div class="small muted" style={{ marginTop: 6 }}>Wähle den Ordner deines 2K14-Mods mit <code>portrait.iff</code> und <code>portrait.cdf</code>. Die Bilder werden nur in deinem Browser gelesen und angezeigt, nichts wird hochgeladen. Spieler ohne Porträt bekommen einen Platzhalter in Teamfarben.</div>
   </div>;
 }
 
 export function PortraitCard() {
-  return <Card title="Spielerbilder"><PortraitSetup /></Card>;
+  const s = useGame();
+  return <Card title="Spielerbilder"><PortraitSetup />
+    <div class="row wrap" style={{ gap: 12, marginTop: 14 }}>
+      <label class="btn"><Icon n="upload" /> Eigene Bilder hochladen<input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={async e => { const fs = [...((e.target as HTMLInputElement).files ?? [])]; const n = await importOwnImages(fs, Object.values(s.players)); toast(`${n} von ${fs.length} Bildern zugeordnet`); }} /></label>
+      <span class="small muted">Dateiname = Spielername (z. B. „Vorname Nachname.png“) oder Porträt-Nummer. Einzeln geht es im Spielerprofil über das Bild-Symbol am Gesicht. Die Bilder bleiben nur in deinem Browser.</span>
+    </div>
+  </Card>;
 }

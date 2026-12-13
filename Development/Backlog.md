@@ -1,0 +1,31 @@
+# Backlog (Stand 13.12.2026, aus Luis' Feedback)
+
+Reihenfolge = Priorität. ✓ = erledigt.
+
+## A. Schnelle UI-Punkte
+✓ 1. „Transfers“ heißt überall „Trades“.
+✓ 2. Spielerprofil: Gesicht deutlich größer.
+✓ 3. Herkunft: nicht mehr jeder „USA“ (bis die Faktendatenbank da ist: Nation unbekannt statt falsch).
+✓ 4. Taktik: Umschalter Nummer/Gesicht; Bank als Kreise statt ganzer Zeilen; Spielsystem und Rollen nicht rechts oben, sondern Mitte/unten; Ziehen per Maus und auf dem iPad per kurzem Halten.
+✓ 5. Start: Frage „Mit Tutorial spielen?“. Hauptmenü leichter erreichbar.
+✓ 6. Einstellungen (inkl. Verhandlungs-Schwierigkeit) als Pop-up statt verstreut im Spiel.
+
+## B. Mittel
+7. Draft-System mit echten Draft-Klassen: KMTS-Klassen 2027–2030 (.FDC im Mod-Ordner) lesen, Draft im Manager, Gedraftete in freie .ROS-Plätze schreiben (mit gültigem Gesichtsblock, damit sie im Spiel nicht unsichtbar sind). Ab 2031 eigene Klassen erzeugen, gleiches Schreiben.
+8. Rückschreiben in die .ROS (Plan Schritt 5) und Ablauf „eigenes Spiel in 2K14 spielen → Box-Score per Screenshot importieren“.
+9. OVR wie in 2K: Formel aus ~30 im Spiel abgelesenen Gesamtwerten (Luis), 2K-Originalwerte im Profil zeigen.
+10. G-League: Spieler runterschicken (Kaderplatz frei, Gehalt läuft weiter, wie in der NBA); Two-Way gibt es schon.
+11. Trade-Suche wie in 2K: eigene Spieler wählen → Angebote aller Teams; Hilfe durch die lokale KI (Ollama).
+12. „Weiter“ simuliert Tage mit Ereignissen (Disziplin, Presse, Verletzungen, Wünsche), die Entscheidungen verlangen.
+
+## C. Groß
+13. Faktendatenbank ohne Namen: Herkunft, Auszeichnungen (MVP, DPOY …), Spannweite, Werdegang je Spieler. Im Repo nur unter einem Schlüssel aus der .ROS (z. B. Hash von Name + Geburtsdatum), Namen kommen nur aus der Datei. Ohne .ROS: fiktive Namen.
+14. Training mit Gewicht: Intensität ↔ Verletzungsrisiko, Trainer- und Ärztequalität wirken spürbar, Entscheidungen statt Klicks.
+15. Einrichtungen wie in Dream League Soccer: Fanzone (Rabattaktionen), Rekrutierungszentrum (Scouts), Trainingszentrum, Medizin, Unterkunft; mit Geld ausbauen; schräge 3D- oder Pixel-Ansicht (Vorlage: 3D-Vorschau aus Luis' Wirtschaftssimulator). Luis' Screenshots (13.12.) dienen nur als Anregung, eigenes Design: Campus mit Halle (Kapazität), Trainingszentrum, Medizin (weniger Verletzungen), Scouting/Rekrutierung, Fanzone, Kommerz, Unterkunft; je 1–5 Sterne mit konkreten Boni und Ausbaukosten.
+16. Englische Oberfläche (Sprachumschalter).
+17. Trikots anpassen: schwierig, da im Spiel selbst; zurückgestellt.
+
+## Nachträge 13.12. (Luis)
+18. Draft-Test im Spiel vorab: Test-.ROS mit 1–2 gedrafteten Spielern (gültiger Gesichtsblock, generisches Gesicht), Luis spielt damit, erst danach Draft-Schreiben freigeben.
+✓ 19. Spieler ohne Porträt: erzeugter Platzhalter (Silhouette in Teamfarben mit Initialen) statt leer/schwarz. 
+✓ 20. Eigenes Bild je Spieler: Bearbeiten-Knopf im Spielerprofil → Bild wählen (nur lokal in IndexedDB); in den Einstellungen mehrere auf einmal (Dateiname = Name oder Porträt-Nummer).

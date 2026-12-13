@@ -5,7 +5,7 @@ import type { DbFile } from '../../world/create';
 import { newGame, rankInLeague, expectationFor } from '../../world/create';
 import type { GameState } from '../../world/state';
 import { setState, saveGame, listSaves, loadGame, deleteSave, go, type SaveMeta } from '../store';
-import { TeamBadge, toast } from '../components';
+import { TeamBadge, toast, Seg } from '../components';
 import type { Team } from '../../engine/types';
 import { Icon } from '../icons';
 import { PortraitSetup } from '../portrait-setup';
@@ -16,6 +16,7 @@ export function StartPage() {
   const [team, setTeam] = useState<string>('');
   const [gm, setGm] = useState('');
   const [strict, setStrict] = useState<Strictness>('normal');
+  const [tutorial, setTutorial] = useState(true);
   const [db, setDb] = useState<DbFile | null>(null);
   const [ros, setRos] = useState<{ name: string; players: number; fa: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +43,7 @@ export function StartPage() {
     setBusy(true);
     await new Promise(r => setTimeout(r, 30));
     const s = newGame({ teamId: team, gmName: gm.trim() || 'GM', db, seed, strict });
+    s.settings.tutorial = tutorial;
     setState(s);
     await saveGame();
     setBusy(false);
@@ -105,6 +107,9 @@ export function StartPage() {
           <input type="text" placeholder="Dein Name als GM" value={gm} onInput={e => setGm((e.target as HTMLInputElement).value)} style={{ flex: '1 1 220px' }} />
           <label class="row small" style={{ gap: 6, flex: '0 1 auto' }} title={STRICTNESS[strict].desc}><Icon e="💼" /> Vorstand
             <select value={strict} onChange={e => setStrict((e.target as HTMLSelectElement).value as Strictness)}>{(Object.keys(STRICTNESS) as Strictness[]).map(k => <option value={k}>{STRICTNESS[k].label}</option>)}</select>
+          </label>
+          <label class="row small" style={{ gap: 6, flex: '0 1 auto' }} title="Zeigt am Anfang Schritt für Schritt, wo du was findest"><Icon n="help" /> Tutorial
+            <Seg value={tutorial ? 'y' : 'n'} onChange={v => setTutorial(v === 'y')} options={[['y', 'Ja'], ['n', 'Nein']]} />
           </label>
           <button class="btn primary" style={{ minHeight: 48, fontSize: 16, padding: '0 26px' }} disabled={!team || busy} onClick={start}>{busy ? 'Erzeuge Welt…' : 'Los geht’s'}</button>
         </div>

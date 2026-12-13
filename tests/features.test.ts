@@ -141,13 +141,13 @@ describe('Spielsysteme', () => {
     expect(facilities(t).training).toBe(lvl + 1);
   });
 
-  it('Beobachtungsliste meldet Transferliste und Vereinslosigkeit', () => {
+  it('Beobachtungsliste meldet Trade-Block und Vereinslosigkeit', () => {
     const s = newGame({ teamId: 'bbl-bam', gmName: 'T', seed: 6 });
     const p = Object.values(s.players).find(x => x.teamId && x.teamId !== 'bbl-bam')!;
     expect(toggleShortlist(s, p.id)).toBe(true);
     const n0 = s.inbox.length;
     p.transferListed = true; checkShortlist(s);
-    expect(s.inbox[0].subject).toContain('Transferliste');
+    expect(s.inbox[0].subject).toContain('Trade-Block');
     p.teamId = null; p.transferListed = false; checkShortlist(s);
     expect(s.inbox[0].subject).toContain('vereinslos');
     expect(s.inbox.length).toBe(n0 + 2);

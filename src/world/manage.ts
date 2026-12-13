@@ -205,7 +205,7 @@ export function monthlyFinances(s: GameState, months = 1) {
   }
 }
 
-/** Marktwert-Score eines Spielers (für KI, Transfers, Verträge). */
+/** Marktwert-Score eines Spielers (für KI, Trades, Verträge). */
 export function playerValue(p: Player, season: number): number {
   const age = season - p.born;
   const potW = age <= 21 ? 0.55 : age <= 24 ? 0.35 : age <= 27 ? 0.15 : 0;
@@ -261,7 +261,7 @@ export function dailyAI(s: GameState, rng: Rng) {
   for (const t of need) signBestFA(s, t.id, rng);
 }
 
-/** KI-Teams setzen unzufriedene oder überflüssige Spieler auf die Transferliste (max. einer pro Team). */
+/** KI-Teams setzen unzufriedene oder überflüssige Spieler auf den Trade-Block (max. einer pro Team). */
 function aiTransferList(s: GameState, rng: Rng) {
   for (const t of Object.values(s.teams)) {
     if (t.id === s.userTeamId) continue;
