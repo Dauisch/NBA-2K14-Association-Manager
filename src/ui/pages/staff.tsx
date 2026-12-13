@@ -6,6 +6,7 @@ import type { Coach } from '../../engine/types';
 import { fmtMoney } from '../../world/state';
 import { stars } from '../../data/generate';
 import { addMessage } from '../../world/season';
+import { CoachLink } from '../coach';
 import { coachSalary } from '../../world/manage';
 
 const ROLE: Record<Coach['role'], string> = { head: 'Head Coach', assistant: 'Co-Trainer', dev: 'Development-Coach', scout: 'Chefscout', medical: 'Physio / Arzt' };
@@ -35,7 +36,7 @@ export function StaffPage() {
     commit(); toast(`${c.name} eingestellt`);
   }
   const row = (c: Coach, act: preact.ComponentChildren) => <div class="list-item staff-row">
-    <div><b>{c.name}</b>{c.ex ? <span class="pill small" style={{ marginLeft: 6 }} title={`Ehemaliger Spieler: ${c.ex.gp} Spiele, ${c.ex.pts} Punkte${c.ex.team ? `, zuletzt ${s.teams[c.ex.team]?.name ?? ''}` : ''}`}>{c.ex.team === s.userTeamId ? 'Klub-Legende' : 'Ex-Profi'}</span> : null} <span class="small dim">{c.age} J. · {c.nat}</span><div class="small muted">{ROLE[c.role]} · {STYLE[c.style]}</div></div>
+    <div><b><CoachLink c={c} /></b>{c.ex ? <span class="pill small" style={{ marginLeft: 6 }} title={`Ehemaliger Spieler: ${c.ex.gp} Spiele, ${c.ex.pts} Punkte${c.ex.team ? `, zuletzt ${s.teams[c.ex.team]?.name ?? ''}` : ''}`}>{c.ex.team === s.userTeamId ? 'Klub-Legende' : 'Ex-Profi'}</span> : null} <span class="small dim">{c.age} J. · {c.nat}</span><div class="small muted">{ROLE[c.role]} · {STYLE[c.style]}</div></div>
     <Stars n={stars(c.rating)} />
     <span class="small muted row" style={{ gap: '4px 12px', flexWrap: 'wrap' }}>{([['Taktik', c.tactical], ['Anpassung', c.adjust], ['Führung', c.manMgmt], ['Entwicklung', c.development]] as const).map(([l, v]) => <span style={{ whiteSpace: 'nowrap' }}>{l} <RB v={v} size="sm" /></span>)}</span>
     <div class="row" style={{ gap: 8, justifyContent: 'flex-end' }}>{act}</div>

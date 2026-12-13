@@ -15,7 +15,7 @@ import { extendContract, releasePlayer, capSpace, releaseTerms, exceptionsLeft }
 import { deadMoney } from '../../world/manage';
 import { Icon } from '../icons';
 
-function ExtendModal({ p, onClose }: { p: Player; onClose: () => void }) {
+export function ExtendModal({ p, onClose }: { p: Player; onClose: () => void }) {
   const s = useGame();
   const team = s.teams[s.userTeamId];
   const lg = s.leagues[team.leagueId];

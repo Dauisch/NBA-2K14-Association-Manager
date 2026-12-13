@@ -1,4 +1,4 @@
-import { teamName, teamShort } from './state';
+import { teamName, teamShort, toMini } from './state';
 import { dec } from './format';
 import { combineTick } from './combine';
 import { euroTick, isEuroGame } from './euro';
@@ -197,6 +197,7 @@ export function playGame(s: GameState, g: Game, rng: Rng): GameResult {
     return b ? `${b.name} ${b.pts} Pkt, ${b.orb + b.drb} Reb, ${b.ast} Ast` : '';
   };
   g.top = [top(res.box[0]), top(res.box[1])];
+  if (!isUser && !g.friendly) { g.mini = [res.box[0].filter(b => b.sec > 0).map(toMini), res.box[1].filter(b => b.sec > 0).map(toMini)]; g.qs = res.quarters; }
   noteHighlight(s, g, res);
   applyResult(s, g, res, rng);
   if (isDerby(s, g)) { const w = res.score[0] > res.score[1] ? home : away, l = w === home ? away : home; addNews(s, { league: g.league, icon: '⚔️', text: `Derby in ${home.city}: ${w.name} schlägt ${l.name} ${Math.max(...res.score)}:${Math.min(...res.score)}${g.att ? ` vor ${g.att.toLocaleString('de-DE')} Zuschauern` : ''}.`, teamId: w.id }); }

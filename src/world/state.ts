@@ -17,8 +17,23 @@ export interface Game {
   friendly?: boolean; // Testspiel (zählt nirgends)
   cup?: string; plan?: string; oppPlan?: string; // Pokalspiel (Rundenname), zählt nicht für Tabelle/Statistik
   top?: [string, string]; // beste Spieler (Text)
+  /** Kompakter Box Score für alle Spiele (auch fremde): je Seite Zeilen [id, pos, starter, sec, pts, fgm, fga, tpm, tpa, ftm, fta, orb, drb, ast, stl, blk, tov, pf, pm] */
+  mini?: [MiniLine[], MiniLine[]];
+  /** Punkte je Viertel */
+  qs?: [number[], number[]];
   att?: number; // Zuschauer
   key?: import('./keyplay').KeyPlay; // entscheidende Szene (nur eigene Spiele)
+}
+
+export type MiniLine = [string, string, number, ...number[]];
+
+const MINI_KEYS = ['sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'orb', 'drb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'] as const;
+export function toMini(b: import('../engine/sim').BoxLine): MiniLine { return [b.id, b.pos, b.starter ? 1 : 0, ...MINI_KEYS.map(k => Math.round((b as any)[k] ?? 0))]; }
+/** MiniLine zurück in eine BoxLine (Name aus dem Spielstand) */
+export function fromMini(m: MiniLine, name: string): import('../engine/sim').BoxLine {
+  const b: any = { id: m[0], pos: m[1], starter: !!m[2], name, gp: 1, gs: m[2], min: 0 };
+  MINI_KEYS.forEach((k, i) => { b[k] = m[3 + i] as number; }); b.min = b.sec / 60;
+  return b;
 }
 
 export interface Series {

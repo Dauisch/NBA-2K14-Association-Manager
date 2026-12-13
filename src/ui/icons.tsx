@@ -20,7 +20,7 @@ const Ball: LucideIcon = ((p: { size?: number; class?: string; strokeWidth?: num
 
 export const ICONS = {
   home: House, mail: Mail, users: Users, tactics: ClipboardList, training: Dumbbell, medical: Stethoscope, calendar: CalendarDays, trophy: Trophy,
-  stats: ChartColumn, transfer: ArrowLeftRight, contract: PenLine, scout: Telescope, staff: UserCog, money: Wallet, board: Landmark, mic: Mic,
+  stats: ChartColumn, transfer: ArrowLeftRight, contract: ScrollText, scout: Telescope, staff: UserCog, money: Wallet, board: Landmark, mic: Mic,
   history: ScrollText, tools: Wrench, help: CircleHelp, settings: Settings, globe: Globe, pause: Pause, fast: FastForward, zap: Zap, game: Gamepad2,
   timer: Timer, fire: Flame, briefcase: Briefcase, target: Target, arena: Building2, repeat: Repeat, star: Star, check: CircleCheck, image: Image, trend: TrendingUp,
   deal: Handshake, swap: RefreshCw, shirt: Shirt, versus: Swords, sprout: Sprout, warn: TriangleAlert, shield: Shield, talk: MessageSquare, plane: Plane,

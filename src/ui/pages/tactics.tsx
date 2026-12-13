@@ -1,3 +1,4 @@
+import { CoachLink } from '../coach';
 import { dec } from '../../world/format';
 import { presets, savePreset, deletePreset, presetPatch } from '../../world/presets';
 import { useState } from 'preact/hooks';
@@ -114,11 +115,11 @@ export function TacticsPage({ tab }: { tab?: string }) {
 
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Taktik & Aufstellung</h1><div class="spacer" />
-      <span class="small muted">Head Coach: <b style={{ color: 'var(--text)' }}>{coach?.name ?? '–'}</b> {coach && <Stars n={stars(coach.rating)} />}</span>
+      <span class="small muted">Head Coach: <b style={{ color: 'var(--text)' }}><CoachLink c={coach} /></b> {coach && <Stars n={stars(coach.rating)} />}</span>
     </div>
     <div class="tac-tabs"><Seg value={view} onChange={v => { setView(v); history.replaceState(null, '', `#/tactics/${v}`); }} options={[['lineup', 'Aufstellung'], ['system', 'Spielsystem'], ['roles', 'Rollen & Vorgaben'], ['report', 'Auswertung']]} /></div>
     {view === 'lineup' && <><div class="grid g2">
-      <Card title="Starting Five" right={<div class="row" style={{ gap: 6 }}><Seg value={tac.starters ? 'gm' : 'coach'} onChange={v => set(() => { tac.starters = v === 'coach' ? null : starters.map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} /></div>}>
+      <Card title="Starting Five" right={<div class="row" style={{ gap: 8 }}>{!tac.starters && <span class="small muted">Aufstellung vom Coach</span>}<button class="btn sm" title="Die Starting Five so setzen, wie dein Head Coach sie aufstellen würde" disabled={!tac.starters} onClick={() => set(() => { tac.starters = null; })}><Icon n="staff" /> Empfehlung vom Coach</button></div>}>
         <div class="row" style={{ alignItems: 'flex-start', gap: 8 }}>
         <div class="court-wrap" style={{ flex: 1 }}>
           <HalfCourt ruleset={s.leagues[team.leagueId]?.ruleset ?? 'FIBA'} color={team.colors[0]} />
@@ -135,8 +136,8 @@ export function TacticsPage({ tab }: { tab?: string }) {
         <div class="small muted" style={{ marginTop: 8 }}>Spieler greifen und auf einen anderen ziehen, um zu tauschen (auf dem iPad kurz gedrückt halten). Antippen und dann den zweiten antippen geht auch.</div>
       </Card>
       <Card title="Bank">
-        <div class="bench-grid">{bench.map(p => <div key={p.id} class="bench-tok">
-          <button class="bench-row" {...dnd(p.id)} onClick={() => tap(p.id)} title="Antippen oder auf einen Starter ziehen" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit' }}>{tok(p)}</button>
+        <div class="bench-grid">{bench.map(p => <div key={p.id} class="bench-tok" {...dnd(p.id)}>
+          <button class="bench-row" onClick={() => tap(p.id)} title="Antippen oder auf einen Starter ziehen" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit' }}>{tok(p)}</button>
           <div class="small" style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 96 }}><span class="plink" onClick={() => go(`/player/${p.id}`)}>{p.lastName}</span></div>
           <div class="row" style={{ gap: 4, justifyContent: 'center' }}><span class="pos">{p.pos}</span><RB v={p.ovr} size="sm" /><Fitness p={p} /></div>
           <select title="Minutenlimit" value={tac.minutes[p.id] ?? ''} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; if (v) tac.minutes[p.id] = +v; else delete tac.minutes[p.id]; })} style={{ minHeight: 28, padding: '1px 4px', fontSize: 12 }}>
@@ -146,7 +147,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
         {starters.map(p => tac.minutes[p.id] ? <div class="small muted"><a href={`#/player/${p.id}`}>{p.lastName}</a>: max {tac.minutes[p.id]} Min</div> : null)}
       </Card>
     </div>
-    <Card title="Closing Lineup" right={<Seg value={tac.closers ? 'gm' : 'coach'} onChange={v => set(() => { tac.closers = v === 'coach' ? undefined : [...roster].sort((a, b) => b.ovr - a.ovr).slice(0, 5).map(p => p.id); })} options={[['coach', 'Coach entscheidet'], ['gm', 'Meine Vorgabe']]} />}>
+    <Card title="Closing Lineup" right={tac.closers ? <button class="btn sm" title="Der Head Coach wählt die Schlussformation selbst" onClick={() => set(() => { tac.closers = undefined; })}><Icon n="staff" /> Empfehlung vom Coach</button> : <button class="btn sm" onClick={() => set(() => { tac.closers = [...roster].sort((a, b) => b.ovr - a.ovr).slice(0, 5).map(p => p.id); })}>Selbst festlegen</button>}>
       <div class="small muted" style={{ marginBottom: 6 }}>Diese fünf stehen in knappen Schlussphasen (letzte 5 Minuten, höchstens 10 Punkte Abstand) auf dem Feld, sofern sie fit sind und nicht ausgefoult. Oft sind das nicht die Starter, sondern deine besten Verteidiger und Werfer.</div>
       {tac.closers && <div class="row wrap" style={{ gap: 6 }}>{tac.closers.map((id, i) => <select value={id} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; const c = [...tac.closers!]; const j = c.indexOf(v); if (j >= 0) c[j] = c[i]; c[i] = v; tac.closers = c; })}>
         {roster.map(p => <option value={p.id}>{p.pos} · {p.firstName[0]}. {p.lastName} ({p.ovr})</option>)}</select>)}</div>}

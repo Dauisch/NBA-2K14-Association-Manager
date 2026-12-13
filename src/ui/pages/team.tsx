@@ -1,3 +1,4 @@
+import { CoachLink } from '../coach';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
 import { arenaCapacity } from '../../world/manage';
@@ -30,7 +31,7 @@ export function TeamPage({ id }: { id: string }) {
     <div class="ph" style={{ ['--pc' as any]: t.colors[0] }}>
       <TeamBadge t={t} size={76} />
       <div><h1 style={{ margin: 0 }}>{teamName(t)}</h1><div class="muted">{lg.name}{t.conf ? ` · ${t.conf}` : ''}{t.domestic && s.leagues[t.domestic] ? (() => { const dr = standings(s, t.domestic!); const i = dr.findIndex(r => r.team.id === t.id); return <> + <a href={`#/standings/${t.domestic}`}>{s.leagues[t.domestic!].name}</a> (Platz {i + 1}, {dr[i]?.w ?? 0}–{dr[i]?.l ?? 0})</>; })() : null} · {t.arena} ({arenaCapacity(t).toLocaleString('de-DE')} Plätze){(() => { const hg = s.games.filter(x => x.played && x.home === t.id && x.att && !x.cup); return hg.length ? ` · Ø ${Math.round(hg.reduce((a, x) => a + x.att!, 0) / hg.length).toLocaleString('de-DE')} Zuschauer` : ''; })()}</div>
-        <div class="small" style={{ marginTop: 6 }}>Head Coach: {coach ? <>{coach.name} <Stars n={stars(coach.rating)} /></> : '–'}</div></div>
+        <div class="small" style={{ marginTop: 6 }}>Head Coach: {coach ? <><CoachLink c={coach} /> <Stars n={stars(coach.rating)} /></> : '–'}</div></div>
       <div style={{ textAlign: 'right' }}><div class="num" style={{ fontSize: 34, fontWeight: 800 }}>{row ? `${row.w}–${row.l}` : ''}</div><div class="small muted">Stärke {teamStrength(s, id)} · Gehälter {fmtMoney(payroll(s, id), lg.currency)}</div></div>
     </div>
     {id === s.userTeamId && <div class="card small">Das ist dein Team. <a href="#/roster">Zum Kader →</a></div>}
@@ -39,7 +40,7 @@ export function TeamPage({ id }: { id: string }) {
         <dt>Offensiv-Rating</dt><dd class="num">{dec(tr.ortg, 1)}</dd><dt>Defensiv-Rating</dt><dd class="num">{dec(tr.drtg, 1)}</dd>
         <dt>Netto</dt><dd class={`num ${tr.net >= 0 ? 'good' : 'bad'}`}>{tr.net > 0 ? '+' : ''}{dec(tr.net, 1)}</dd><dt>Tempo</dt><dd class="num">{dec(tr.pace, 1)}</dd>
       </dl>}</Card>
-      <Card title="Letzte Spiele">{recent.length === 0 ? <div class="muted">Noch keine Spiele.</div> : recent.map(g => { const h = g.home === id; const o = s.teams[h ? g.away : g.home]; const w = h ? g.score![0] > g.score![1] : g.score![1] > g.score![0]; return <div class="list-item small"><b class={w ? 'good' : 'bad'} style={{ width: 16 }}>{w ? 'S' : 'N'}</b><span class="dim">{h ? 'vs' : '@'}</span><TeamLink t={o} short /><div class="spacer" /><a href={`#/game/${g.id}`} class="num">{h ? `${g.score![0]}:${g.score![1]}` : `${g.score![1]}:${g.score![0]}`}</a></div>; })}</Card>
+      <Card title="Letzte Spiele">{recent.length === 0 ? <div class="muted">Noch keine Spiele.</div> : recent.map(g => { const h = g.home === id; const o = s.teams[h ? g.away : g.home]; const w = h ? g.score![0] > g.score![1] : g.score![1] > g.score![0]; return <div class="list-item small"><b class={w ? 'good' : 'bad'} style={{ width: 16 }}>{w ? 'S' : 'N'}</b><span class="dim">{h ? 'vs' : '@'}</span><TeamLink t={o} short />{(() => { const m = g.mini?.[h ? 0 : 1]; if (!m?.length) return null; const t = m.reduce((x, y) => ((y[4] as number) > (x[4] as number) ? y : x)); const p = s.players[t[0]]; return p ? <span class="muted ell" style={{ marginLeft: 8 }}><a href={`#/player/${p.id}`} style={{ color: 'inherit' }}>{p.lastName}</a> {t[4]} Pkt</span> : null; })()}<div class="spacer" /><a href={`#/game/${g.id}`} class="num">{h ? `${g.score![0]}:${g.score![1]}` : `${g.score![1]}:${g.score![0]}`}</a></div>; })}</Card>
     </div>
     {(t.retiredJerseys?.length ?? 0) > 0 && <Card title="Zurückgezogene Nummern"><div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{t.retiredJerseys!.map(j => <div class="jersey-wrap" title={`${j.gp} Spiele für den Klub`}><div class="jersey-ret" style={{ ['--c1' as any]: t.colors[0] }}><b>{j.no}</b></div><div class="small"><b>{j.name}</b></div><div class="small muted">seit {j.season}</div></div>)}</div></Card>}
     <Card title="Kader" right={<Seg value={mode} onChange={setMode} options={[['overview', 'Übersicht'], ['stats', 'Statistik']]} />}><Table rows={ps} cols={playerCols(s, mode, id)} initial={['ovr', -1]} /></Card>

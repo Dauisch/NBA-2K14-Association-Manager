@@ -1,3 +1,4 @@
+import { ExtendModal } from './contracts';
 import { Face, setOwnImage } from '../portraits';
 import { dec } from '../../world/format';
 import { combineRank } from '../../world/combine';
@@ -96,6 +97,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const p = s.players[id];
   const [t, setT] = useState(tab ?? 'overview');
   const [loanOpen, setLoanOpen] = useState(false);
+  const [extOpen, setExtOpen] = useState(false);
   const stash = s.teams[s.userTeamId]?.leagueId === 'NBA';
   if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
   const team = p.teamId ? s.teams[p.teamId] : null;
@@ -128,6 +130,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </div>
     </div>
 
+    {extOpen && <ExtendModal p={p} onClose={() => setExtOpen(false)} />}
     {loanOpen && <Modal onClose={() => setLoanOpen(false)}>
       <h2>{p.firstName} {p.lastName} {stash ? 'in Europa parken' : 'verleihen'}</h2>
       <div class="small muted" style={{ marginBottom: 10 }}>{stash ? 'Draft-and-Stash: Er spielt eine Saison in Europa, die Rechte bleiben bei dir. Sein Rookie-Vertrag ruht, zählt nicht zum Cap und verlängert sich um das Jahr. Danach kommt er zurück.' : 'Er spielt bis Saisonende beim Leihklub, der das Gehalt zahlt, und sammelt Spielzeit. Danach kommt er automatisch zurück.'}</div>
@@ -140,7 +143,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       <Seg value={t} onChange={setT} options={[['overview', 'Attribute'], ['stats', 'Statistik'], ['persona', 'Persönlichkeit'], ['contract', 'Vertrag'], ['history', 'Verlauf']]} />
       <div class="spacer" />
       {own && <a class="btn" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch</a>}
-      {own && <a class="btn" href="#/contracts"><Icon e="✍️" /> Vertrag</a>}
+      {own && <button class="btn" title="Vertrag verhandeln" onClick={() => setExtOpen(true)}><Icon n="contract" /> Vertrag</button>}
       {own && !canLoan(s, p) && <button class="btn" onClick={() => setLoanOpen(true)}>{stash ? 'In Europa parken' : 'Verleihen'}</button>}
       {!own && p.teamId && <a class="btn team" href={`#/market/trade/${p.id}`}><Icon e="🔄" /> Trade anfragen</a>}
       {!p.teamId && <a class="btn team" href={`#/market/fa/${p.id}`}><Icon e="✍️" /> Verpflichten</a>}
@@ -227,7 +230,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </Card>;
     })()}
     {t === 'contract' && <div class="grid g2">
-      <Card title="Vertrag">
+      <Card title="Vertrag" right={own && <button class="btn sm primary" onClick={() => setExtOpen(true)}><Icon n="contract" /> Verhandeln</button>}>
         {p.contract ? <dl class="kv">
           <dt>Gehalt</dt><dd class="num">{fmtMoney(p.contract.salary, cur)} / Saison</dd>
           <dt>Läuft bis</dt><dd>Saisonende {p.contract.expires}{p.contract.option && ` (${p.contract.option === 'player' ? 'Spieleroption' : 'Teamoption'} aufs letzte Jahr)`}{p.contract.noTrade && '· No-Trade-Klausel'}</dd>

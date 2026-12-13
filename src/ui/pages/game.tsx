@@ -1,11 +1,11 @@
-import { teamName } from '../../world/state';
+import { teamName, fromMini } from '../../world/state';
 import { dec } from '../../world/format';
 import { ScoreFlow } from '../flow';
 import { SYSTEMS, COVERAGES, SCHEMES, ACT_NAMES } from '../../engine/playbook';
 import { arenaCapacity } from '../../world/manage';
 import { useState } from 'preact/hooks';
 import { useGame } from '../store';
-import { TeamBadge, Card, Seg, contrast, Bar } from '../components';
+import { TeamBadge, TeamLink, Card, Seg, contrast, Bar } from '../components';
 import type { Game } from '../../world/state';
 import { fmtDate } from '../../world/state';
 import type { BoxLine, ShotEvent, Zone } from '../../engine/sim';
@@ -116,22 +116,54 @@ export function ShotChart({ shots, color }: { shots: ShotEvent[]; color: string 
 }
 
 const ZONES: [Zone, string][] = [['rim', 'Am Korb'], ['paint', 'Zone'], ['mid', 'Mitteldistanz'], ['c3', 'Corner-Dreier'], ['ab3', 'Dreier oben']];
+/** Ganzes Feld quer: Heimteam wirft auf den linken Korb, Gastteam auf den rechten (Luis 13.12.). */
+export function FullCourtChart({ shots, colors, show }: { shots: ShotEvent[]; colors: [string, string]; show: [boolean, boolean] }) {
+  const L = 28, B = 15, k = 20, W = L * k, H = B * k;
+  const px = (sh: ShotEvent) => (sh.side === 0 ? sh.y : L - sh.y) * k, py = (sh: ShotEvent) => (B / 2 + (sh.side === 0 ? -sh.x : sh.x)) * k;
+  const half = (left: boolean) => { const X = (d: number) => (left ? d : L - d) * k, Y = (d: number) => (B / 2 + d) * k, sw = left ? 1 : 0;
+    return <g>
+      <rect x={Math.min(X(0), X(5.8))} y={Y(-2.45)} width={5.8 * k} height={4.9 * k} />
+      <path d={`M ${X(5.8)} ${Y(-1.8)} A ${1.8 * k} ${1.8 * k} 0 0 ${sw} ${X(5.8)} ${Y(1.8)}`} />
+      <path d={`M ${X(0)} ${Y(-6.6)} L ${X(2.99)} ${Y(-6.6)} A ${6.75 * k} ${6.75 * k} 0 0 ${sw} ${X(2.99)} ${Y(6.6)} L ${X(0)} ${Y(6.6)}`} />
+      <circle cx={X(1.6)} cy={Y(0)} r="7" stroke="#ff7a1a" />
+      <line x1={X(1.2)} y1={Y(-0.9)} x2={X(1.2)} y2={Y(0.9)} />
+    </g>; };
+  return <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', background: '#c98b4a', borderRadius: 10, display: 'block' }}>
+    <g stroke="#fff" stroke-width="2" fill="none" opacity=".85">
+      <rect x="1" y="1" width={W - 2} height={H - 2} />
+      <line x1={W / 2} y1="0" x2={W / 2} y2={H} /><circle cx={W / 2} cy={H / 2} r={1.8 * k} />
+      {half(true)}{half(false)}
+    </g>
+    {shots.filter(sh => show[sh.side]).map(sh => sh.made
+      ? <circle cx={px(sh)} cy={py(sh)} r="5" fill={colors[sh.side]} stroke="#fff" stroke-width="1.3" />
+      : <g stroke="#3b1d07" stroke-width="2" opacity=".7"><line x1={px(sh) - 4} y1={py(sh) - 4} x2={px(sh) + 4} y2={py(sh) + 4} /><line x1={px(sh) + 4} y1={py(sh) - 4} x2={px(sh) - 4} y2={py(sh) + 4} /></g>)}
+  </svg>;
+}
+
 function ShotsTab({ shots, h, a }: { shots: ShotEvent[]; h: Team; a: Team }) {
   const [q, setQ] = useState(0);
   const [pid, setPid] = useState<[string, string]>(['', '']);
+  const [side, setSide] = useState<'both' | '0' | '1'>('both');
   const s = useGame();
   const qs = [...new Set(shots.map(x => x.q))].sort((x, y) => x - y);
+  const inQ = shots.filter(x => !q || x.q === q);
+  const xs = inQ.filter(x => !pid[x.side] || x.pid === pid[x.side]);
+  const colA = a.colors[0] === h.colors[0] ? a.colors[1] : a.colors[0];
   return <>
-    <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}><Seg value={q} onChange={setQ} options={[[0, 'Ganzes Spiel'], ...qs.map(n => [n, n <= 4 ? `Q${n}` : `OT${n - 4}`] as [number, string])]} /></div>
+    <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+      <Seg value={q} onChange={setQ} options={[[0, 'Ganzes Spiel'], ...qs.map(n => [n, n <= 4 ? `Q${n}` : `OT${n - 4}`] as [number, string])]} />
+      <div class="spacer" />
+      <Seg value={side} onChange={setSide} options={[['both', 'Beide'], ['0', h.abbr], ['1', a.abbr]]} />
+    </div>
+    <Card><FullCourtChart shots={xs} colors={[h.colors[0], colA]} show={[side !== '1', side !== '0']} /></Card>
     <div class="grid g2">{([0, 1] as const).map(sd => { const t = sd ? a : h;
-      const mine = shots.filter(x => x.side === sd && (!q || x.q === q));
+      const mine = inQ.filter(x => x.side === sd);
       const ids = [...new Set(mine.map(x => x.pid))];
-      const xs = mine.filter(x => !pid[sd] || x.pid === pid[sd]);
-      const m = xs.filter(x => x.made).length;
-      return <Card title={t.name} right={<select value={pid[sd]} onChange={e => { const v = (e.target as HTMLSelectElement).value; setPid(sd ? [pid[0], v] : [v, pid[1]]); }}><option value="">Alle Spieler</option>{ids.map(i => { const p = s.players[i]; return <option value={i}>{p ? `${p.firstName[0]}. ${p.lastName}` : i}</option>; })}</select>}>
-        <div class="small muted num" style={{ marginBottom: 6 }}>{m}/{xs.length} Feldwürfe · {xs.length ? Math.round(m / xs.length * 100) : 0} %</div>
-        <ShotChart shots={xs} color={t.colors[0]} />
-        <table class="tbl small" style={{ marginTop: 8 }}><tbody>{ZONES.map(([z, l]) => { const zs = xs.filter(x => x.zone === z); const zm = zs.filter(x => x.made).length; return zs.length ? <tr><td>{l}</td><td class="r num">{zm}/{zs.length}</td><td class="r num">{Math.round(zm / zs.length * 100)} %</td></tr> : null; })}</tbody></table>
+      const ys = xs.filter(x => x.side === sd);
+      const m = ys.filter(x => x.made).length;
+      return <Card title={`${t.name} (${sd ? 'rechter Korb' : 'linker Korb'})`} right={<select value={pid[sd]} onChange={e => { const v = (e.target as HTMLSelectElement).value; setPid(sd ? [pid[0], v] : [v, pid[1]]); }}><option value="">Alle Spieler</option>{ids.map(i => { const p = s.players[i]; return <option value={i}>{p ? `${p.firstName[0]}. ${p.lastName}` : i}</option>; })}</select>}>
+        <div class="small muted num" style={{ marginBottom: 6 }}>{m}/{ys.length} Feldwürfe · {ys.length ? Math.round(m / ys.length * 100) : 0} %</div>
+        <table class="tbl small"><tbody>{ZONES.map(([z, l]) => { const zs = ys.filter(x => x.zone === z); const zm = zs.filter(x => x.made).length; return zs.length ? <tr><td>{l}</td><td class="r num">{zm}/{zs.length}</td><td class="r num">{Math.round(zm / zs.length * 100)} %</td></tr> : null; })}</tbody></table>
       </Card>; })}</div>
   </>;
 }
@@ -145,24 +177,29 @@ export function GamePage({ id }: { id: string }) {
   if (!g) return <div class="empty">Spiel nicht (mehr) gespeichert.</div>;
   { const m = s.inbox.find(x => x.action?.route === `#/game/${id}` && !x.read); if (m) m.read = true; }
   const h = s.teams[g.home], a = s.teams[g.away];
+  // Fremde Spiele: kompakter Box Score (g.mini), eigene: voller Spielbericht (st)
+  const nm = (id: string) => { const p = s.players[id]; return p ? `${p.firstName} ${p.lastName}` : '–'; };
+  const box: [BoxLine[], BoxLine[]] | null = st ? st.box : g.mini ? [g.mini[0].map(m => fromMini(m, nm(m[0]))), g.mini[1].map(m => fromMini(m, nm(m[0])))] : null;
+  const qs = st?.quarters ?? g.qs;
   return <div class="grid" style={{ gap: 14 }}>
     <Scorebug g={g} />
     <GameMeta g={g} />
-    {st && <div class="card pad0"><table class="tbl qtbl">
-      <thead><tr><th style={{ textAlign: 'left' }}>Team</th>{st.quarters[0].map((_, i) => <th>{i < 4 ? `Q${i + 1}` : `OT${i - 3}`}</th>)}<th>Gesamt</th></tr></thead>
-      <tbody>{([0, 1] as const).map(side => <tr><td style={{ textAlign: 'left' }}>{side === 0 ? h.abbr : a.abbr}</td>{st.quarters[side].map(q => <td class="num">{q}</td>)}<td class="num"><b>{g.score![side]}</b></td></tr>)}</tbody>
+    {qs && <div class="card pad0"><table class="tbl qtbl">
+      <thead><tr><th style={{ textAlign: 'left' }}>Team</th>{qs[0].map((_, i) => <th>{i < 4 ? `Q${i + 1}` : `OT${i - 3}`}</th>)}<th>Gesamt</th></tr></thead>
+      <tbody>{([0, 1] as const).map(side => <tr><td style={{ textAlign: 'left' }}><TeamLink t={side === 0 ? h : a} short /></td>{qs[side].map(q => <td class="num">{q}</td>)}<td class="num"><b>{g.score![side]}</b></td></tr>)}</tbody>
     </table></div>}
     {st && st.pbp.length > 1 && <Card title="Führungsverlauf"><ScoreFlow pbp={st.pbp} home={h} away={a} qSec={s.leagues[g.league]?.ruleset === 'NBA' ? 720 : 600} /></Card>}
-    {(g.key || st) && <div class="grid g-key" style={{ gap: 12 }}>
-      {st && <div class="grid" style={{ gap: 12, alignContent: 'start' }}><Card title="Beste Spieler">{([0, 1] as const).map(side => { const T = side === 0 ? h : a; const rows = [...st.box[side]].filter(b => b.sec > 0).sort((x, y) => ((grade(y) ?? 0) - (grade(x) ?? 0)) || gameScore(y) - gameScore(x)).slice(0, 3); return <div style={{ marginBottom: 10 }}>
+    {box && <div class="grid g-key" style={{ gap: 12 }}>
+      {<div class="grid" style={{ gap: 12, alignContent: 'start' }}><Card title="Beste Spieler">{([0, 1] as const).map(side => { const T = side === 0 ? h : a; const rows = [...box[side]].filter(b => b.sec > 0).sort((x, y) => ((grade(y) ?? 0) - (grade(x) ?? 0)) || gameScore(y) - gameScore(x)).slice(0, 3); return <div style={{ marginBottom: 10 }}>
         <div class="small muted" style={{ fontWeight: 700, letterSpacing: '.4px', textTransform: 'uppercase', margin: '2px 0 6px' }}>{teamName(T)}</div>
         {rows.map(b => { const n = grade(b); return <a href={`#/player/${b.id}`} class="list-item" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
           <span class="pos">{b.pos}</span><b class="ell" style={{ flex: 1, minWidth: 0 }}>{b.name}</b>
           <span class="small num muted" style={{ whiteSpace: 'nowrap' }}>{b.pts} P · {b.orb + b.drb} R · {b.ast} A</span>
           <b class="num" style={{ width: 34, textAlign: 'right', color: n !== null ? gradeColor(n) : undefined }}>{dec(n, 1)}</b></a>; })}
-      </div>; })}</Card><TeamCompare box={st.box} h={h} a={a} /></div>}
+      </div>; })}</Card><TeamCompare box={box} h={h} a={a} /></div>}
     </div>}
-    {!st && <div class="card muted">Für dieses Spiel gibt es nur das Ergebnis. {g.top && <div class="small">Beste Spieler: {g.top[0]} · {g.top[1]}</div>}</div>}
+    {!st && box && <><Card title={`${teamName(h)}`}><BoxTable box={box[0]} /></Card><Card title={`${teamName(a)}`}><BoxTable box={box[1]} /></Card></>}
+    {!st && !box && <div class="card muted">Für dieses Spiel gibt es nur das Ergebnis. {g.top && <div class="small">Beste Spieler: {g.top[0]} · {g.top[1]}</div>}</div>}
     {st && <>
       <div class="row wrap"><Seg value={tab} onChange={setTab} options={[['box', 'Box Score'], ...(g.tac ? [['tac', 'Taktik']] as [string, string][] : []), ['coach', 'Coach-Entscheidungen'], ['pbp', 'Play-by-Play'], ['shots', 'Wurfkarte'], ['2d', '2D-Ansicht']]} /></div>
       {tab === 'box' && <>
