@@ -8,6 +8,7 @@ import { setState, saveGame, listSaves, loadGame, deleteSave, go, type SaveMeta 
 import { TeamBadge, toast } from '../components';
 import type { Team } from '../../engine/types';
 import { Icon } from '../icons';
+import { PortraitSetup } from '../portrait-setup';
 import { read2k, dbFrom2k } from '../../world/ext2k';
 
 export function StartPage() {
@@ -86,6 +87,8 @@ export function StartPage() {
         {ros ? <span class="small"><b>{ros.name}</b> · 30 Teams · {ros.players} Spieler im Kader · {ros.fa} Free Agents</span>
           : <span class="small muted">Kader, Verträge, Verletzungen und die 42 Ratings kommen aus deiner eigenen Datei, z. B. einer Association-Kaderdatei aus dem Saves-Ordner (%APPDATA%\2K Sports\NBA 2K14\Saves). Die Datei bleibt auf deinem Rechner und wird nur gelesen.</span>}
       </div>
+      <div class="muted small" style={{ marginBottom: 6 }}>Optional: Spielerbilder aus deinem Mod-Ordner</div>
+      <div style={{ marginBottom: 18 }}><PortraitSetup /></div>
       {db && <>
         <div class="muted small" style={{ marginBottom: 6 }}>2. Team wählen</div>
         <div class="grid g4" style={{ marginBottom: 18 }}>

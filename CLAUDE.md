@@ -14,6 +14,7 @@ Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **A
 - `src/ros/codec.ts`: .ROS lesen/schreiben (Trades, Ratings, Gehälter, Verträge, Verletzungen, Free Agents, Prüfregeln). `scripts/ros-check.ts` = Lesetest an einer echten Datei (mit rolldown bündeln).
 - `src/world/ext2k.ts`: Welt aus der .ROS (`read2k`, `dbFrom2k`, 2K→Manager-Umrechnung `ratingsFrom2k`, `calibrateOvr`).
 - Startseite (`src/ui/pages/start.tsx`): nur „Neue Association“ aus .ROS-Datei, kein normaler Modus.
+- Spielerbilder: `src/ros/portraits.ts` (portrait.iff = Verzeichnis, Schlüssel = CRC32 der Porträt-Nummer als Text mit mind. 4 Stellen; portrait.cdf Eintrag i ab i·349792 + 240 Byte, DXT5 512×512) und `src/ui/portraits.tsx` (Mod-Ordner per `showDirectoryPicker`, Handle in IndexedDB `bm-mod-dir`, WebP-Vorschau 192 px im Cache `bm-pt-<id>`, Komponente `Face`). Porträt-Nummer = PortrID im Spieler-Datensatz Bit 256/16 (`p.ext2k.pt`); Bit 498/16 meist gleich (png####.iff-Gesicht, 65535 = keins). KMTS-Mod „NB4 2KI4 - 2K27“: 770 Porträts, ~676 Spieler mit Bild. Bilder nie ins Repo.
 - Testdateien BMTEST*.ROS liegen in den Projektdateien (`/mnt/project-files/2k14/`), nicht im Repo.
 
 ## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)

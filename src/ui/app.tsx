@@ -1,3 +1,4 @@
+import { restorePortraits } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
 import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack } from './store';
@@ -54,6 +55,7 @@ export function App() {
   const [booted, setBooted] = useState(false);
   useEffect(() => {
     (async () => {
+      restorePortraits();
       const id = await lastSaveId();
       if (id && location.hash !== '#/new') await loadGame(id);
       setBooted(true);

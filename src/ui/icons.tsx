@@ -8,7 +8,7 @@ import {
   Palmtree, Ruler, Ban, Save, Dices, Heart, Smile, Frown, Meh, Laugh, Angry, Hammer, BookOpen, Send, GraduationCap, Volume2, Pencil, Tag, Newspaper,
   Map, Banknote, Ticket, Popcorn, Clapperboard, Flag, Skull, Calculator, MessageCircle, Scale, Square, Axe, Smartphone, OctagonX, Compass, Hourglass,
   BatteryMedium, Bandage, ShoppingCart, User, Trash2, FolderOpen, Play, SkipForward, Menu, Crown, Activity, Eye, Clock, Bell, Snail, Rocket, Award,
-  Undo2, Ellipsis, HeartPulse, Info, RotateCcw, Video, Bot, Gauge, VolumeX, X, Check, ChevronRight, ChevronLeft, ArrowLeft, Download, Upload, Maximize2, Minimize2,
+  Undo2, Ellipsis, HeartPulse, Info, RotateCcw, Video, Bot, Gauge, VolumeX, X, Check, ChevronRight, ChevronLeft, ArrowLeft, Download, Upload, Maximize2, Minimize2, Image,
   type LucideIcon,
 } from 'lucide-preact';
 
@@ -22,7 +22,7 @@ export const ICONS = {
   home: House, mail: Mail, users: Users, tactics: ClipboardList, training: Dumbbell, medical: Stethoscope, calendar: CalendarDays, trophy: Trophy,
   stats: ChartColumn, transfer: ArrowLeftRight, contract: PenLine, scout: Telescope, staff: UserCog, money: Wallet, board: Landmark, mic: Mic,
   history: ScrollText, tools: Wrench, help: CircleHelp, settings: Settings, globe: Globe, pause: Pause, fast: FastForward, zap: Zap, game: Gamepad2,
-  timer: Timer, fire: Flame, briefcase: Briefcase, target: Target, arena: Building2, repeat: Repeat, star: Star, check: CircleCheck, trend: TrendingUp,
+  timer: Timer, fire: Flame, briefcase: Briefcase, target: Target, arena: Building2, repeat: Repeat, star: Star, check: CircleCheck, image: Image, trend: TrendingUp,
   deal: Handshake, swap: RefreshCw, shirt: Shirt, versus: Swords, sprout: Sprout, warn: TriangleAlert, shield: Shield, talk: MessageSquare, plane: Plane,
   lock: Lock, down: ArrowDown, up: ArrowUp, medal: Medal, x: CircleX, hand: Hand, plus: Plus, injury: Ambulance, coins: Coins, sparkle: Sparkles,
   megaphone: Megaphone, note: NotebookPen, strong: BicepsFlexed, cut: Scissors, idea: Lightbulb, search: Search, phone: Phone, holiday: Palmtree,

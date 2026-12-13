@@ -1,3 +1,4 @@
+import { Face } from '../portraits';
 import { dec } from '../../world/format';
 import { combineRank } from '../../world/combine';
 import { canLoan, loanOffers, loanOut, loanText } from '../../world/loan';
@@ -110,7 +111,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
 
   return <div class="grid" style={{ gap: 14 }}>
     <div class="ph" style={{ ['--pc' as any]: colors[0] }}>
-      <div class="avatar" style={{ background: colors[0], borderColor: colors[1], color: contrast(colors[0]) }}>{p.jersey}</div>
+      <Face p={p} colors={colors} />
       <div style={{ minWidth: 0 }}>
         <div class="row wrap" style={{ gap: 8 }}><h1 style={{ margin: 0, fontSize: 26 }}>{p.firstName} {p.lastName}</h1><span class="pos">{p.pos}</span>{p.youth && <span class="pill good">Jugend</span>}{p.injury && p.injury.daysOut > 0 && <span class="pill bad"><Icon e="✚" /> {injuryLabel(p.injury)}</span>}{p.transferListed && <span class="pill warn">Transferliste</span>}{p.loan && <span class="pill" title={loanText(s, p)}>{p.loan.stash ? 'Rechte bei' : 'Leihe von'} {s.teams[p.loan.from]?.abbr}</span>}{p.teamId && captainOf(s, p.teamId)?.id === p.id && <span class="pill">Kapitän</span>}{avgGrade(p, s.season) !== null && <span class="pill" title="Durchschnittliche Spielnote dieser Saison">Ø Note {dec(avgGrade(p, s.season)!, 1)}</span>}</div>
         <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} /> {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}</div>

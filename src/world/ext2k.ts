@@ -179,6 +179,6 @@ export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng
   p.injury = injuryOf(rp);
   const years = rp.contract.length;
   p.contract = years ? { salary: Math.round((rp.contract[0] * salaryScale) / 10000) * 10000, expires: season + years - 1 } : null;
-  p.ext2k = { idx: rp.index, asa: rp.asaId, r };
+  p.ext2k = { idx: rp.index, asa: rp.asaId, r, pt: rp.portrait };
   return p;
 }

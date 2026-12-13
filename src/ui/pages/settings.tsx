@@ -1,3 +1,4 @@
+import { PortraitCard } from '../portrait-setup';
 import { DIFF_LABEL, DIFF_DESC, type Difficulty } from '../../world/difficulty';
 import { useGame, commit, saveGame, exportSave, setState, go } from '../store';
 import { Card, Seg, toast } from '../components';
@@ -22,6 +23,7 @@ export function SettingsPage() {
       </div>
       <div class="small dim" style={{ marginTop: 8 }}>Spielstände liegen lokal in deinem Browser (IndexedDB). Für ein anderes Gerät: exportieren und dort im Hauptmenü laden.</div>
     </Card>
+    <PortraitCard />
     <Card title="Simulation">
       <div><div class="small muted" style={{ marginBottom: 4 }}>Schwierigkeit bei Verhandlungen</div><Seg value={st.difficulty ?? 'normal'} onChange={v => set(() => { st.difficulty = v; })} options={(['easy', 'normal', 'hard'] as const).map(d => [d, DIFF_LABEL[d]] as [Difficulty, string])} /><div class="small dim">{DIFF_DESC[st.difficulty ?? 'normal']}</div></div>
       <div style={{ marginTop: 12 }}><div class="small muted" style={{ marginBottom: 4 }}>Eigene Spiele simulieren</div><Seg value={st.simMode ?? 'ask'} onChange={v => set(() => { st.simMode = v; })} options={[['ask', 'Jedes Mal fragen'], ['quick', 'Schnell'], ['live', 'Taktik-2D'], ['quarter', 'Viertelweise']]} /></div>

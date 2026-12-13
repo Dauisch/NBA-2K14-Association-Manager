@@ -518,3 +518,8 @@ nav.side a.pin .ico { color: var(--accent2); }
 @media (max-width: 1000px) { .gmini-top { grid-template-columns: 1fr; gap: 10px; } }
 .tbl tr.cut-down td { border-bottom: 2px dashed color-mix(in srgb, var(--bad) 60%, transparent); }
 .tbl tr.zone-down td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--bad) 70%, transparent); }
+
+/* Porträts aus dem lokalen Mod-Ordner */
+.avatar.face { overflow: hidden; padding: 0; align-items: flex-end; }
+.avatar.face img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.avatar { flex: none; }

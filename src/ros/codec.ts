@@ -35,6 +35,8 @@ export const PF = {
   stamp: [0, 16], id: [16, 16], lastName: [32, 32], firstName: [64, 32], height: [128, 32], weight: [160, 32],
   team: [192, 32], birthYear: [273, 11], birthMonth: [284, 4], birthDay: [288, 5], number: [301, 7],
   face: [388, 28], pos: [456, 3],
+  /** Porträt-Nummer (PortrID): Schlüssel in portrait.iff des Mods. Bit 498/16 hat meist denselben Wert (Gesicht png####.iff, 65535 = keins). Gefunden 13.12. am KMTS-Roster: 673 von 770 Porträts getroffen. */
+  portrait: [256, 16], face2: [498, 16],
   /** Verletzungsart (0 = gesund); am Vergleich KMTS ASSOC ↔ ASSOC NOINJ gefunden (13.12.) */
   injury: [449, 7],
   /** Verletzungsdauer in Tagen (Luis 13.12.: 26 → „2–4 Wochen“, 114 → „2–4 Monate“; Bit 488 war nie gesetzt) */
@@ -206,6 +208,8 @@ export interface RosPlayer {
   /** Verletzungsart (0 = gesund) und Ausfall in Tagen */
   injury: { type: number; days: number };
   asaId: number;
+  /** Porträt-Nummer (PortrID) für portrait.iff */
+  portrait: number;
   /** 42 ganze Werte 25–99 wie im Manager, Reihenfolge wie RATING_KEYS */
   ratings: number[];
   /** 42 exakte Dateiwerte (Rohwert / 3 + 25), nur zur Kontrolle */
@@ -246,6 +250,7 @@ export function readPlayer(ros: RosFile, i: number): RosPlayer {
     contract: readContract(ros, r),
     injury: { type: field(ros, r, PF.injury), days: field(ros, r, PF.injuryDays) },
     asaId: field(ros, r, PF.asaId),
+    portrait: field(ros, r, PF.portrait),
     ratings: raws.map(ratingShown),
     ratingsExact: raws.map(ratingFromRaw),
   };
