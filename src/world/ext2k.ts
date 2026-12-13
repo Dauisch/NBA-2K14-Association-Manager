@@ -65,9 +65,9 @@ export function read2k(bytes: Uint8Array, fileName = 'Roster.ROS'): Import2k {
 }
 
 // ---------- 2K-Werte → Manager-Attribute ----------
-type Mix = [Key2k, number][];
+export type Mix = [Key2k, number][];
 /** Welche 2K-Werte ein Manager-Attribut bilden (Gewichte). Leadership, Teamwork, Work Ethic kennt 2K nicht. */
-const MIX: Partial<Record<RatingKey, Mix>> = {
+export const MIX: Partial<Record<RatingKey, Mix>> = {
   three: [['SSht3PT', 1]], mid: [['SShtMed', 0.7], ['SShtOfD', 0.3]], ft: [['SShtFT', 1]],
   shotIQ: [['SOAwar', 0.6], ['SConsis', 0.4]],
   close: [['SShtCls', 0.4], ['SLayUp', 0.35], ['SShtInT', 0.25]], dunk: [['SDunk', 0.6], ['SStdDunk', 0.4]],
@@ -84,7 +84,7 @@ const MIX: Partial<Record<RatingKey, Mix>> = {
 
 /** Mittelwert und Streuung der Manager-Attribute bei NBA-Kaderspielern (echte Datenbank, gemessen 13.12.).
  *  Jedes Attribut wird über z-Werte auf diese Verteilung gebracht, damit die kalibrierte Simulation passt. */
-const TARGET: Partial<Record<RatingKey, [number, number]>> = {
+export const TARGET: Partial<Record<RatingKey, [number, number]>> = {
   three: [67.7, 15.8], mid: [69, 13.2], ft: [67.4, 13.1], shotIQ: [68.2, 11.1], close: [69.5, 10.8], dunk: [69, 13.2], post: [62.4, 15.7],
   drawFoul: [67.7, 11.2], handle: [62.7, 15], pass: [64.6, 12.4], vision: [63.9, 13.1], speedBall: [65.1, 14.2], perD: [68.1, 12.9],
   intD: [65.6, 15.8], steal: [69.4, 10.5], block: [64.1, 16.1], helpD: [67.9, 10.7], oreb: [66.7, 15.7], dreb: [69, 13.8], boxOut: [68.1, 14.2],

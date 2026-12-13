@@ -1,0 +1,74 @@
+// Dialog „Nach 2K14 übertragen“: neue .ROS aus der Original-Datei + Stand der Association.
+import { useState } from 'preact/hooks';
+import { get, set } from 'idb-keyval';
+import type { GameState } from '../world/state';
+import { exportTo2k, type Export2k } from '../world/write2k';
+import { Icon } from './icons';
+import { toast } from './components';
+
+const srcKey = (s: GameState) => `bm-ros-src-${s.saveId}`;
+
+/** Original-.ROS zum Spielstand merken (beim Anlegen der Association). */
+export const rememberRos = (s: GameState, bytes: Uint8Array) => set(srcKey(s), bytes);
+
+export function Export2kDialog({ s }: { s: GameState }) {
+  const [res, setRes] = useState<Export2k | null>(null);
+  const [needFile, setNeedFile] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const outName = (s.ext2k?.file ?? 'Roster.ROS').replace(/\.ros$/i, '') + '_BM.ROS';
+
+  async function build(bytes?: Uint8Array) {
+    setBusy(true);
+    try {
+      const src = bytes ?? await get<Uint8Array>(srcKey(s));
+      if (!src) { setNeedFile(true); return; }
+      if (bytes) await set(srcKey(s), bytes);
+      setRes(exportTo2k(s, src)); setNeedFile(false);
+    } catch (e) { toast('Übertragen fehlgeschlagen: ' + (e as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function pick(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) await build(new Uint8Array(await f.arrayBuffer()));
+  }
+  async function save() {
+    if (!res) return;
+    const blob = new Blob([res.bytes as BlobPart], { type: 'application/octet-stream' });
+    const w = window as any;
+    if (w.showSaveFilePicker) {
+      try {
+        const h = await w.showSaveFilePicker({ suggestedName: outName, types: [{ description: 'NBA 2K14 Kader', accept: { 'application/octet-stream': ['.ROS'] } }] });
+        if (h.name.toLowerCase() === (s.ext2k?.file ?? '').toLowerCase()) { toast('Bitte einen neuen Dateinamen wählen, das Original bleibt unverändert'); return; }
+        const out = await h.createWritable(); await out.write(blob); await out.close();
+        toast('Gespeichert: ' + h.name); return;
+      } catch (e) { if ((e as Error).name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = outName; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  const c = res?.counts;
+  return <div>
+    <h2 style={{ marginTop: 0 }}>Nach 2K14 übertragen</h2>
+    <p class="muted">Erstellt eine neue Kaderdatei aus deiner Original-.ROS ({s.ext2k?.file}) und dem Stand dieser Association: Trades, Entlassungen, Verpflichtungen, Verträge, Ratings, Verletzungen und Rückennummern. Die Original-Datei bleibt unverändert.</p>
+    {!res && !needFile && <button class="btn primary" disabled={busy} onClick={() => build()}><Icon n="upload" /> {busy ? 'Erstelle …' : 'Änderungen zusammenstellen'}</button>}
+    {needFile && <div>
+      <p>Die Original-Datei ist in diesem Browser nicht gespeichert. Bitte wähle die .ROS, mit der du diese Association angelegt hast ({s.ext2k?.file}).</p>
+      <label class="btn primary"><Icon n="upload" /> Original-.ROS wählen<input type="file" accept=".ROS,.ros" style={{ display: 'none' }} onChange={pick} /></label>
+    </div>}
+    {res && c && <div>
+      <div class="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 8, margin: '12px 0' }}>
+        {([['Wechsel', c.moves], ['Verpflichtet', c.signed], ['Entlassen', c.released], ['Verträge', c.contracts], ['Ratings', c.ratings], ['Verletzungen', c.injuries], ['Rückennummern', c.numbers]] as [string, number][]).map(([l, n]) =>
+          <div class="card" style={{ padding: 10 }}><div class="muted small">{l}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{n}</div></div>)}
+      </div>
+      {res.moves.length > 0 && <details><summary>Kaderbewegungen ({res.moves.length})</summary><ul class="small">{res.moves.map(m => <li>{m}</li>)}</ul></details>}
+      {res.skipped.length > 0 && <p class="small muted">Nicht übertragen, weil es sie in der Datei noch nicht gibt (z. B. eigene Draft-Picks): {res.skipped.join(', ')}. Das kommt mit dem Draft-Schreiben.</p>}
+      {res.errors.length > 0
+        ? <div class="card" style={{ borderColor: 'var(--bad)' }}><b>Prüfung fehlgeschlagen, Datei nicht verwenden:</b><ul class="small">{res.errors.slice(0, 10).map(e => <li>{e}</li>)}</ul></div>
+        : <>
+          <p class="small">Prüfung bestanden. Speichere die Datei unter neuem Namen (Vorschlag: {outName}) in deinen Saves-Ordner (%APPDATA%\2K Sports\NBA 2K14\Saves), lass danach den SigAssigner laufen und lade sie in 2K14.</p>
+          <button class="btn primary" onClick={save}><Icon n="download" /> Datei speichern</button>
+        </>}
+    </div>}
+  </div>;
+}

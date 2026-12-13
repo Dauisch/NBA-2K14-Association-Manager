@@ -10,6 +10,7 @@ import type { Team } from '../../engine/types';
 import { Icon } from '../icons';
 import { PortraitSetup } from '../portrait-setup';
 import { read2k, dbFrom2k } from '../../world/ext2k';
+import { rememberRos } from '../export2k';
 
 export function StartPage() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
@@ -20,6 +21,7 @@ export function StartPage() {
   const [db, setDb] = useState<DbFile | null>(null);
   const [ros, setRos] = useState<{ name: string; players: number; fa: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rosBytes, setRosBytes] = useState<Uint8Array | null>(null);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [preview, setPreview] = useState<GameState | null>(null);
   // Vorschau-Welt (gleicher Seed wie das spätere Spiel): Stärke, Ziel und Stars des gewählten Teams
@@ -31,7 +33,9 @@ export function StartPage() {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     try {
-      const imp = read2k(new Uint8Array(await f.arrayBuffer()), f.name);
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const imp = read2k(bytes, f.name);
+      setRosBytes(bytes);
       setDb(dbFrom2k(imp)); setTeam('');
       setRos({ name: f.name, players: Object.values(imp.teams).reduce((a, x) => a + x.length, 0), fa: imp.freeAgents.length });
       toast('Kader geladen: ' + f.name);
@@ -46,6 +50,7 @@ export function StartPage() {
     s.settings.tutorial = tutorial;
     setState(s);
     await saveGame();
+    if (rosBytes) await rememberRos(s, rosBytes);
     setBusy(false);
     go('/');
   }

@@ -19,7 +19,7 @@ Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **A
 - Testdateien BMTEST*.ROS liegen in den Projektdateien (`/mnt/project-files/2k14/`), nicht im Repo.
 
 ## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)
-1. Schritt 5: Rückschreiben in die .ROS (Trades, Verträge, Ratings, Verletzungen) über Browser-Ordnerzugriff.
+1. Schritt 5 gebaut (13.12.): `src/world/write2k.ts` `exportTo2k(s, original)` schreibt Wechsel, Entlassungen, Verpflichtungen, Verträge, Ratings (Manager-Änderung anteilig zurück auf die 2K-Werte), Verletzungen (neue = Art 68) und Rückennummern; ohne Änderungen bytegleich. Original-.ROS liegt je Spielstand in IndexedDB (`bm-ros-src-<saveId>`), Dialog `src/ui/export2k.tsx` im ⋯-Menü. Offen: Spieltest durch Luis, eigene Draft-Picks (nicht in der Datei) werden noch übersprungen.
 2. OVR-Formel aus ~30 im Spiel abgelesenen Werten (Luis), danach Umrechnung nachziehen.
 3. Box-Scores der eigenen Spiele aus Screenshots importieren.
 4. Übernommene Seiten aufräumen, die nur für EuroLeague/BBL/Nationalteams Sinn haben.

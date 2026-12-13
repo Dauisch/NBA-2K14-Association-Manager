@@ -1,0 +1,132 @@
+// Schritt 5: Stand der Association zurück in eine .ROS schreiben (Trades, Entlassungen, Verpflichtungen,
+// Verträge, Ratings, Verletzungen, Rückennummern). Grundlage ist immer die Original-Datei vom Anlegen;
+// es entsteht eine neue Datei, das Original bleibt unverändert.
+import type { Player, RatingKey } from '../engine/types';
+import { clamp } from '../engine/rng';
+import type { GameState } from './state';
+import {
+  parseRos, serializeRos, readPlayer, readTeams, readFreeAgents, validateRos, RATING_KEYS,
+  movePlayer, releasePlayer, signFreeAgent, setRatings, setContract, setInjury, setNumber,
+  type RatingKey as Key2k,
+} from '../ros/codec';
+import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
+
+export interface Export2k {
+  bytes: Uint8Array;
+  /** Zählung je Art der Änderung */
+  counts: { moves: number; released: number; signed: number; contracts: number; ratings: number; injuries: number; numbers: number };
+  /** Lesbare Liste der Kaderbewegungen (Namen nur zur Anzeige, kommen aus dem Spielstand) */
+  moves: string[];
+  /** Spieler, die es in der Datei nicht gibt (z. B. eigene Draft-Picks) */
+  skipped: string[];
+  /** Neue Regelverstöße gegenüber dem Original; nicht leer = Datei nicht verwenden */
+  errors: string[];
+}
+
+const KI = Object.fromEntries(RATING_KEYS.map((k, i) => [k, i])) as Record<Key2k, number>;
+const MAX_SALARY = 2 ** 26 - 1;
+/** Verletzungsart, wenn der Manager eine neue Verletzung erzeugt: 68 = Wadenzerrung (im Spiel bestätigt) */
+const DEFAULT_INJURY = 68;
+
+/**
+ * 42 2K-Werte nach der Entwicklung im Manager. Ausgangspunkt sind die Werte vom Import (p.ext2k.r);
+ * jede Änderung eines Manager-Attributs (gegenüber dem Stand direkt nach dem Import) geht anteilig
+ * auf die 2K-Werte zurück, aus denen es gebildet wird. Unveränderte Spieler behalten exakt ihre Werte.
+ */
+export function ratingsTo2k(p: Player, map: Map2k): number[] {
+  const r0 = p.ext2k!.r;
+  const base = ratingsFrom2k(r0, map, p.ratings);
+  const d = p.ext2k!.d ?? 0;
+  const sum = new Array(42).fill(0), wsum = new Array(42).fill(0);
+  for (const [k, mix] of Object.entries(MIX) as [RatingKey, Mix][]) {
+    const start = Math.round(clamp(base[k] + d, 1, 99));
+    const delta = p.ratings[k] - start;
+    const [, s2] = map[k]!, [, st] = TARGET[k]!;
+    for (const [key, w] of mix) { const j = KI[key]; sum[j] += w * delta * (s2 / st); wsum[j] += w; }
+  }
+  return r0.map((v, j) => wsum[j] ? Math.round(clamp(v + sum[j] / wsum[j], 25, 99)) : v);
+}
+
+const nameOf = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
+
+export function exportTo2k(s: GameState, original: Uint8Array): Export2k {
+  if (!s.ext2k) throw new Error('Dieser Spielstand ist keine 2K14-Association');
+  const ext = s.ext2k;
+  const base = parseRos(original);
+  const ros = parseRos(new Uint8Array(original));
+  const counts = { moves: 0, released: 0, signed: 0, contracts: 0, ratings: 0, injuries: 0, numbers: 0 };
+  const moves: string[] = [], skipped: string[] = [];
+  const teamName = (id?: string | null) => (id && s.teams[id]?.name) || 'Free Agents';
+  const fileTeamOf = () => {
+    const m = new Map<number, number>();
+    for (const t of readTeams(ros)) if (t.index < 30) for (const p of t.roster) m.set(p, t.index);
+    return m;
+  };
+
+  const players = Object.values(s.players);
+  for (const p of players) {
+    if (!p.ext2k && p.teamId && ext.teamMap[p.teamId] !== undefined && !p.retired) skipped.push(`${nameOf(p)} (${teamName(p.teamId)})`);
+  }
+  const mine = players.filter(p => p.ext2k);
+  const target = (p: Player) => (!p.retired && p.teamId && ext.teamMap[p.teamId] !== undefined ? ext.teamMap[p.teamId] : -1);
+
+  // 1. Abgänge zuerst (schafft Platz in den Kadern)
+  let cur = fileTeamOf();
+  for (const p of mine) {
+    const i = p.ext2k!.idx, now = cur.get(i) ?? -1;
+    if (now >= 0 && target(p) < 0) { releasePlayer(ros, i); counts.released++; moves.push(`${nameOf(p)}: entlassen`); }
+  }
+  // 2. Wechsel und Verpflichtungen
+  cur = fileTeamOf();
+  const fa = new Set(readFreeAgents(ros));
+  for (const p of mine) {
+    const i = p.ext2k!.idx, now = cur.get(i) ?? -1, to = target(p);
+    if (to < 0 || now === to) continue;
+    if (now < 0) {
+      if (fa.has(i)) signFreeAgent(ros, i, to); else movePlayer(ros, i, to);
+      counts.signed++; moves.push(`${nameOf(p)}: verpflichtet von ${teamName(p.teamId)}`);
+    } else {
+      movePlayer(ros, i, to);
+      counts.moves++; moves.push(`${nameOf(p)}: wechselt zu ${teamName(p.teamId)}`);
+    }
+  }
+
+  // 3. Werte je Spieler
+  const start = ext.start ?? s.season;
+  const passed = Math.max(0, s.season - start);
+  for (const p of mine) {
+    const i = p.ext2k!.idx;
+    const rp = readPlayer(ros, i);
+    // Ratings
+    const r = ratingsTo2k(p, ext.map);
+    if (r.some((v, k) => v !== rp.ratings[k])) {
+      // Nur geänderte Werte wirklich neu schreiben: unveränderte behalten ihre exakten Dateiwerte (z. B. 86,7)
+      const changed = r.map((v, k) => v !== p.ext2k!.r[k]);
+      if (changed.some(Boolean)) { setRatings(ros, i, r.map((v, k) => changed[k] ? v : rp.ratings[k])); counts.ratings++; }
+    }
+    // Vertrag
+    if (target(p) >= 0 && p.contract) {
+      const file = rp.contract;
+      const importSalary = file.length ? Math.round((file[0] * ext.salaryScale) / 10000) * 10000 : -1;
+      const importExpires = start + file.length - 1;
+      let want: number[] | null = null;
+      if (p.contract.salary === importSalary && p.contract.expires === importExpires) {
+        if (passed) want = file.slice(passed);
+      } else {
+        const years = clamp(p.contract.expires - s.season + 1, 1, 7);
+        const sal = Math.min(MAX_SALARY, Math.round(p.contract.salary / ext.salaryScale));
+        want = new Array(years).fill(sal);
+      }
+      if (want && (want.length !== file.length || want.some((v, k) => v !== file[k]))) { setContract(ros, i, want); counts.contracts++; }
+    }
+    // Verletzung
+    const days = p.injury ? clamp(Math.round(p.injury.daysOut), 1, 1023) : 0;
+    if (!days && rp.injury.type) { setInjury(ros, i, 0, 0); counts.injuries++; }
+    else if (days && (rp.injury.days !== days || !rp.injury.type)) { setInjury(ros, i, rp.injury.type || DEFAULT_INJURY, days); counts.injuries++; }
+    // Rückennummer
+    if (p.jersey !== undefined && p.jersey >= 0 && p.jersey <= 99 && p.jersey !== rp.number) { setNumber(ros, i, p.jersey); counts.numbers++; }
+  }
+
+  const errors = validateRos(ros, base);
+  return { bytes: serializeRos(ros), counts, moves, skipped, errors };
+}

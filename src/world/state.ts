@@ -73,7 +73,7 @@ export interface GameState {
   rng: number;
   gidSeq?: number; // fortlaufende Spiel-IDs (deterministisch)
   /** 2K14-Karriere: Herkunftsdatei und Zuordnungen (world/ext2k.ts) */
-  ext2k?: { file: string; teamMap: Record<string, number>; salaryScale: number; map: import('./ext2k').Map2k };
+  ext2k?: { file: string; teamMap: Record<string, number>; salaryScale: number; map: import("./ext2k").Map2k; /** Saison beim Anlegen (die .ROS selbst läuft nicht weiter) */ start?: number };
   adviceSeen?: Record<string, number>; // Staff-Meeting: bearbeitete Vorschläge (Saison)
   season: number; // Jahr, in dem die Saison endet (2027 = 2026-27)
   startDate: string; // ISO-Datum von Tag 0

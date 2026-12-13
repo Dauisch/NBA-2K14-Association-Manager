@@ -170,7 +170,7 @@ export function newGame(o: NewGameOpts): GameState {
   }
   if (db.ros2k) {
     const all = Object.values(db.ros2k.teams).flat();
-    s.ext2k = { file: db.ros2k.fileName, teamMap: db.ros2k.teamMap, salaryScale: db.ros2k.salaryScale, map: buildMap(all) };
+    s.ext2k = { file: db.ros2k.fileName, teamMap: db.ros2k.teamMap, salaryScale: db.ros2k.salaryScale, map: buildMap(all), start: season };
   }
   for (const t of db.teams) {
     const { team, hc } = buildTeam(s, t, rng, season, t.id === o.teamId, db);
