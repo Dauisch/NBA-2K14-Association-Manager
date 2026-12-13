@@ -1,0 +1,444 @@
+{
+ "_info": "NBA-Grundgerüst für die 2K14-Karriere: nur Städte, Konferenzen und Kürzel. Teamnamen und Spieler kommen zur Laufzeit aus der .ROS-Datei des Nutzers.",
+ "version": 1,
+ "leagues": [
+  {
+   "id": "NBA",
+   "name": "NBA",
+   "ruleset": "NBA",
+   "currency": "$",
+   "games": 82,
+   "playoffTeams": 16,
+   "playIn": true,
+   "seriesLen": 7,
+   "level": 1.0,
+   "salaryCap": 154600000,
+   "minSalary": 1250000,
+   "maxSalary": 55000000,
+   "startMonth": 10,
+   "startDay": 21
+  }
+ ],
+ "teams": [
+  {
+   "id": "nba-bos",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Boston",
+   "name": "Boston",
+   "abbr": "BOS",
+   "colors": [
+    "#0b6e4f",
+    "#f2c14e"
+   ],
+   "market": 5,
+   "arena": "Boston Center"
+  },
+  {
+   "id": "nba-nye",
+   "league": "NBA",
+   "conf": "East",
+   "city": "New York",
+   "name": "New York",
+   "abbr": "NYK",
+   "colors": [
+    "#1d4ed8",
+    "#f97316"
+   ],
+   "market": 5,
+   "arena": "New York Center"
+  },
+  {
+   "id": "nba-bkb",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Brooklyn",
+   "name": "Brooklyn",
+   "abbr": "BKN",
+   "colors": [
+    "#111111",
+    "#e5e5e5"
+   ],
+   "market": 4,
+   "arena": "Brooklyn Center"
+  },
+  {
+   "id": "nba-phf",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Philadelphia",
+   "name": "Philadelphia",
+   "abbr": "PHI",
+   "colors": [
+    "#1e40af",
+    "#dc2626"
+   ],
+   "market": 4,
+   "arena": "Philadelphia Center"
+  },
+  {
+   "id": "nba-tor",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Toronto",
+   "name": "Toronto",
+   "abbr": "TOR",
+   "colors": [
+    "#b91c1c",
+    "#111827"
+   ],
+   "market": 4,
+   "arena": "Toronto Center"
+  },
+  {
+   "id": "nba-chw",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Chicago",
+   "name": "Chicago",
+   "abbr": "CHI",
+   "colors": [
+    "#c81e1e",
+    "#111111"
+   ],
+   "market": 5,
+   "arena": "Chicago Center"
+  },
+  {
+   "id": "nba-cle",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Cleveland",
+   "name": "Cleveland",
+   "abbr": "CLE",
+   "colors": [
+    "#7c2d12",
+    "#facc15"
+   ],
+   "market": 3,
+   "arena": "Cleveland Center"
+  },
+  {
+   "id": "nba-det",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Detroit",
+   "name": "Detroit",
+   "abbr": "DET",
+   "colors": [
+    "#1e3a8a",
+    "#ef4444"
+   ],
+   "market": 3,
+   "arena": "Detroit Center"
+  },
+  {
+   "id": "nba-ind",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Indiana",
+   "name": "Indiana",
+   "abbr": "IND",
+   "colors": [
+    "#0f2a5f",
+    "#fbbf24"
+   ],
+   "market": 2,
+   "arena": "Indiana Center"
+  },
+  {
+   "id": "nba-mil",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Milwaukee",
+   "name": "Milwaukee",
+   "abbr": "MIL",
+   "colors": [
+    "#14532d",
+    "#eee8d5"
+   ],
+   "market": 2,
+   "arena": "Milwaukee Center"
+  },
+  {
+   "id": "nba-atl",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Atlanta",
+   "name": "Atlanta",
+   "abbr": "ATL",
+   "colors": [
+    "#dc2626",
+    "#fde047"
+   ],
+   "market": 3,
+   "arena": "Atlanta Center"
+  },
+  {
+   "id": "nba-cha",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Charlotte",
+   "name": "Charlotte",
+   "abbr": "CHA",
+   "colors": [
+    "#0e7490",
+    "#6d28d9"
+   ],
+   "market": 2,
+   "arena": "Charlotte Center"
+  },
+  {
+   "id": "nba-mia",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Miami",
+   "name": "Miami",
+   "abbr": "MIA",
+   "colors": [
+    "#be123c",
+    "#0f0f0f"
+   ],
+   "market": 4,
+   "arena": "Miami Center"
+  },
+  {
+   "id": "nba-orl",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Orlando",
+   "name": "Orlando",
+   "abbr": "ORL",
+   "colors": [
+    "#2563eb",
+    "#94a3b8"
+   ],
+   "market": 3,
+   "arena": "Orlando Center"
+  },
+  {
+   "id": "nba-was",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Washington",
+   "name": "Washington",
+   "abbr": "WAS",
+   "colors": [
+    "#0c2340",
+    "#e31837"
+   ],
+   "market": 3,
+   "arena": "Washington Center"
+  },
+  {
+   "id": "nba-den",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Denver",
+   "name": "Denver",
+   "abbr": "DEN",
+   "colors": [
+    "#0e2240",
+    "#fec524"
+   ],
+   "market": 3,
+   "arena": "Denver Center"
+  },
+  {
+   "id": "nba-min",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Minneapolis",
+   "name": "Minneapolis",
+   "abbr": "MIN",
+   "colors": [
+    "#0c2340",
+    "#78be20"
+   ],
+   "market": 2,
+   "arena": "Minneapolis Center"
+  },
+  {
+   "id": "nba-okc",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Oklahoma City",
+   "name": "Oklahoma City",
+   "abbr": "OKC",
+   "colors": [
+    "#007ac1",
+    "#ef3b24"
+   ],
+   "market": 2,
+   "arena": "Oklahoma City Center"
+  },
+  {
+   "id": "nba-por",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Portland",
+   "name": "Portland",
+   "abbr": "POR",
+   "colors": [
+    "#e03a3e",
+    "#000000"
+   ],
+   "market": 2,
+   "arena": "Portland Center"
+  },
+  {
+   "id": "nba-slc",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Salt Lake City",
+   "name": "Salt Lake City",
+   "abbr": "UTA",
+   "colors": [
+    "#002b5c",
+    "#f9a01b"
+   ],
+   "market": 2,
+   "arena": "Salt Lake City Center"
+  },
+  {
+   "id": "nba-sfb",
+   "league": "NBA",
+   "conf": "West",
+   "city": "San Francisco",
+   "name": "San Francisco",
+   "abbr": "GSW",
+   "colors": [
+    "#1d428a",
+    "#ffc72c"
+   ],
+   "market": 5,
+   "arena": "San Francisco Center"
+  },
+  {
+   "id": "nba-las",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Los Angeles",
+   "name": "Los Angeles",
+   "abbr": "LAL",
+   "colors": [
+    "#552583",
+    "#fdb927"
+   ],
+   "market": 5,
+   "arena": "Los Angeles Center"
+  },
+  {
+   "id": "nba-law",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Los Angeles",
+   "name": "Los Angeles",
+   "abbr": "LAC",
+   "colors": [
+    "#c8102e",
+    "#1d428a"
+   ],
+   "market": 5,
+   "arena": "Los Angeles Center"
+  },
+  {
+   "id": "nba-phx",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Phoenix",
+   "name": "Phoenix",
+   "abbr": "PHX",
+   "colors": [
+    "#1d1160",
+    "#e56020"
+   ],
+   "market": 3,
+   "arena": "Phoenix Center"
+  },
+  {
+   "id": "nba-sac",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Sacramento",
+   "name": "Sacramento",
+   "abbr": "SAC",
+   "colors": [
+    "#5a2d81",
+    "#63727a"
+   ],
+   "market": 2,
+   "arena": "Sacramento Center"
+  },
+  {
+   "id": "nba-dal",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Dallas",
+   "name": "Dallas",
+   "abbr": "DAL",
+   "colors": [
+    "#00538c",
+    "#b8c4ca"
+   ],
+   "market": 4,
+   "arena": "Dallas Center"
+  },
+  {
+   "id": "nba-hou",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Houston",
+   "name": "Houston",
+   "abbr": "HOU",
+   "colors": [
+    "#ce1141",
+    "#c4ced4"
+   ],
+   "market": 4,
+   "arena": "Houston Center"
+  },
+  {
+   "id": "nba-mem",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Memphis",
+   "name": "Memphis",
+   "abbr": "MEM",
+   "colors": [
+    "#5d76a9",
+    "#12173f"
+   ],
+   "market": 2,
+   "arena": "Memphis Center"
+  },
+  {
+   "id": "nba-nol",
+   "league": "NBA",
+   "conf": "West",
+   "city": "New Orleans",
+   "name": "New Orleans",
+   "abbr": "NOP",
+   "colors": [
+    "#0c2340",
+    "#c8102e"
+   ],
+   "market": 2,
+   "arena": "New Orleans Center"
+  },
+  {
+   "id": "nba-sas",
+   "league": "NBA",
+   "conf": "West",
+   "city": "San Antonio",
+   "name": "San Antonio",
+   "abbr": "SAS",
+   "colors": [
+    "#111111",
+    "#c4ced4"
+   ],
+   "market": 2,
+   "arena": "San Antonio Center"
+  }
+ ]
+}

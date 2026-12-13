@@ -1,0 +1,23 @@
+# 2K14 Association Manager – Übergabe (Stand 13.12.2026)
+
+Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **Antworten auf Deutsch**). Hervorgegangen aus `Dauisch/basketball-manager` (Branch `claude/project-thread-arqx5a`, Stand 9cf5457); das alte Repo bleibt unverändert. Engine, Welt und UI sind von dort übernommen, die Doku dort (`CLAUDE.md`, `Development/`) gilt für die übernommenen Teile weiter.
+
+## Regeln (öffentliche Seite)
+- **Nie ins Repo:** echte Spieler-/Trainernamen, echte Teamnamen, NBA/2K-Logos, `.ROS`-Dateien. Teamnamen und Spieler kommen nur zur Laufzeit aus der .ROS des Nutzers (`dbFrom2k`).
+- `src/data/nba-base.json` = NBA-Grundgerüst ohne Namen (Team-IDs, Geo-Städte, Konferenzen, 2K-Kürzel, fiktive Farben/Hallen).
+- `src/data/default-db.json` (fiktive Welt mit allen Ligen) dient nur noch den Engine-Tests.
+- Ratings im Manager und beim Schreiben ganze Zahlen 25–99. Nach Trades Rotation nach echter Position neu ordnen (`rebuildRotation`).
+- Keine Emojis/Flaggen in der Oberfläche, Akzent Lila (Design-Regeln wie im Basketball-Manager).
+
+## Technik
+- Vite + Preact 10 + TypeScript, Vitest. Build nach `dist/` (nicht committet). Cloudflare Pages: `npm run build`, Ausgabe `dist`, Branch `main`.
+- `src/ros/codec.ts`: .ROS lesen/schreiben (Trades, Ratings, Gehälter, Verträge, Verletzungen, Free Agents, Prüfregeln). `scripts/ros-check.ts` = Lesetest an einer echten Datei (mit rolldown bündeln).
+- `src/world/ext2k.ts`: Welt aus der .ROS (`read2k`, `dbFrom2k`, 2K→Manager-Umrechnung `ratingsFrom2k`, `calibrateOvr`).
+- Startseite (`src/ui/pages/start.tsx`): nur „Neue Association“ aus .ROS-Datei, kein normaler Modus.
+- Testdateien BMTEST*.ROS liegen in den Projektdateien (`/mnt/project-files/2k14/`), nicht im Repo.
+
+## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)
+1. Schritt 5: Rückschreiben in die .ROS (Trades, Verträge, Ratings, Verletzungen) über Browser-Ordnerzugriff.
+2. OVR-Formel aus ~30 im Spiel abgelesenen Werten (Luis), danach Umrechnung nachziehen.
+3. Box-Scores der eigenen Spiele aus Screenshots importieren.
+4. Übernommene Seiten aufräumen, die nur für EuroLeague/BBL/Nationalteams Sinn haben.

@@ -1,0 +1,977 @@
+{
+ "_info": "Austauschbare Datenbank-Datei (fiktive Teams). Echte Namen nur in privaten Kopien verwenden.",
+ "version": 1,
+ "leagues": [
+  {
+   "id": "NBA",
+   "name": "NBA",
+   "ruleset": "NBA",
+   "currency": "$",
+   "games": 82,
+   "playoffTeams": 16,
+   "playIn": true,
+   "seriesLen": 7,
+   "level": 1.0,
+   "salaryCap": 154600000,
+   "minSalary": 1250000,
+   "maxSalary": 55000000,
+   "startMonth": 10,
+   "startDay": 21
+  },
+  {
+   "id": "EL",
+   "name": "EuroLeague",
+   "ruleset": "FIBA",
+   "currency": "€",
+   "games": 38,
+   "playoffTeams": 8,
+   "playIn": true,
+   "seriesLen": 5,
+   "level": 0.82,
+   "salaryCap": 0,
+   "minSalary": 150000,
+   "maxSalary": 6000000,
+   "startMonth": 9,
+   "startDay": 30
+  },
+  {
+   "id": "BBL",
+   "name": "BBL",
+   "ruleset": "FIBA",
+   "currency": "€",
+   "games": 34,
+   "playoffTeams": 8,
+   "playIn": true,
+   "seriesLen": 5,
+   "level": 0.68,
+   "salaryCap": 0,
+   "minSalary": 50000,
+   "maxSalary": 1500000,
+   "startMonth": 9,
+   "startDay": 26
+  }
+ ],
+ "teams": [
+  {
+   "id": "nba-bos",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Boston",
+   "name": "Harbor Hawks",
+   "abbr": "BOS",
+   "colors": [
+    "#0b6e4f",
+    "#f2c14e"
+   ],
+   "market": 5,
+   "arena": "Boston Center"
+  },
+  {
+   "id": "nba-nye",
+   "league": "NBA",
+   "conf": "East",
+   "city": "New York",
+   "name": "Empire",
+   "abbr": "NYE",
+   "colors": [
+    "#1d4ed8",
+    "#f97316"
+   ],
+   "market": 5,
+   "arena": "New York Center"
+  },
+  {
+   "id": "nba-bkb",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Brooklyn",
+   "name": "Bridges",
+   "abbr": "BKB",
+   "colors": [
+    "#111111",
+    "#e5e5e5"
+   ],
+   "market": 4,
+   "arena": "Brooklyn Center"
+  },
+  {
+   "id": "nba-phf",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Philadelphia",
+   "name": "Founders",
+   "abbr": "PHF",
+   "colors": [
+    "#1e40af",
+    "#dc2626"
+   ],
+   "market": 4,
+   "arena": "Philadelphia Center"
+  },
+  {
+   "id": "nba-tor",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Toronto",
+   "name": "Northmen",
+   "abbr": "TOR",
+   "colors": [
+    "#b91c1c",
+    "#111827"
+   ],
+   "market": 4,
+   "arena": "Toronto Center"
+  },
+  {
+   "id": "nba-chw",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Chicago",
+   "name": "Wind",
+   "abbr": "CHW",
+   "colors": [
+    "#c81e1e",
+    "#111111"
+   ],
+   "market": 5,
+   "arena": "Chicago Center"
+  },
+  {
+   "id": "nba-cle",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Cleveland",
+   "name": "Ironmen",
+   "abbr": "CLE",
+   "colors": [
+    "#7c2d12",
+    "#facc15"
+   ],
+   "market": 3,
+   "arena": "Cleveland Center"
+  },
+  {
+   "id": "nba-det",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Detroit",
+   "name": "Motors",
+   "abbr": "DET",
+   "colors": [
+    "#1e3a8a",
+    "#ef4444"
+   ],
+   "market": 3,
+   "arena": "Detroit Center"
+  },
+  {
+   "id": "nba-ind",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Indiana",
+   "name": "Racers",
+   "abbr": "IND",
+   "colors": [
+    "#0f2a5f",
+    "#fbbf24"
+   ],
+   "market": 2,
+   "arena": "Indiana Center"
+  },
+  {
+   "id": "nba-mil",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Milwaukee",
+   "name": "Brewers",
+   "abbr": "MIL",
+   "colors": [
+    "#14532d",
+    "#eee8d5"
+   ],
+   "market": 2,
+   "arena": "Milwaukee Center"
+  },
+  {
+   "id": "nba-atl",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Atlanta",
+   "name": "Firebirds",
+   "abbr": "ATL",
+   "colors": [
+    "#dc2626",
+    "#fde047"
+   ],
+   "market": 3,
+   "arena": "Atlanta Center"
+  },
+  {
+   "id": "nba-cha",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Charlotte",
+   "name": "Queens",
+   "abbr": "CHA",
+   "colors": [
+    "#0e7490",
+    "#6d28d9"
+   ],
+   "market": 2,
+   "arena": "Charlotte Center"
+  },
+  {
+   "id": "nba-mia",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Miami",
+   "name": "Surge",
+   "abbr": "MIA",
+   "colors": [
+    "#be123c",
+    "#0f0f0f"
+   ],
+   "market": 4,
+   "arena": "Miami Center"
+  },
+  {
+   "id": "nba-orl",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Orlando",
+   "name": "Wizards",
+   "abbr": "ORL",
+   "colors": [
+    "#2563eb",
+    "#94a3b8"
+   ],
+   "market": 3,
+   "arena": "Orlando Center"
+  },
+  {
+   "id": "nba-was",
+   "league": "NBA",
+   "conf": "East",
+   "city": "Washington",
+   "name": "Capitols",
+   "abbr": "WAS",
+   "colors": [
+    "#0c2340",
+    "#e31837"
+   ],
+   "market": 3,
+   "arena": "Washington Center"
+  },
+  {
+   "id": "nba-den",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Denver",
+   "name": "Peaks",
+   "abbr": "DEN",
+   "colors": [
+    "#0e2240",
+    "#fec524"
+   ],
+   "market": 3,
+   "arena": "Denver Center"
+  },
+  {
+   "id": "nba-min",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Minneapolis",
+   "name": "Frost",
+   "abbr": "MIN",
+   "colors": [
+    "#0c2340",
+    "#78be20"
+   ],
+   "market": 2,
+   "arena": "Minneapolis Center"
+  },
+  {
+   "id": "nba-okc",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Oklahoma City",
+   "name": "Storm",
+   "abbr": "OKC",
+   "colors": [
+    "#007ac1",
+    "#ef3b24"
+   ],
+   "market": 2,
+   "arena": "Oklahoma City Center"
+  },
+  {
+   "id": "nba-por",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Portland",
+   "name": "Lumberjacks",
+   "abbr": "POR",
+   "colors": [
+    "#e03a3e",
+    "#000000"
+   ],
+   "market": 2,
+   "arena": "Portland Center"
+  },
+  {
+   "id": "nba-slc",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Salt Lake City",
+   "name": "Summit",
+   "abbr": "SLC",
+   "colors": [
+    "#002b5c",
+    "#f9a01b"
+   ],
+   "market": 2,
+   "arena": "Salt Lake City Center"
+  },
+  {
+   "id": "nba-sfb",
+   "league": "NBA",
+   "conf": "West",
+   "city": "San Francisco",
+   "name": "Bay Runners",
+   "abbr": "SFB",
+   "colors": [
+    "#1d428a",
+    "#ffc72c"
+   ],
+   "market": 5,
+   "arena": "San Francisco Center"
+  },
+  {
+   "id": "nba-las",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Los Angeles",
+   "name": "Stars",
+   "abbr": "LAS",
+   "colors": [
+    "#552583",
+    "#fdb927"
+   ],
+   "market": 5,
+   "arena": "Los Angeles Center"
+  },
+  {
+   "id": "nba-law",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Los Angeles",
+   "name": "Waves",
+   "abbr": "LAW",
+   "colors": [
+    "#c8102e",
+    "#1d428a"
+   ],
+   "market": 5,
+   "arena": "Los Angeles Center"
+  },
+  {
+   "id": "nba-phx",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Phoenix",
+   "name": "Flames",
+   "abbr": "PHX",
+   "colors": [
+    "#1d1160",
+    "#e56020"
+   ],
+   "market": 3,
+   "arena": "Phoenix Center"
+  },
+  {
+   "id": "nba-sac",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Sacramento",
+   "name": "Gold",
+   "abbr": "SAC",
+   "colors": [
+    "#5a2d81",
+    "#63727a"
+   ],
+   "market": 2,
+   "arena": "Sacramento Center"
+  },
+  {
+   "id": "nba-dal",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Dallas",
+   "name": "Lonestars",
+   "abbr": "DAL",
+   "colors": [
+    "#00538c",
+    "#b8c4ca"
+   ],
+   "market": 4,
+   "arena": "Dallas Center"
+  },
+  {
+   "id": "nba-hou",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Houston",
+   "name": "Orbit",
+   "abbr": "HOU",
+   "colors": [
+    "#ce1141",
+    "#c4ced4"
+   ],
+   "market": 4,
+   "arena": "Houston Center"
+  },
+  {
+   "id": "nba-mem",
+   "league": "NBA",
+   "conf": "West",
+   "city": "Memphis",
+   "name": "Blues",
+   "abbr": "MEM",
+   "colors": [
+    "#5d76a9",
+    "#12173f"
+   ],
+   "market": 2,
+   "arena": "Memphis Center"
+  },
+  {
+   "id": "nba-nol",
+   "league": "NBA",
+   "conf": "West",
+   "city": "New Orleans",
+   "name": "Pelikane",
+   "abbr": "NOL",
+   "colors": [
+    "#0c2340",
+    "#c8102e"
+   ],
+   "market": 2,
+   "arena": "New Orleans Center"
+  },
+  {
+   "id": "nba-sas",
+   "league": "NBA",
+   "conf": "West",
+   "city": "San Antonio",
+   "name": "Alamos",
+   "abbr": "SAS",
+   "colors": [
+    "#111111",
+    "#c4ced4"
+   ],
+   "market": 2,
+   "arena": "San Antonio Center"
+  },
+  {
+   "id": "el-mad",
+   "league": "EL",
+   "city": "Madrid",
+   "name": "Königliche",
+   "abbr": "MAD",
+   "colors": [
+    "#f8fafc",
+    "#6d28d9"
+   ],
+   "market": 5,
+   "arena": "Madrid Arena",
+   "natLeague": "Liga ACB"
+  },
+  {
+   "id": "el-bar",
+   "league": "EL",
+   "city": "Barcelona",
+   "name": "Katalanen",
+   "abbr": "BAR",
+   "colors": [
+    "#a50044",
+    "#004d98"
+   ],
+   "market": 5,
+   "arena": "Barcelona Arena",
+   "natLeague": "Liga ACB"
+  },
+  {
+   "id": "el-ist",
+   "league": "EL",
+   "city": "Istanbul",
+   "name": "Kanarienvögel",
+   "abbr": "IST",
+   "colors": [
+    "#fde047",
+    "#1e3a8a"
+   ],
+   "market": 5,
+   "arena": "Istanbul Arena",
+   "natLeague": "BSL (Türkei)"
+  },
+  {
+   "id": "el-is2",
+   "league": "EL",
+   "city": "Istanbul",
+   "name": "Adler",
+   "abbr": "IAD",
+   "colors": [
+    "#111111",
+    "#ffffff"
+   ],
+   "market": 4,
+   "arena": "Istanbul Arena",
+   "natLeague": "BSL (Türkei)"
+  },
+  {
+   "id": "el-ath",
+   "league": "EL",
+   "city": "Athens",
+   "name": "Kleeblatt",
+   "abbr": "ATH",
+   "colors": [
+    "#15803d",
+    "#ffffff"
+   ],
+   "market": 5,
+   "arena": "Athens Arena",
+   "natLeague": "GBL (Griechenland)"
+  },
+  {
+   "id": "el-pir",
+   "league": "EL",
+   "city": "Piraeus",
+   "name": "Legenden",
+   "abbr": "PIR",
+   "colors": [
+    "#dc2626",
+    "#ffffff"
+   ],
+   "market": 4,
+   "arena": "Piraeus Arena",
+   "natLeague": "GBL (Griechenland)"
+  },
+  {
+   "id": "el-par",
+   "league": "EL",
+   "city": "Belgrade",
+   "name": "Grabarji",
+   "abbr": "BGR",
+   "colors": [
+    "#111111",
+    "#e5e5e5"
+   ],
+   "market": 4,
+   "arena": "Belgrade Arena",
+   "natLeague": "ABA-Liga"
+  },
+  {
+   "id": "el-zve",
+   "league": "EL",
+   "city": "Belgrade",
+   "name": "Sterne",
+   "abbr": "BST",
+   "colors": [
+    "#dc2626",
+    "#ffffff"
+   ],
+   "market": 4,
+   "arena": "Belgrade Arena",
+   "natLeague": "ABA-Liga"
+  },
+  {
+   "id": "el-kau",
+   "league": "EL",
+   "city": "Kaunas",
+   "name": "Grünwald",
+   "abbr": "KAU",
+   "colors": [
+    "#166534",
+    "#ffffff"
+   ],
+   "market": 3,
+   "arena": "Kaunas Arena",
+   "natLeague": "LKL (Litauen)"
+  },
+  {
+   "id": "el-tlv",
+   "league": "EL",
+   "city": "Tel Aviv",
+   "name": "Gelbe",
+   "abbr": "TLV",
+   "colors": [
+    "#facc15",
+    "#1e3a8a"
+   ],
+   "market": 4,
+   "arena": "Tel Aviv Arena",
+   "natLeague": "Ligat Winner (Israel)"
+  },
+  {
+   "id": "el-hta",
+   "league": "EL",
+   "city": "Tel Aviv",
+   "name": "Rote",
+   "abbr": "HTA",
+   "colors": [
+    "#dc2626",
+    "#ffffff"
+   ],
+   "market": 3,
+   "arena": "Tel Aviv Nordhalle",
+   "natLeague": "Ligat Winner (Israel)"
+  },
+  {
+   "id": "el-mil",
+   "league": "EL",
+   "city": "Milan",
+   "name": "Mailänder",
+   "abbr": "MIL",
+   "colors": [
+    "#dc2626",
+    "#ffffff"
+   ],
+   "market": 4,
+   "arena": "Milan Arena",
+   "natLeague": "Lega A (Italien)"
+  },
+  {
+   "id": "el-bol",
+   "league": "EL",
+   "city": "Bologna",
+   "name": "Schwarze",
+   "abbr": "BOL",
+   "colors": [
+    "#111111",
+    "#ffffff"
+   ],
+   "market": 3,
+   "arena": "Bologna Arena",
+   "natLeague": "Lega A (Italien)"
+  },
+  {
+   "id": "el-muc",
+   "league": "EL",
+   "city": "Munich",
+   "name": "Bavaria",
+   "abbr": "MUC",
+   "colors": [
+    "#dc2626",
+    "#1e40af"
+   ],
+   "market": 4,
+   "arena": "Munich Arena",
+   "domestic": "BBL"
+  },
+  {
+   "id": "bbl-ber",
+   "league": "BBL",
+   "city": "Berlin",
+   "name": "Spree-Albatrosse",
+   "abbr": "BER",
+   "colors": [
+    "#facc15",
+    "#1e3a8a"
+   ],
+   "market": 4,
+   "arena": "Berlin Arena"
+  },
+  {
+   "id": "el-mon",
+   "league": "EL",
+   "city": "Monaco",
+   "name": "Princes",
+   "abbr": "MON",
+   "colors": [
+    "#dc2626",
+    "#ffffff"
+   ],
+   "market": 3,
+   "arena": "Monaco Arena",
+   "natLeague": "LNB Élite (Frankreich)"
+  },
+  {
+   "id": "el-par2",
+   "league": "EL",
+   "city": "Paris",
+   "name": "Lumière",
+   "abbr": "PAR",
+   "colors": [
+    "#0f172a",
+    "#e2e8f0"
+   ],
+   "market": 4,
+   "arena": "Paris Arena",
+   "natLeague": "LNB Élite (Frankreich)"
+  },
+  {
+   "id": "el-val",
+   "league": "EL",
+   "city": "Valencia",
+   "name": "Taronja",
+   "abbr": "VAL",
+   "colors": [
+    "#f97316",
+    "#111111"
+   ],
+   "market": 3,
+   "arena": "Valencia Arena",
+   "natLeague": "Liga ACB"
+  },
+  {
+   "id": "el-vit",
+   "league": "EL",
+   "city": "Vitoria",
+   "name": "Albas",
+   "abbr": "VIT",
+   "colors": [
+    "#1e3a8a",
+    "#dc2626"
+   ],
+   "market": 3,
+   "arena": "Vitoria Arena",
+   "natLeague": "Liga ACB"
+  },
+  {
+   "id": "el-asv",
+   "league": "EL",
+   "city": "Lyon",
+   "name": "Lions",
+   "abbr": "LYO",
+   "colors": [
+    "#111111",
+    "#22c55e"
+   ],
+   "market": 3,
+   "arena": "Lyon Arena",
+   "natLeague": "LNB Élite (Frankreich)"
+  },
+  {
+   "id": "el-dxb",
+   "league": "EL",
+   "city": "Dubai",
+   "name": "Falcons",
+   "abbr": "DXB",
+   "colors": [
+    "#0ea5e9",
+    "#111111"
+   ],
+   "market": 4,
+   "arena": "Dubai Arena",
+   "natLeague": "ABA-Liga"
+  },
+  {
+   "id": "bbl-bam",
+   "league": "BBL",
+   "city": "Bamberg",
+   "name": "Domreiter",
+   "abbr": "BAM",
+   "colors": [
+    "#dc2626",
+    "#111111"
+   ],
+   "market": 2,
+   "arena": "Bamberg Arena"
+  },
+  {
+   "id": "bbl-bon",
+   "league": "BBL",
+   "city": "Bonn",
+   "name": "Rheinstrom",
+   "abbr": "BON",
+   "colors": [
+    "#e20074",
+    "#ffffff"
+   ],
+   "market": 2,
+   "arena": "Bonn Arena"
+  },
+  {
+   "id": "bbl-ulm",
+   "league": "BBL",
+   "city": "Ulm",
+   "name": "Donauspatzen",
+   "abbr": "ULM",
+   "colors": [
+    "#f97316",
+    "#1e3a8a"
+   ],
+   "market": 2,
+   "arena": "Ulm Arena"
+  },
+  {
+   "id": "bbl-lud",
+   "league": "BBL",
+   "city": "Ludwigsburg",
+   "name": "Riesen",
+   "abbr": "LUD",
+   "colors": [
+    "#facc15",
+    "#111111"
+   ],
+   "market": 2,
+   "arena": "Ludwigsburg Arena"
+  },
+  {
+   "id": "bbl-old",
+   "league": "BBL",
+   "city": "Oldenburg",
+   "name": "Donnervögel",
+   "abbr": "OLD",
+   "colors": [
+    "#1e3a8a",
+    "#facc15"
+   ],
+   "market": 2,
+   "arena": "Oldenburg Arena"
+  },
+  {
+   "id": "bbl-wur",
+   "league": "BBL",
+   "city": "Würzburg",
+   "name": "Mainfranken",
+   "abbr": "WÜR",
+   "colors": [
+    "#0284c7",
+    "#ffffff"
+   ],
+   "market": 2,
+   "arena": "Würzburg Arena"
+  },
+  {
+   "id": "bbl-ham",
+   "league": "BBL",
+   "city": "Hamburg",
+   "name": "Hafenkräne",
+   "abbr": "HAM",
+   "colors": [
+    "#111111",
+    "#fb923c"
+   ],
+   "market": 3,
+   "arena": "Hamburg Arena"
+  },
+  {
+   "id": "bbl-bra",
+   "league": "BBL",
+   "city": "Braunschweig",
+   "name": "Löwen",
+   "abbr": "BRA",
+   "colors": [
+    "#facc15",
+    "#1e3a8a"
+   ],
+   "market": 2,
+   "arena": "Braunschweig Arena"
+  },
+  {
+   "id": "bbl-che",
+   "league": "BBL",
+   "city": "Chemnitz",
+   "name": "Kraftwerk",
+   "abbr": "CHE",
+   "colors": [
+    "#111111",
+    "#fb923c"
+   ],
+   "market": 2,
+   "arena": "Chemnitz Arena"
+  },
+  {
+   "id": "bbl-ros",
+   "league": "BBL",
+   "city": "Rostock",
+   "name": "Seawolves",
+   "abbr": "ROS",
+   "colors": [
+    "#1e3a8a",
+    "#e5e7eb"
+   ],
+   "market": 2,
+   "arena": "Rostock Arena"
+  },
+  {
+   "id": "bbl-hei",
+   "league": "BBL",
+   "city": "Heidelberg",
+   "name": "Academics",
+   "abbr": "HEI",
+   "colors": [
+    "#991b1b",
+    "#ffffff"
+   ],
+   "market": 1,
+   "arena": "Heidelberg Arena"
+  },
+  {
+   "id": "bbl-vec",
+   "league": "BBL",
+   "city": "Vechta",
+   "name": "Moorbären",
+   "abbr": "VEC",
+   "colors": [
+    "#facc15",
+    "#15803d"
+   ],
+   "market": 1,
+   "arena": "Vechta Arena"
+  },
+  {
+   "id": "bbl-wei",
+   "league": "BBL",
+   "city": "Weißenfels",
+   "name": "Wölfe",
+   "abbr": "WEI",
+   "colors": [
+    "#1d4ed8",
+    "#facc15"
+   ],
+   "market": 1,
+   "arena": "Weißenfels Arena"
+  },
+  {
+   "id": "bbl-fra",
+   "league": "BBL",
+   "city": "Frankfurt",
+   "name": "Mainhattan",
+   "abbr": "FRA",
+   "colors": [
+    "#111111",
+    "#0ea5e9"
+   ],
+   "market": 3,
+   "arena": "Frankfurt Arena"
+  },
+  {
+   "id": "bbl-tri",
+   "league": "BBL",
+   "city": "Trier",
+   "name": "Römer",
+   "abbr": "TRI",
+   "colors": [
+    "#7f1d1d",
+    "#f59e0b"
+   ],
+   "market": 1,
+   "arena": "Trier Arena"
+  },
+  {
+   "id": "bbl-jen",
+   "league": "BBL",
+   "city": "Jena",
+   "name": "Saale-Wissen",
+   "abbr": "JEN",
+   "colors": [
+    "#0f766e",
+    "#ffffff"
+   ],
+   "market": 1,
+   "arena": "Jena Arena"
+  }
+ ]
+}

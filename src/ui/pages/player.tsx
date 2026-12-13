@@ -1,0 +1,253 @@
+import { dec } from '../../world/format';
+import { combineRank } from '../../world/combine';
+import { canLoan, loanOffers, loanOut, loanText } from '../../world/loan';
+import { workoutOf } from '../../world/workout';
+import { zoneProfile, ZONE_LABEL } from '../../world/analytics';
+import { injuryLabel } from '../../world/season';
+import { avgGrade, grade } from '../../world/season';
+import { captainOf } from '../../world/chemistry';
+import { gradeColor, ShotChart } from './game';
+import { onShortlist, toggleShortlist } from '../../world/shortlist';
+import { useGame, commit } from '../store';
+import { RB, Card, Bar, Flag, TeamLink, Fitness, Morale, FormArrow, heightStr, contrast, Seg, toast, Modal } from '../components';
+import type { Player, RatingKey, LeagueId } from '../../engine/types';
+import { RATING_GROUPS, RATING_NAMES, POSITIONS, DEV_TYPE_NAMES } from '../../engine/types';
+import { allPosRatings, archetype, dayRating } from '../../engine/ratings';
+import { fmtMoney, fmtDate, type GameState } from '../../world/state';
+import { potRange, knowledge, estAttr, scoutPlayer } from '../../world/scouting';
+import { askingSalary, playerValue } from '../../world/manage';
+import { NAT_NAMES } from '../../data/names';
+import { useState } from 'preact/hooks';
+import { advanced, teamTotals } from '../../world/advanced';
+import { Icon } from '../icons';
+
+function personality(s: GameState, p: Player): string[] {
+  const k = knowledge(s, p);
+  if (k < 40) return ['Noch zu wenig bekannt – Spieler scouten'];
+  const h = p.hidden, r = p.ratings;
+  const out: string[] = [];
+  if (r.workEthic >= 75) out.push('Trainingsweltmeister'); else if (r.workEthic <= 35) out.push('Trainingsfaul');
+  if (h.professionalism >= 75) out.push('Sehr professionell');
+  if (h.ambition >= 75) out.push('Ehrgeizig');
+  if (h.loyalty >= 75) out.push('Loyal'); else if (h.loyalty <= 25) out.push('Söldner');
+  if (h.ego >= 75) out.push('Großes Ego'); else if (h.ego <= 30) out.push('Teamplayer');
+  if (h.temperament >= 75) out.push('Hitzkopf'); else if (h.temperament <= 25) out.push('Ruhig');
+  if (r.leadership >= 75) out.push('Leader');
+  if (r.clutch >= 78) out.push('Clutch-Spieler');
+  if (h.injuryProne >= 75 && k >= 60) out.push('Verletzungsanfällig');
+  if (h.adaptability >= 75) out.push('Anpassungsfähig');
+  if (!out.length) out.push('Unauffällig');
+  return out;
+}
+
+function Radar({ p, s }: { p: Player; s: GameState }) {
+  const groups = RATING_GROUPS.slice(0, 6);
+  const vals = groups.map(g => g.keys.reduce((a, k) => a + estAttr(s, p, p.ratings[k], k), 0) / g.keys.length);
+  const R = 80, cx = 110, cy = 100;
+  const pt = (i: number, v: number) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / groups.length; return [cx + Math.cos(a) * R * v / 99, cy + Math.sin(a) * R * v / 99]; };
+  return <svg viewBox="-40 -14 300 228" style={{ width: '100%', maxWidth: 320 }}>
+    {[25, 50, 75, 99].map(l => <polygon points={groups.map((_, i) => pt(i, l).join(',')).join(' ')} fill="none" stroke="#ffffff18" />)}
+    <polygon points={vals.map((v, i) => pt(i, v).join(',')).join(' ')} fill="color-mix(in srgb, var(--team) 40%, transparent)" stroke="var(--accent)" stroke-width="2" />
+    {groups.map((g, i) => { const [x, y] = pt(i, 122); return <text x={x} y={y} fill="#98a0b3" font-size="10" text-anchor="middle" dominant-baseline="middle">{g.name} {Math.round(vals[i])}</text>; })}
+  </svg>;
+}
+
+function History({ p }: { p: Player }) {
+  const h = p.history.slice(-12);
+  if (h.length < 2) return <div class="muted small">Verlauf erscheint ab der zweiten Saison.</div>;
+  const W = 300, H = 110, min = Math.min(...h.map(x => x.ovr)) - 3, max = Math.max(...h.map(x => x.pot), ...h.map(x => x.ovr)) + 3;
+  const X = (i: number) => 20 + (i * (W - 30)) / (h.length - 1), Y = (v: number) => H - 15 - ((v - min) / (max - min)) * (H - 25);
+  return <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%' }}>
+    <polyline points={h.map((x, i) => `${X(i)},${Y(x.ovr)}`).join(' ')} fill="none" stroke="var(--accent)" stroke-width="2.5" />
+    {h.map((x, i) => <><circle cx={X(i)} cy={Y(x.ovr)} r="3" fill="var(--accent)" /><text x={X(i)} y={H - 2} font-size="9" fill="#6b7388" text-anchor="middle">{String(x.season).slice(2)}</text><text x={X(i)} y={Y(x.ovr) - 6} font-size="9" fill="#eee" text-anchor="middle">{x.ovr}</text></>)}
+  </svg>;
+}
+
+/** Perzentile dieser Saison gegenüber allen Spielern der Liga mit genug Spielen. */
+function LeagueCompare({ s, p }: { s: GameState; p: Player }) {
+  const main = p.teamId ? s.teams[p.teamId].leagueId : undefined;
+  const cur = p.stats.filter(x => x.season === s.season && !x.playoffs && x.teamId === p.teamId);
+  const mine = cur.find(x => x.league === main) ?? cur[0];
+  if (!mine || mine.s.gp < 5) return null;
+  const pool = Object.values(s.players).map(x => x.stats.find(y => y.season === s.season && !y.playoffs && y.league === mine.league && y.teamId === x.teamId)).filter((x): x is NonNullable<typeof x> => !!x && x.s.gp >= Math.max(5, mine.s.gp * 0.4) && x.s.min / x.s.gp >= 10);
+  if (pool.length < 20) return null;
+  const per = (t: typeof mine.s, k: string): number | null => { const g = Math.max(1, t.gp); switch (k) {
+    case 'pts': return t.pts / g; case 'reb': return (t.orb + t.drb) / g; case 'ast': return t.ast / g; case 'stl': return t.stl / g; case 'blk': return t.blk / g;
+    case 'ts': { const a = t.fga + 0.44 * t.fta; return a >= 3 * g ? t.pts / (2 * a) * 100 : null; }
+    case 'tp': return t.tpa >= 1.5 * g ? t.tpm / t.tpa * 100 : null;
+    case 'tov': return t.tov / g;
+    default: return null; } };
+  const rows: [string, string, boolean][] = [['pts', 'Punkte', false], ['reb', 'Rebounds', false], ['ast', 'Assists', false], ['stl', 'Steals', false], ['blk', 'Blocks', false], ['ts', 'True Shooting', false], ['tp', 'Dreier-Quote', false], ['tov', 'Ballverluste (wenige = gut)', true]];
+  return <Card title={`Im Ligavergleich (${s.leagues[mine.league as keyof typeof s.leagues].name})`}>
+    <div class="cols2">{rows.map(([k, label, inv]) => {
+      const v = per(mine.s, k); if (v === null) return null;
+      const vals = pool.map(x => per(x.s, k)).filter((x): x is number => x !== null);
+      const below = vals.filter(x => (inv ? x > v : x < v)).length;
+      const pct = Math.round(below / Math.max(1, vals.length) * 100);
+      return <div class="attr"><span>{label} <span class="small muted num">{dec(v, 1)}</span></span><span class="num small" style={{ fontWeight: 700, color: pct >= 80 ? 'var(--good)' : pct >= 40 ? 'var(--text)' : 'var(--bad)' }}>{pct}.</span><div class="bar"><i style={{ width: `${Math.max(3, pct)}%`, background: pct >= 80 ? 'var(--good)' : pct >= 40 ? 'var(--accent)' : 'var(--bad)' }} /></div></div>;
+    })}</div>
+    <div class="small dim" style={{ marginTop: 6 }}>Perzentil: Anteil der Liga-Spieler (mind. 10 Minuten pro Spiel), die schlechter sind. 90 = besser als 90 %.</div>
+  </Card>;
+}
+
+export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
+  const s = useGame();
+  const p = s.players[id];
+  const [t, setT] = useState(tab ?? 'overview');
+  const [loanOpen, setLoanOpen] = useState(false);
+  const stash = s.teams[s.userTeamId]?.leagueId === 'NBA';
+  if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
+  const team = p.teamId ? s.teams[p.teamId] : null;
+  const own = p.teamId === s.userTeamId;
+  const pr = allPosRatings(p);
+  const pot = potRange(s, p);
+  const k = knowledge(s, p);
+  const lgId = team?.leagueId ?? s.teams[s.userTeamId].leagueId;
+  const cur = s.leagues[lgId].currency;
+  const age = s.season - p.born;
+  const colors = team ? team.colors : ['#444', '#888'];
+  const seasons = [...p.stats].sort((a, b) => a.season - b.season || Number(a.playoffs) - Number(b.playoffs));
+
+  return <div class="grid" style={{ gap: 14 }}>
+    <div class="ph" style={{ ['--pc' as any]: colors[0] }}>
+      <div class="avatar" style={{ background: colors[0], borderColor: colors[1], color: contrast(colors[0]) }}>{p.jersey}</div>
+      <div style={{ minWidth: 0 }}>
+        <div class="row wrap" style={{ gap: 8 }}><h1 style={{ margin: 0, fontSize: 26 }}>{p.firstName} {p.lastName}</h1><span class="pos">{p.pos}</span>{p.youth && <span class="pill good">Jugend</span>}{p.injury && p.injury.daysOut > 0 && <span class="pill bad"><Icon e="✚" /> {injuryLabel(p.injury)}</span>}{p.transferListed && <span class="pill warn">Transferliste</span>}{p.loan && <span class="pill" title={loanText(s, p)}>{p.loan.stash ? 'Rechte bei' : 'Leihe von'} {s.teams[p.loan.from]?.abbr}</span>}{p.teamId && captainOf(s, p.teamId)?.id === p.id && <span class="pill">Kapitän</span>}{avgGrade(p, s.season) !== null && <span class="pill" title="Durchschnittliche Spielnote dieser Saison">Ø Note {dec(avgGrade(p, s.season)!, 1)}</span>}</div>
+        <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} /> {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}</div>
+        <div class="row wrap" style={{ marginTop: 8, gap: 12 }}>
+          {team ? <TeamLink t={team} /> : <span class="pill warn">Free Agent</span>}
+          <span class="small muted">{archetype(p)}</span>
+          {own && <span class="small">Fitness <Fitness p={p} /> · Moral <Morale p={p} /> · Form <FormArrow p={p} /></span>}
+        </div>
+      </div>
+      <div class="row" style={{ gap: 14, textAlign: 'center' }}>
+        <div><RB v={p.ovr} size="lg" /><div class="small muted">OVR</div></div>
+        <div><div class="rb lg" style={{ background: 'var(--panel3)', color: 'var(--text)', fontSize: 22 }}>{pot[0] === pot[1] ? pot[0] : `${pot[0]}-${pot[1]}`}</div><div class="small muted">POT</div></div>
+        {own && <div><RB v={dayRating(p)} size="lg" /><div class="small muted">Heute</div></div>}
+      </div>
+    </div>
+
+    {loanOpen && <Modal onClose={() => setLoanOpen(false)}>
+      <h2>{p.firstName} {p.lastName} {stash ? 'in Europa parken' : 'verleihen'}</h2>
+      <div class="small muted" style={{ marginBottom: 10 }}>{stash ? 'Draft-and-Stash: Er spielt eine Saison in Europa, die Rechte bleiben bei dir. Sein Rookie-Vertrag ruht, zählt nicht zum Cap und verlängert sich um das Jahr. Danach kommt er zurück.' : 'Er spielt bis Saisonende beim Leihklub, der das Gehalt zahlt, und sammelt Spielzeit. Danach kommt er automatisch zurück.'}</div>
+      {loanOffers(s, p).length ? <div class="grid" style={{ gap: 8 }}>{loanOffers(s, p).map(o => { const t2 = s.teams[o.teamId]; return <div class="row" style={{ gap: 10, alignItems: 'center' }}>
+        <TeamLink t={t2} /><span class="small muted">{s.leagues[t2.leagueId].name} · wäre Nr. {o.rank} im Kader{o.need ? ' · sucht einen ' + p.pos : ''}</span><div class="spacer" />
+        <button class="btn sm team" onClick={() => { const r = loanOut(s, p, o.teamId); toast(r.text); setLoanOpen(false); commit(); }}>{stash ? 'Parken' : 'Verleihen'}</button>
+      </div>; })}</div> : <div class="muted">Gerade findet sich kein Klub, bei dem er sicher spielen würde.</div>}
+    </Modal>}
+    <div class="row wrap">
+      <Seg value={t} onChange={setT} options={[['overview', 'Attribute'], ['stats', 'Statistik'], ['contract', 'Vertrag'], ['history', 'Verlauf']]} />
+      <div class="spacer" />
+      {own && <a class="btn" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch</a>}
+      {own && <a class="btn" href="#/contracts"><Icon e="✍️" /> Vertrag</a>}
+      {own && !canLoan(s, p) && <button class="btn" onClick={() => setLoanOpen(true)}>{stash ? 'In Europa parken' : 'Verleihen'}</button>}
+      {!own && p.teamId && <a class="btn team" href={`#/market/trade/${p.id}`}><Icon e="🔄" /> Transfer anfragen</a>}
+      {!p.teamId && <a class="btn team" href={`#/market/fa/${p.id}`}><Icon e="✍️" /> Verpflichten</a>}
+      {!own && <button class="btn" onClick={() => { toast(scoutPlayer(s, p)); commit(); }}><Icon e="🔭" /> Scouten</button>}
+      {!own && <button class={`btn ${onShortlist(s, p.id) ? 'team' : ''}`} onClick={() => { toast(toggleShortlist(s, p.id) ? 'Auf die Beobachtungsliste gesetzt' : 'Von der Beobachtungsliste entfernt'); commit(); }}>{onShortlist(s, p.id) ? 'Beobachtet' : '☆ Beobachten'}</button>}
+      <a class="btn" href={`#/compare/${p.id}`}><Icon e="⚖️" /> Vergleichen</a>
+      <a class="btn ghost" href={`#/editor/${p.id}`}><Icon e="🛠️" /></a>
+    </div>
+
+    {t === 'overview' && <div class="pl-grid">
+      <div class="grid" style={{ gap: 14 }}>
+      <Card title="Positionen">
+        <div class="pos-wrap"><div>
+        {POSITIONS.map(pos => <div class="attr"><span><b>{pos}</b> <span class="small muted">{({ PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' })[pos]}</span></span><RB v={pr[pos]} size="sm" /><Bar v={pr[pos]} /></div>)}
+        </div><div class="pos-radar"><Radar p={p} s={s} /></div></div>
+      </Card>
+      <Card title="Persönlichkeit">
+        <div class="row wrap">{personality(s, p).map(x => <span class="pill">{x}</span>)}</div>
+        {(s.awards ?? []).some(a => a.playerId === p.id) && <div class="row wrap" style={{ marginTop: 10 }}>{(s.awards ?? []).filter(a => a.playerId === p.id).map(a => <span class="pill warn"><Icon e="🏅" /> {a.award} {a.season}</span>)}</div>}
+        {(s.potm ?? []).some(x => x.playerId === p.id) && <div class="row wrap" style={{ marginTop: 6 }}>{(s.potm ?? []).filter(x => x.playerId === p.id).map(x => <span class="pill" title={x.line}><Icon e="🌟" /> Spieler des Monats {fmtDate(s, x.day - 15, { month: 'short', year: '2-digit' })}</span>)}</div>}
+        <div class="small muted" style={{ marginTop: 10 }}>Kenntnisstand: {Math.round(k)}%{k >= 70 ? ` · Entwicklungstyp: ${DEV_TYPE_NAMES[p.hidden.devType]}` : ''}</div>
+        {p.mood && <div class="small" style={{ marginTop: 6 }}>Zuletzt: {p.mood}</div>}
+      </Card>
+      </div>
+      <div class="attr-grid">
+      {RATING_GROUPS.map(g => <Card title={g.name}>
+        {g.keys.map((key: RatingKey) => { const v = estAttr(s, p, p.ratings[key], key); return <div class="attr"><span>{RATING_NAMES[key]}</span><span>{k < 90 && !own ? <span class="small dim">~</span> : null}<RB v={v} size="sm" /></span><Bar v={v} /></div>; })}
+      </Card>)}
+      </div>
+    </div>}
+
+    {t === 'stats' && <Card title="Karriere-Statistik">
+      {seasons.length === 0 ? <div class="muted">Noch keine Spiele.</div> : <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Saison</th><th>Team</th><th>Liga</th><th class="r">Sp</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">FG%</th><th class="r">3P%</th><th class="r">FT%</th></tr></thead>
+        <tbody>{seasons.map(x => { const g = Math.max(1, x.s.gp); const tm = s.teams[x.teamId]; return <tr>
+          <td>{x.season - 1}/{String(x.season).slice(2)}{x.playoffs ? ' PO' : ''}</td><td>{tm ? tm.abbr : '?'}</td><td class="small muted">{s.leagues[x.league as LeagueId]?.name ?? x.league}</td><td class="r num">{x.s.gp}</td>
+          <td class="r num">{dec((x.s.min / g), 1)}</td><td class="r num">{dec((x.s.pts / g), 1)}</td><td class="r num">{dec(((x.s.orb + x.s.drb) / g), 1)}</td><td class="r num">{dec((x.s.ast / g), 1)}</td>
+          <td class="r num">{dec((x.s.stl / g), 1)}</td><td class="r num">{dec((x.s.blk / g), 1)}</td>
+          <td class="r num">{x.s.fga ? dec((x.s.fgm / x.s.fga * 100), 1) : '–'}</td><td class="r num">{x.s.tpa ? dec((x.s.tpm / x.s.tpa * 100), 1) : '–'}</td><td class="r num">{x.s.fta ? dec((x.s.ftm / x.s.fta * 100), 1) : '–'}</td>
+        </tr>; })}</tbody></table></div>}
+    </Card>}
+    {t === 'overview' && p.combine && (() => { const cb = p.combine; const rows: [string, string, keyof typeof cb, boolean][] = [
+        ['Größe', `${cb.height} cm`, 'height', false], ['Spannweite', `${cb.wing} cm (${cb.wing - cb.height >= 0 ? '+' : ''}${cb.wing - cb.height})`, 'wing', false], ['Reichhöhe im Stand', `${cb.reach} cm`, 'reach', false],
+        ['Max. Vertikalsprung', `${dec(cb.vert, 1).replace('.', ',')} cm`, 'vert', false], ['¾-Feld-Sprint', `${dec(cb.sprint, 2).replace('.', ',')} s`, 'sprint', true], ['Lane Agility', `${dec(cb.lane, 2).replace('.', ',')} s`, 'lane', true], ['Bankdrücken 84 kg', `${cb.bench} Wdh.`, 'bench', false]];
+      return <Card title={`Draft Combine ${cb.season}`}><table class="tbl small"><tbody>{rows.map(([l, v, k, low]) => { const [r, n] = combineRank(s, p, k, low); return <tr><td>{l}</td><td class="r num"><b>{v}</b></td><td class={`r num ${r <= Math.ceil(n * 0.15) ? 'good' : r > n * 0.85 ? 'bad' : 'muted'}`}>{n > 1 ? `#${r} von ${n}` : ''}</td></tr>; })}</tbody></table></Card>; })()}
+    {t === 'overview' && (() => { const w = workoutOf(s, p.id); return w ? <Card title="Probetraining">
+      <div class="grid small" style={{ gap: 4 }}><div><b>Charakter:</b> {w.character}</div><div><b>Medizin:</b> {w.medical}</div><div><b>Athletik:</b> {w.athletic}</div>{w.flags.length > 0 && <div class="muted">{w.flags.join(' · ')}</div>}</div>
+    </Card> : null; })()}
+    {t === 'stats' && <LeagueCompare s={s} p={p} />}
+    {t === 'stats' && (() => { const z = s.analytics?.season === s.season ? s.analytics.players[p.id] : undefined; if (!z) return null; const prof = zoneProfile(z); const team = zoneProfile(s.analytics!.team); return <Card title="Wurfzonen (Saison, eigene Spiele)">
+      <div class="grid" style={{ gap: 6 }}>{prof.map((x, i) => <div class="row small" style={{ gap: 8, alignItems: 'center' }}>
+        <span style={{ width: 110 }}>{ZONE_LABEL[x.zone]}</span>
+        <div class="bar" style={{ flex: 1 }}><i style={{ width: `${x.share}%`, background: 'var(--accent)' }} /></div>
+        <span class="num" style={{ width: 160, textAlign: 'right' }}>{x.att} Würfe · <b class={x.att >= 5 ? (x.pct >= team[i].pct + 3 ? 'good' : x.pct <= team[i].pct - 3 ? 'bad' : '') : 'dim'}>{x.att ? dec(x.pct, 0) : '–'}%</b> <span class="dim">(Team {dec(team[i].pct, 0)}%)</span></span>
+      </div>)}</div>
+    </Card>; })()}
+    {t === 'stats' && (() => { const sh = Object.values(s.stored).flatMap(g => g.shots.filter(x => x.pid === p.id)); if (sh.length < 3) return null; const m = sh.filter(x => x.made).length; const games = Object.values(s.stored).filter(g => g.shots.some(x => x.pid === p.id)).length;
+      return <Card title="Wurfbild (letzte Spiele)" right={<span class="small muted num">{m}/{sh.length} · {Math.round(m / sh.length * 100)} % · {games} Sp.</span>}><ShotChart shots={sh} color={p.teamId ? s.teams[p.teamId]?.colors[0] ?? '#e8742a' : '#e8742a'} /></Card>; })()}
+    {t === 'stats' && seasons.length > 0 && <Card title="Erweiterte Werte">
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Saison</th><th>Team</th><th class="r" title="True Shooting">TS%</th><th class="r">eFG%</th><th class="r" title="Usage">USG%</th><th class="r">AST%</th><th class="r">TOV%</th><th class="r">3PAr</th><th class="r">FTr</th><th class="r">A/TO</th><th class="r" title="Game Score pro Spiel">GmSc</th><th class="r">+/-</th></tr></thead>
+        <tbody>{seasons.map(x => { const a = advanced(x.s, teamTotals(s, x.teamId, x.season, x.playoffs)); const tm = s.teams[x.teamId]; return <tr>
+          <td>{x.season - 1}/{String(x.season).slice(2)}{x.playoffs ? ' PO' : ''}</td><td>{tm ? tm.abbr : '?'}</td>
+          <td class="r num">{dec(a.ts, 1)}</td><td class="r num">{dec(a.efg, 1)}</td><td class="r num">{dec(a.usg, 1)}</td><td class="r num">{dec(a.astPct, 1)}</td>
+          <td class="r num">{dec(a.tovPct, 1)}</td><td class="r num">{dec(a.tpar, 0)}</td><td class="r num">{dec(a.ftr, 0)}</td><td class="r num">{dec(a.astTo, 2)}</td>
+          <td class="r num"><b>{dec(a.gmsc, 1)}</b></td><td class="r num">{a.pm > 0 ? '+' : ''}{dec(a.pm, 1)}</td>
+        </tr>; })}</tbody></table></div>
+    </Card>}
+
+    {t === 'stats' && (() => {
+      const log = Object.values(s.stored).map(st => { const g = s.games.find(x => x.id === st.id); if (!g) return null; const side: 0 | 1 | null = st.box[0].some(b => b.id === p.id) ? 0 : st.box[1].some(b => b.id === p.id) ? 1 : null; if (side === null || !g.score) return null; const b = st.box[side].find(x => x.id === p.id)!; const opp = s.teams[side === 0 ? g.away : g.home]; const won = g.score[side] > g.score[(1 - side) as 0 | 1]; return { g, b, opp, won, side }; }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => b.g.day - a.g.day).slice(0, 15);
+      if (!log.length) return null;
+      const mx = Math.max(10, ...log.map(x => x.b.pts));
+      return <Card title="Letzte Spiele">
+        <div class="row" style={{ alignItems: 'flex-end', gap: 3, height: 64, marginBottom: 10 }}>{[...log].reverse().map(x => <div title={`${x.b.pts} Pkt vs ${x.opp.abbr}`} style={{ flex: 1, height: `${Math.max(4, x.b.pts / mx * 100)}%`, background: x.won ? 'var(--good)' : 'var(--bad)', opacity: .8, borderRadius: 3 }} />)}</div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Gegner</th><th>Erg.</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">FG</th><th class="r">3P</th><th class="r">+/-</th><th class="r">Note</th></tr></thead>
+          <tbody>{log.map(x => <tr><td class="small">{fmtDate(s, x.g.day, { day: 'numeric', month: 'short' })}</td><td>{x.side === 0 ? 'vs' : '@'} {x.opp.abbr}</td>
+            <td><a href={`#/game/${x.g.id}`} class={x.won ? 'good' : 'bad'}>{x.won ? 'S' : 'N'} {x.g.score![x.side]}:{x.g.score![(1 - x.side) as 0 | 1]}</a></td>
+            <td class="r num">{Math.round(x.b.sec / 60)}</td><td class="r num"><b>{x.b.pts}</b></td><td class="r num">{x.b.orb + x.b.drb}</td><td class="r num">{x.b.ast}</td>
+            <td class="r num">{x.b.fgm}/{x.b.fga}</td><td class="r num">{x.b.tpm}/{x.b.tpa}</td><td class="r num">{x.b.pm > 0 ? '+' : ''}{x.b.pm}</td><td class="r num" style={{ fontWeight: 700, color: grade(x.b) !== null ? gradeColor(grade(x.b)!) : undefined }}>{dec(grade(x.b), 1)}</td></tr>)}</tbody></table></div>
+        <div class="small dim" style={{ marginTop: 6 }}>Ausführliche Spielberichte gibt es für die letzten 40 Spiele deines Teams.</div>
+      </Card>;
+    })()}
+    {t === 'contract' && <div class="grid g2">
+      <Card title="Vertrag">
+        {p.contract ? <dl class="kv">
+          <dt>Gehalt</dt><dd class="num">{fmtMoney(p.contract.salary, cur)} / Saison</dd>
+          <dt>Läuft bis</dt><dd>Saisonende {p.contract.expires}{p.contract.option && ` (${p.contract.option === 'player' ? 'Spieleroption' : 'Teamoption'} aufs letzte Jahr)`}{p.contract.noTrade && '· No-Trade-Klausel'}</dd>
+          {p.contract.rookie && <><dt>Art</dt><dd>Rookie-Vertrag</dd></>}
+        </dl> : <div class="muted">Kein Vertrag (Free Agent).</div>}
+      </Card>
+      <Card title="Marktwert (Einschätzung)">
+        <dl class="kv">
+          <dt>Gehaltsforderung</dt><dd class="num">{fmtMoney(askingSalary(s, p, lgId), cur)}</dd>
+          {p.intl && <><dt>Nationalteam</dt><dd>{p.intl.caps} Länderspiele · {dec((p.intl.pts / Math.max(1, p.intl.caps)), 1)} Pkt{p.intl.medals.length ? ` · ${p.intl.medals.join(', ')}` : ''}</dd></>}
+          {p.contract && (() => { const r = p.contract.salary / Math.max(1, askingSalary(s, p, lgId)); return <><dt>Vertrag vs. Markt</dt><dd class={r <= 0.85 ? 'good' : r >= 1.2 ? 'bad' : ''}>{r <= 0.85 ? `günstig (${Math.round((1 - r) * 100)} % unter Marktwert)` : r >= 1.2 ? `teuer (${Math.round((r - 1) * 100)} % über Marktwert)` : 'fair bezahlt'}</dd></>; })()}
+          <dt>Wert-Index</dt><dd class="num">{dec(playerValue(p, s.season), 1)}</dd>
+          <dt>Nationalität</dt><dd><span class="nat">{p.nat}</span> {NAT_NAMES[p.nat] ?? ''}</dd>
+        </dl>
+      </Card>
+    </div>}
+
+    {t === 'history' && <Card title="OVR-Verlauf"><History p={p} /></Card>}
+    {t === 'history' && <Card title="Verletzungshistorie">
+      {!p.injuryLog?.length ? <div class="muted small">Keine Verletzungen seit Spielbeginn.</div> : <>
+        {[...p.injuryLog].reverse().map(x => <div class="list-item small"><span class="muted num" style={{ width: 70 }}>{x.season - 1}/{String(x.season).slice(2)}</span><span>{x.name}</span><div class="spacer" /><span class={`num ${x.days >= 30 ? 'bad' : x.days >= 10 ? 'warn' : 'muted'}`}>{x.days} Tage</span></div>)}
+        <div class="small dim" style={{ marginTop: 6 }}>Insgesamt {p.injuryLog.reduce((a, x) => a + x.days, 0)} Tage verpasst in {p.injuryLog.length} Verletzung{p.injuryLog.length === 1 ? '' : 'en'}.</div>
+      </>}
+    </Card>}
+  </div>;
+}

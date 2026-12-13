@@ -1,0 +1,227 @@
+import { teamName } from '../world/state';
+import { useEffect, useState } from 'preact/hooks';
+import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack } from './store';
+import { livePending } from './pages/live';
+import { nextUserGame } from '../world/season';
+import { runSim, continueLabel, isRunning, lastStop, type RunMode } from './runner';
+import { Modal, TeamBadge, toast, contrast } from './components';
+import { fmtDate } from '../world/state';
+import type { Game } from '../world/state';
+import { standings } from '../world/season';
+import { StartPage } from './pages/start';
+import { Dashboard } from './pages/dashboard';
+import { RosterPage } from './pages/roster';
+import { PlayerPage } from './pages/player';
+import { GamePage, ResultCard } from './pages/game';
+import { SchedulePage } from './pages/schedule';
+import { StandingsPage } from './pages/standings';
+import { TeamPage } from './pages/team';
+import { TacticsPage } from './pages/tactics';
+import { TrainingPage } from './pages/training';
+import { MarketPage } from './pages/market';
+import { ContractsPage } from './pages/contracts';
+import { ScoutingPage } from './pages/scouting';
+import { StaffPage } from './pages/staff';
+import { FinancesPage } from './pages/finances';
+import { InboxPage } from './pages/inbox';
+import { StatsPage } from './pages/stats';
+import { ChatPage } from './pages/chat';
+import { SettingsPage } from './pages/settings';
+import { OffseasonPage } from './pages/offseason';
+import { EditorPage } from './pages/editor';
+import { ComparePage } from './pages/compare';
+import { PreviewPage } from './pages/preview';
+import { LivePage } from './pages/live';
+import { PressPage } from './pages/press';
+import { DeadlinePage } from './pages/deadline';
+import { MedicalPage } from './pages/medical';
+import { FantasyPage } from './pages/fantasy';
+import { fantasyActive } from '../world/fantasy';
+import { BoardPage } from './pages/board';
+import { HistoryPage } from './pages/history';
+import { HelpPage } from './pages/help';
+import { Icon } from './icons';
+
+import { SearchBox } from './search';
+const NAV: [string, string, string, string?][] = [
+  ['', '🏠', 'Übersicht'], ['inbox', '✉️', 'Posteingang'], ['roster', '👥', 'Kader'], ['tactics', '📋', 'Taktik'], ['training', '🏋️', 'Training'], ['medical', '🩺', 'Medizin'],
+  ['schedule', '📅', 'Spielplan'], ['standings', '🏆', 'Tabelle'], ['stats', '📊', 'Statistiken'],
+  ['market', '🔄', 'Transfers', 'Markt'], ['contracts', '✍️', 'Verträge'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'], ['press', '🎤', 'Presse & Fans'],
+  ['history', '📜', 'Historie'], ['editor', '🛠️', 'Editor'], ['help', '❓', 'Hilfe'], ['settings', '⚙️', 'Einstellungen'],
+];
+
+export function App() {
+  const [booted, setBooted] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const id = await lastSaveId();
+      if (id && location.hash !== '#/new') await loadGame(id);
+      setBooted(true);
+    })();
+  }, []);
+  const s = useGame();
+  const route = useRoute();
+  if (!booted) return <div class="empty">Lade…</div>;
+  if (!s || route[0] === 'new' || route[0] === 'load') return <StartPage />;
+  return <Shell route={route} />;
+}
+
+function Shell({ route }: { route: string[] }) {
+  const s = useGame();
+  const team = s.teams[s.userTeamId];
+  const [result, setResult] = useState<Game | null>(null);
+  const [busy, setBusy] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [ask, setAsk] = useState<Game | null>(null);
+  const [remember, setRemember] = useState(false);
+  const [search, setSearch] = useState(false);
+  useEffect(() => {
+    const tc = team.colors[0] === '#111111' || team.colors[0] === '#000000' ? team.colors[1] : team.colors[0];
+    document.documentElement.style.setProperty('--team', tc);
+    document.documentElement.style.setProperty('--team-fg', contrast(tc));
+    document.documentElement.style.setProperty('--team2', team.colors[1]);
+  }, [team.id]);
+  // Tastaturkürzel: Leertaste = Weiter
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); setSearch(true); return; }
+      if (e.code === 'Space' && !location.hash.startsWith('#/live/') && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) { e.preventDefault(); doRun('next'); }
+    };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  });
+  const st = standings(s, team.leagueId);
+  const me = st.find(r => r.team.id === team.id);
+  const dom = team.domestic ? standings(s, team.domestic).find(r => r.team.id === team.id) : undefined;
+  const pins = s.settings.pins ?? [];
+  const here = location.hash || '#/';
+  const pinned = pins.some(p => p.hash === here);
+  function togglePin() {
+    if (pinned) s.settings.pins = pins.filter(p => p.hash !== here);
+    else {
+      if (pins.length >= 8) { toast('Höchstens 8 Schnellzugriffe. Entferne erst einen.'); return; }
+      const h1 = document.querySelector('main h1')?.textContent?.trim() || NAV.find(([p]) => p === page)?.[2] || 'Seite';
+      s.settings.pins = [...pins, { hash: here, label: h1.slice(0, 28) }];
+    }
+    commit();
+  }
+  const unread = s.inbox.filter(m => !m.read).length;
+  const cl = continueLabel();
+
+  async function doRun(mode: RunMode, quick = false) {
+    if (isRunning()) return;
+    if (route[0] === 'live') { toast('Erst das Live-Spiel beenden (oder „Zu Ende simulieren“).'); return; }
+    setMenu(false);
+    const lp = livePending(s);
+    if (lp) { toast('Dein Spiel läuft noch: zurück ins Spiel.'); go(`/live/${lp}`); return; }
+    if (mode === 'next' && !quick && s.phase !== 'offseason' && !s.fired) {
+      const ng = nextUserGame(s); const sm = s.settings.simMode ?? 'ask';
+      if (ng && sm !== 'quick') { if (sm === 'ask') { setAsk(ng); return; } go(`/live/${ng.id}${sm === 'quarter' ? '/q' : ''}`); return; }
+    }
+    setBusy('…');
+    const g = await runSim(mode, t => setBusy(t));
+    setBusy('');
+    if (g && (mode === 'next' || mode === 'day')) { setResult(g); const m = s.inbox.find(x => x.action?.route === `#/game/${g.id}`); if (m) m.read = true; }
+    if (lastStop) toast(`Angehalten: ${lastStop}`);
+  }
+
+  const page = fantasyActive(s) && !['player', 'help', 'settings', 'compare', 'fantasy'].includes(route[0] ?? '') ? 'fantasy' : route[0] ?? '';
+  let content;
+  switch (page) {
+    case 'fantasy': content = <FantasyPage />; break;
+    case '': content = <Dashboard />; break;
+    case 'roster': content = <RosterPage />; break;
+    case 'player': content = <PlayerPage id={route[1]} tab={route[2]} />; break;
+    case 'game': content = <GamePage id={route[1]} />; break;
+    case 'live': content = <LivePage key={route[1]} id={route[1]} quarter={route[2] === 'q'} />; break;
+    case 'schedule': content = <SchedulePage />; break;
+    case 'standings': content = <StandingsPage league={route[1]} />; break;
+    case 'team': content = <TeamPage id={route[1]} />; break;
+    case 'tactics': content = <TacticsPage key={route[1] ?? ''} tab={route[1]} />; break;
+    case 'training': content = <TrainingPage />; break;
+    case 'market': content = <MarketPage tab={route[1]} arg={route[2]} />; break;
+    case 'contracts': content = <ContractsPage />; break;
+    case 'scouting': content = <ScoutingPage tab={route[1]} />; break;
+    case 'staff': content = <StaffPage />; break;
+    case 'finances': content = <FinancesPage />; break;
+    case 'press': content = <PressPage />; break;
+    case 'deadline': content = <DeadlinePage />; break;
+    case 'medical': content = <MedicalPage />; break;
+    case 'board': content = <BoardPage />; break;
+    case 'inbox': content = <InboxPage key={route[1]} id={route[1]} />; break;
+    case 'stats': content = <StatsPage league={route[1]} />; break;
+    case 'chat': content = <ChatPage id={route[1]} />; break;
+    case 'settings': content = <SettingsPage />; break;
+    case 'help': content = <HelpPage key={route[1]} topic={route[1]} />; break;
+    case 'offseason': content = <OffseasonPage />; break;
+    case 'editor': content = <EditorPage id={route[1]} />; break;
+    case 'history': content = <HistoryPage key={route[1]} tab={route[1]} />; break;
+    case 'preview': content = <PreviewPage />; break;
+    case 'compare': content = <ComparePage a={route[1]} b={route[2]} />; break;
+    case 'menu': content = <div class="grid g3">{NAV.map(([p, i, l]) => <a class="tile" href={`#/${p}`}><Icon e={i} size={24} /><b>{l}</b></a>)}</div>; break;
+    default: content = <Dashboard />;
+  }
+
+  return <div class="shell">
+    <header class="topbar">
+      {canGoBack() && <button class="btn ghost back-btn" title="Zurück, wo du vorher warst" onClick={goBack} aria-label="Zurück"><Icon n="back" size={20} /></button>}
+      <a href="#/" class="row" style={{ color: 'inherit', gap: 10 }}>
+        <TeamBadge t={team} size={40} />
+        <div>
+          <div class="team-name">{teamName(team)}</div>
+          <div class="rec small">{me ? `${me.w}–${me.l}` : ''} <span class="hide-s muted">· {s.leagues[team.leagueId].name}</span>{dom && <> <span class="show-s muted">{team.leagueId}</span> · {dom.w}–{dom.l} <span class="hide-s muted">{s.leagues[team.domestic!].name}</span><span class="show-s muted">{team.domestic}</span></>} <span class="hide-s muted">· Saison {s.season - 1}/{String(s.season).slice(2)}</span></div>
+        </div>
+      </a>
+      <div class="spacer" />
+      <button class={`btn ghost pin-btn hide-s${pinned ? ' on' : ''}`} onClick={togglePin} title={pinned ? 'Aus Schnellzugriff entfernen' : 'Diese Seite als Schnellzugriff merken'} aria-label="Schnellzugriff"><Icon n="star" size={18} /></button>
+      <button class="search-btn" onClick={() => setSearch(true)} title="Suchen (Strg+K)"><Icon n="search" size={16} /><span class="hide-s">Suchen</span><kbd class="hide-s">Strg K</kbd></button>
+      <span class="date-chip hide-s"><Icon e="📅" /> {fmtDate(s, s.day)}</span>
+      <div style={{ position: 'relative' }} class="row">
+        <button class="continue" disabled={!!busy} onClick={() => doRun('next')} title="Weiter (Leertaste)">
+          <div><div>{busy ? 'Simuliere…' : cl.title}</div><small>{busy || cl.sub}</small></div><span class="arrow"><Icon e="▶" /></span>
+        </button>
+        <button class="btn more-btn" onClick={() => setMenu(!menu)} title="Mehr Optionen" aria-label="Mehr Optionen"><Icon n="more" size={18} /></button>
+        {menu && <div class="card" style={{ position: 'absolute', right: 0, top: 56, zIndex: 50, width: 230, padding: 8 }}>
+          {([['day', 'Einen Tag'], ['week', 'Eine Woche'], ['month', 'Einen Monat'], ['season', 'Bis Saisonende']] as [RunMode, string][]).map(([m, l]) =>
+            <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => doRun(m)}><Icon e="⏩" /> {l}</button>)}
+        </div>}
+      </div>
+    </header>
+    <nav class="side">
+      {pins.length > 0 && <><div class="sect">Schnellzugriff</div>{pins.map(p => <a href={p.hash} class={`pin${here === p.hash ? ' on' : ''}`}><Icon n="star" size={16} class="ico" /><span class="ell">{p.label}</span></a>)}<div class="sect" style={{ marginTop: 14 }}>Menü</div></>}
+      {NAV.map(([path, ico, label], i) => <>
+        {path === 'schedule' && <div class="sect">Liga</div>}
+        {path === 'market' && s.natCoach && <a href="#/history/national" class={page === 'history' && route[1] === 'national' ? 'on' : ''}><Icon e="🌍" size={18} class="ico" />Nationalteam</a>}
+        {path === 'market' && <div class="sect">Management</div>}
+        {path === 'board' && <div class="sect">Sonstiges</div>}
+        <a href={`#/${path}`} class={page === path && !(path === 'history' && s.natCoach && route[1] === 'national') ? 'on' : ''}><Icon e={ico} size={18} class="ico" />{label}{path === 'inbox' && unread > 0 && <span class="badge-count">{unread}</span>}{path === 'press' && s.press?.open && !s.press.open.done && <span class="badge-count">1</span>}</a>
+      </>)}
+    </nav>
+    <main>{content}</main>
+    <nav class="bottomnav">
+      {([['', '🏠', 'Home'], ['inbox', '✉️', 'Post'], ['roster', '👥', 'Kader'], ['standings', '🏆', 'Tabelle'], ['market', '🔄', 'Markt'], ['more', '☰', 'Mehr']] as const).map(([p, i, l]) =>
+        <a href={p === 'more' ? '#/menu' : `#/${p}`} class={page === (p === 'more' ? 'menu' : p) ? 'on' : ''}><Icon e={i} size={20} class="ico" />{l}</a>)}
+    </nav>
+    {search && <SearchBox nav={NAV} onClose={() => setSearch(false)} />}
+    {ask && <Modal onClose={() => setAsk(null)}>
+      {(() => { const home = ask.home === s.userTeamId; const opp = s.teams[home ? ask.away : ask.home];
+        const pick = (m: 'quick' | 'live' | 'quarter') => { if (remember) { s.settings.simMode = m; commit(); } setAsk(null); if (m === 'quick') doRun('next', true); else go(`/live/${ask.id}${m === 'quarter' ? '/q' : ''}`); };
+        return <div class="grid" style={{ gap: 10 }}>
+          <div class="row" style={{ gap: 10 }}><TeamBadge t={opp} size={40} /><div><b>Nächstes Spiel: {home ? 'vs' : '@'} {teamName(opp)}</b><div class="small muted">{fmtDate(s, ask.day)} · Wie willst du spielen?</div></div></div>
+          <button class="choice" onClick={() => pick('quick')}><b><Icon e="⚡" /> Schnellsimulation</b><span class="small muted">Sofort das Ergebnis. Dein Head Coach entscheidet im Spiel.</span></button>
+          <button class="choice" onClick={() => pick('live')}><b><Icon e="🎮" /> Taktik-Simulation (2D)</b><span class="small muted">Du siehst jeden Angriff und entscheidest selbst: Taktik, Wechsel, Auszeiten.</span></button>
+          <button class="choice" onClick={() => pick('quarter')}><b><Icon e="⏱" /> Viertelweise</b><span class="small muted">Ein Viertel nach dem anderen ohne Animation. Nach jedem Viertel kannst du eingreifen oder in die Taktik-Simulation wechseln.</span></button>
+          <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={remember} onChange={e => setRemember((e.target as HTMLInputElement).checked)} /> Auswahl merken (änderbar in den Einstellungen)</label>
+        </div>; })()}
+    </Modal>}
+    {result && <Modal onClose={() => setResult(null)}>
+      <ResultCard g={result} />
+      <div class="row" style={{ marginTop: 16, justifyContent: 'flex-end' }}>
+        <a class="btn" href={`#/game/${result.id}`} onClick={() => setResult(null)}>Spielbericht</a>
+        <button class="btn primary" onClick={() => { setResult(null); doRun('next'); }}>Weiter <Icon e="▶" /></button>
+      </div>
+    </Modal>}
+  </div>;
+}
+
+export { getState, commit };
