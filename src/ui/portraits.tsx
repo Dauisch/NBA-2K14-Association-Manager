@@ -14,6 +14,7 @@ const CACHE = 'bm-pt-';
 const THUMB = 192;
 const LOGO_CACHE = 'bm-logo-';
 const OWN = 'bm-own-';
+const LOGO_COLORS = 'bm-logoc-';
 const ownUrls = new Map<string, Promise<string | null>>();
 
 export type PortraitStatus = 'unsupported' | 'none' | 'permission' | 'ready' | 'error';
@@ -75,7 +76,7 @@ export async function connectModFolder(again = false) {
 
 export async function forgetModFolder() {
   await del(DIR_KEY);
-  for (const k of await keys()) if (String(k).startsWith(CACHE) || String(k).startsWith(LOGO_CACHE)) await del(k);
+  for (const k of await keys()) if (String(k).startsWith(CACHE) || String(k).startsWith(LOGO_CACHE) || String(k).startsWith(LOGO_COLORS)) await del(k);
   index = null; cdf = null; folderName = ''; urls.clear(); logoUrls.clear(); files = new Map();
   status = typeof window !== 'undefined' && typeof (window as any).showDirectoryPicker === 'function' ? 'none' : 'unsupported'; emit();
 }
@@ -179,6 +180,7 @@ async function makeLogoUrl(abbr: string): Promise<string | null> {
   const f = name && status === 'ready' ? await fileIn(name) : null;
   if (!f) return null;
   const img = await decodeLogo(new Uint8Array(await f.arrayBuffer()), 2);
+  if (img.colors) await set(LOGO_COLORS + abbr, img.colors).catch(() => { /* egal */ });
   const c = document.createElement('canvas'); c.width = img.w; c.height = img.h;
   c.getContext('2d')!.putImageData(new ImageData(img.rgba as any, img.w, img.h), 0, 0);
   const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png'));
@@ -203,4 +205,17 @@ export function useLogo(abbr: string) {
     return () => { live = false; };
   }, [abbr, st]);
   return url;
+}
+
+/** Echte Teamfarben aus den Logo-Dateien (Ecken-Pixel), soweit schon gelesen: Kürzel → [Primär, Sekundär] */
+export async function logoColors(abbrs: string[]): Promise<Record<string, [string, string]>> {
+  const out: Record<string, [string, string]> = {};
+  for (const a of abbrs) {
+    let c = await get(LOGO_COLORS + a).catch(() => null);
+    if (!c && status === 'ready') { await logoUrl(a); c = await get(LOGO_COLORS + a).catch(() => null); }
+    // Ältere Caches ohne Farben: Logo einmal neu lesen
+    if (!c && status === 'ready') { await del(LOGO_CACHE + a); logoUrls.delete(a); await logoUrl(a); c = await get(LOGO_COLORS + a).catch(() => null); }
+    if (Array.isArray(c) && c.length === 2) out[a] = c as [string, string];
+  }
+  return out;
 }

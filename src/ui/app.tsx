@@ -1,4 +1,4 @@
-import { restorePortraits } from './portraits';
+import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
 import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack, saveGame, setState } from './store';
@@ -78,6 +78,17 @@ function Shell({ route }: { route: string[] }) {
   const [remember, setRemember] = useState(false);
   const [search, setSearch] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Echte Teamfarben aus den Logos des Mod-Ordners übernehmen (nur 2K14-Welt)
+  const pst = usePortraitStatus().status;
+  useEffect(() => {
+    if (!s.ext2k) return;
+    const ts = Object.values(s.teams);
+    logoColors(ts.map(t => t.abbr)).then(cs => {
+      let changed = false;
+      for (const t of ts) { const c = cs[t.abbr]; if (c && (t.colors[0] !== c[0] || t.colors[1] !== c[1])) { t.colors = [c[0], c[1]]; changed = true; } }
+      if (changed) commit();
+    });
+  }, [pst, s.saveId]);
   // Einstellungen öffnen als Pop-up über der aktuellen Seite
   useEffect(() => { if (route[0] === 'settings') { setSettingsOpen(true); if (canGoBack()) goBack(); else go('/'); } }, [route[0]]);
   useEffect(() => {
