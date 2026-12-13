@@ -1,5 +1,6 @@
 // „In 2K14 spielen“: Viertellänge wählen, Roster exportieren, in 2K14 spielen, Box Score eintragen oder per Screenshot einlesen.
 import { useState, useEffect } from 'preact/hooks';
+import { get, set } from 'idb-keyval';
 import { useGame, commit, go } from '../store';
 import { Card, Modal, TeamBadge, toast } from '../components';
 import { Icon } from '../icons';
@@ -11,9 +12,10 @@ import { dec } from '../../world/format';
 import type { Player } from '../../engine/types';
 
 const draftKey = (id: string) => `bm-2k-${id}`;
+const sinceKey = (id: string) => `bm-2k-since-${id}`;
 
 /** Bild für die Texterkennung aufbereiten: 2× vergrößern, Graustufen, helle Schrift auf dunklem Grund umdrehen */
-async function prepImage(file: File): Promise<HTMLCanvasElement> {
+export async function prepImage(file: File): Promise<HTMLCanvasElement> {
   const img = await createImageBitmap(file);
   const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2;
   const x = c.getContext('2d')!; x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, c.width, c.height);
@@ -39,6 +41,7 @@ export function Play2kPage({ id }: { id: string }) {
     return [rosters[0].map(p => emptyLine(p.id)), rosters[1].map(p => emptyLine(p.id))];
   });
   useEffect(() => { localStorage.setItem(draftKey(id), JSON.stringify(lines)); }, [lines]);
+  useEffect(() => { if (!localStorage.getItem(sinceKey(id))) localStorage.setItem(sinceKey(id), String(Date.now())); }, [id]);
   if (!g) return <div class="empty">Spiel nicht gefunden.</div>;
   if (g.played) return <div class="card">Dieses Spiel ist schon eingetragen. <a href={`#/game/${g.id}`}>Zum Spielbericht</a></div>;
   const h = s.teams[g.home], a = s.teams[g.away];
@@ -47,8 +50,25 @@ export function Play2kPage({ id }: { id: string }) {
   const setVal = (side: 0 | 1, i: number, k: keyof Line2k, v: number) => setLines(L => { const n: [Line2k[], Line2k[]] = [[...L[0]], [...L[1]]]; n[side][i] = { ...n[side][i], [k]: v }; return n; });
   const raw = lines.map(side => side.reduce((x, l) => x + l.pts, 0));
 
-  async function ocr(e: Event) {
-    const files = [...((e.target as HTMLInputElement).files ?? [])];
+  async function ocr(e: Event) { await ocrFiles([...((e.target as HTMLInputElement).files ?? [])]); }
+  /** Screenshot-Ordner (einmal verbinden): alle Bilder seit Seitenaufruf bzw. den letzten 3 Stunden einlesen */
+  async function fromFolder(again = false) {
+    try {
+      let dir = again ? undefined : await get<FileSystemDirectoryHandle>('bm-shot-dir');
+      if (dir && (await (dir as any).queryPermission?.({ mode: 'read' })) !== 'granted' && (await (dir as any).requestPermission?.({ mode: 'read' })) !== 'granted') dir = undefined;
+      if (!dir) { dir = await (window as any).showDirectoryPicker({ id: 'bm-shots', mode: 'read' }); await set('bm-shot-dir', dir); }
+      const since = Math.min(Number(localStorage.getItem(sinceKey(id)) || Date.now()), Date.now() - 3 * 3600e3);
+      const files: File[] = [];
+      for await (const [name, h] of (dir as any).entries()) {
+        if (h.kind !== 'file' || !/\.(png|jpe?g|bmp|webp)$/i.test(name)) continue;
+        const f: File = await h.getFile(); if (f.lastModified >= since) files.push(f);
+      }
+      files.sort((a, b) => a.lastModified - b.lastModified);
+      if (!files.length) { toast('Keine neuen Screenshots im Ordner gefunden'); return; }
+      await ocrFiles(files);
+    } catch (err) { if ((err as Error).name !== 'AbortError') toast('Ordner nicht lesbar: ' + (err as Error).message); }
+  }
+  async function ocrFiles(files: File[]) {
     if (!files.length) return;
     setBusy('Texterkennung lädt …'); setNote([]);
     try {
@@ -58,10 +78,11 @@ export function Play2kPage({ id }: { id: string }) {
       const msgs: string[] = [];
       for (const file of files) {
         setBusy(`Lese ${file.name} …`);
-        const { data } = await worker.recognize(await prepImage(file));
+        const { data } = await worker.recognize(file); // unbearbeitet: so am besten gelesen (Test mit Luis' Screenshots 13.12.)
         const r = [parseBoxText(data.text, rosters[0], cols), parseBoxText(data.text, rosters[1], cols)];
         const side: 0 | 1 = r[1].lines.length > r[0].lines.length ? 1 : 0;
         const got = r[side];
+        if (!got.lines.length) { msgs.push(`${file.name}: kein Box Score (übersprungen).`); continue; }
         for (const l of got.lines) { const i = next[side].findIndex(x => x.id === l.id); if (i >= 0) next[side][i] = mergeLine(next[side][i], l); }
         msgs.push(`${file.name}: ${got.lines.length} Spieler von ${side ? a.abbr : h.abbr} erkannt${got.unmatched.length ? `, ${got.unmatched.length} Zeilen ohne Spieler` : ''}.`);
       }
@@ -101,8 +122,8 @@ export function Play2kPage({ id }: { id: string }) {
         <li>Viertellänge in 2K14: <input type="number" min={1} max={12} value={qmin} onChange={e => setQ(+(e.target as HTMLInputElement).value)} style={{ width: 64 }} /> Minuten. Alle Werte werden mit <b>{dec(f, 2)}</b> hochgerechnet (12 ÷ {qmin}), Quoten bleiben gleich.</li>
       </ol>
     </Card>
-    <Card title="2. Box Score eintragen" right={<label class="btn sm primary"><Icon n="upload" /> {busy || 'Screenshots einlesen'}<input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={!!busy} onChange={ocr} /></label>}>
-      <div class="small muted" style={{ marginBottom: 8 }}>Werte so eintragen, wie sie in 2K stehen (vor dem Hochrechnen). Screenshots des Box Scores werden im Browser gelesen, ohne KI. Du kannst mehrere auf einmal wählen (beide Teams, mehrere Seiten): jedes Bild wird dem passenden Team zugeordnet und die Werte je Spieler zusammengeführt. Hat ein Bild andere Spalten, vorher unten die Spaltenreihenfolge für dieses Bild anpassen. Danach bitte prüfen und korrigieren. Die Eingabe bleibt gespeichert, auch wenn du die Seite schließt.</div>
+    <Card title="2. Box Score eintragen" right={<div class="row" style={{ gap: 6 }}>{'showDirectoryPicker' in window && <button class="btn sm primary" disabled={!!busy} title="Liest alle neuen Bilder aus deinem Screenshot-Ordner (einmal verbinden)" onContextMenu={e => { e.preventDefault(); fromFolder(true); }} onClick={() => fromFolder()}><Icon n="upload" /> {busy || 'Neue Screenshots holen'}</button>}<label class="btn sm"><Icon n="image" /> Bilder wählen<input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={!!busy} onChange={ocr} /></label></div>}>
+      <div class="small muted" style={{ marginBottom: 8 }}>Werte so eintragen, wie sie in 2K stehen (vor dem Hochrechnen). Am schnellsten: in 2K auf jeder Box-Score-Seite Windows-Taste + Druck drücken (speichert in Bilder\\Screenshots), dann hier „Neue Screenshots holen“. Beim ersten Mal den Screenshot-Ordner wählen. Nur die Spieler-Seiten beider Teams sind nötig, Teamstatistik und Spielverlauf nicht. Gelesen wird im Browser, ohne KI. Du kannst mehrere auf einmal wählen (beide Teams, mehrere Seiten): jedes Bild wird dem passenden Team zugeordnet und die Werte je Spieler zusammengeführt. Hat ein Bild andere Spalten, vorher unten die Spaltenreihenfolge für dieses Bild anpassen. Danach bitte prüfen und korrigieren. Die Eingabe bleibt gespeichert, auch wenn du die Seite schließt.</div>
       <details class="small" style={{ marginBottom: 8 }}><summary>Spaltenreihenfolge im 2K-Box-Score (für die Texterkennung)</summary>
         <input value={cols} style={{ width: '100%', marginTop: 6 }} onChange={e => { const v = (e.target as HTMLInputElement).value; setCols(v); s.settings.cols2k = v; commit(); }} />
         <div class="dim">Kürzel: MIN PTS REB OREB DREB AST STL BLK TO PF FG 3P FT (als „5-10“) oder FGM FGA 3PM 3PA FTM FTA, +/-. Reihenfolge wie im Spiel von links nach rechts.</div>

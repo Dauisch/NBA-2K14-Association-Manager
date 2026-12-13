@@ -63,11 +63,11 @@ export function buildResult(lines: [Line2k[], Line2k[]], players: Record<string,
 }
 
 // ---------- Screenshot-Import (Texterkennung) ----------
-/** Spaltenreihenfolge des 2K14-Box-Scores (anpassbar, Luis prüft am Dienstag). FG/3P/FT stehen als „5-10“. */
-export const DEFAULT_COLS = 'MIN PTS REB AST STL BLK TO FG 3P FT OREB PF +/-';
+/** Spaltenreihenfolge des 2K14-Box-Scores (deutsche Version, Luis' Screenshots 13.12.): SPIELER MIN PKT REB AST STLS BLK TO KE 3ER. KE/3ER stehen als „5-10“, „NG“ = nicht gespielt. */
+export const DEFAULT_COLS = 'MIN PKT REB AST STLS BLK TO KE 3ER';
 const COL_MAP: Record<string, (keyof Omit<Line2k, 'id'> | '')[]> = {
   MIN: ['min'], PTS: ['pts'], REB: ['reb'], AST: ['ast'], STL: ['stl'], BLK: ['blk'], TO: ['tov'], TOV: ['tov'], PF: ['pf'], OREB: ['oreb'], DREB: [''],
-  FG: ['fgm', 'fga'], '3P': ['tpm', 'tpa'], FT: ['ftm', 'fta'], FGM: ['fgm'], FGA: ['fga'], '3PM': ['tpm'], '3PA': ['tpa'], FTM: ['ftm'], FTA: ['fta'], '+/-': ['pm'],
+  FG: ['fgm', 'fga'], '3P': ['tpm', 'tpa'], FT: ['ftm', 'fta'], PKT: ['pts'], STLS: ['stl'], KE: ['fgm', 'fga'], '3ER': ['tpm', 'tpa'], FW: ['ftm', 'fta'], FGM: ['fgm'], FGA: ['fga'], '3PM': ['tpm'], '3PA': ['tpa'], FTM: ['ftm'], FTA: ['fta'], '+/-': ['pm'],
 };
 /** Nachname im Text: ganz enthalten oder abgeschnitten (Textende ab 5 Buchstaben = Anfang des Nachnamens) */
 const nameHit = (text: string, last: string) => {
@@ -92,13 +92,16 @@ export function parseBoxText(text: string, roster: Player[], cols = DEFAULT_COLS
   const used = new Set<string>();
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim(); if (!line) continue;
-    const firstNum = line.search(/[-+]?\d/);
-    const namePart = norm(firstNum < 0 ? line : line.slice(0, firstNum));
+    // Typische Lesefehler: „[¢]“, „©“, „o“ statt 0, „3]“ statt 3, „NG“ = nicht gespielt
+    const fixed = line.split(/\s+/).map((t, i) => i === 0 ? t : /^\[?[¢©oOQD@]\]?$/.test(t) || t === 'NG' ? '0' : t.replace(/^(\d+(?:-\d+)?)[\]|)!]+$/, '$1')).join(' ');
+    const lineF = fixed;
+    const firstNum = lineF.search(/[-+]?\d/);
+    const namePart = norm(firstNum < 0 ? lineF : lineF.slice(0, firstNum));
     if (namePart.length < 3) continue;
     const p = roster.find(x => !used.has(x.id) && nameHit(namePart, norm(x.lastName)));
     if (!p) { if (firstNum > 0) unmatched.push(line); continue; }
     used.add(p.id);
-    const nums = (firstNum < 0 ? '' : line.slice(firstNum)).replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0').match(/[-+]?\d+(?:[:.]\d+)?(?:[-/]\d+)?/g) ?? [];
+    const nums = (firstNum < 0 ? '' : lineF.slice(firstNum)).replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0').match(/[-+]?\d+(?:[:.]\d+)?(?:[-/]\d+)?/g) ?? [];
     const vals: number[] = [];
     nums.forEach((n, i) => {
       const key = colKeys[i];
