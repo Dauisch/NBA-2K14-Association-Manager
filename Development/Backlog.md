@@ -50,3 +50,18 @@ Offen:
 - Vor jedem Spiel wählbar „In 2K14 spielen“ mit Viertellänge (beliebig, z. B. 4 Min. → ×3, 5 Min. → ×2,4). Beim Box-Score-Import alle Zählwerte und Minuten × 12/Länge, Quoten bleiben.
 - Box-Score automatisch erfassen (z. B. Mod, die das Ergebnis ausliest); Grundlage bleibt der Screenshot-Import. Machbarkeit prüfen.
 - Pokal bzw. Feier bei Playoffs und Finals, evtl. über eine Mod. Machbarkeit prüfen.
+
+## Feedback Runde 3 (13.12. abends, Luis)
+Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box-Score-Import ohne KI: Texterkennung im Browser oder Eingabe von Hand. Export der .ROS braucht keine KI.
+- Taktik: statt „Coach entscheidet / Meine Vorgabe“ oben rechts Knopf „Empfehlung vom Coach“, sonst stellt man selbst auf. Beim Ziehen den Namen mitziehen.
+- **Alles anklickbar**: Spieler (auch Bild), Teams, Staff/Mitarbeiter überall verlinken; beim Überfahren unterstreichen.
+- Nationalitäten reparieren (wie, ist egal).
+- Navigation: Vorstand → Management, Presse & Fans und Historie → Liga, Medizin weiter nach unten.
+- Kalender-Datum oben antippen → Spielplan.
+- Fremde Spiele (z. B. Knicks gegen Bucks): Spielbericht mit Topscorern wie beim eigenen Spielplan, alles anklickbar.
+- Spielbericht: „Entscheidende Szene“ entfernen (verbuggt, „Nochmal“ zeigt nur „Wiederholung“). Wurfkarte als ganzes Feld, links/rechts je Team umschaltbar. Führungsverlauf gefällt.
+- Verträge: im Spielerprofil Vertrag direkt antippbar (kein Stift-Symbol, kein extra „Verlängern“), Verhandlung als Gespräch mit Spieler bzw. Berater.
+- Statistik: Zeilen sollen beim Wechsel Übersicht ↔ andere Reiter nicht verrutschen (Nummer und Spieler fest). Bei „Teams“ verschwindet „Playoffs“: Saison/Playoffs-Auswahl links und immer sichtbar. Hinweistexte (Mindestversuche, „Spaltenkopf antippen zum Sortieren“) entfernen.
+- Jugend/Scouting: Scouts und Draft-Klassen ausbauen.
+- Einrichtungen: zusätzliche Einrichtung und 3D-Ansicht.
+- Tagesrating „Heute“ beim Export in die .ROS: umgesetzt (Häkchen „Tagesform einrechnen“, Standard an). Genau gleicher 2K-OVR erst mit der OVR-Formel.
