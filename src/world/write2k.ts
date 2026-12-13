@@ -11,6 +11,7 @@ import {
   type RatingKey as Key2k,
 } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
+import { ovr2k } from '../ros/ovr2k';
 
 export interface Export2k {
   bytes: Uint8Array;
@@ -132,4 +133,11 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false):
 
   const errors = validateRos(ros, base);
   return { bytes: serializeRos(ros), counts, moves, skipped, errors };
+}
+
+/** Gesamtwertung, die 2K14 nach dem Export anzeigen würde (dayForm: mit Tagesform wie beim Export) */
+export function ovrIn2k(s: GameState, p: Player, dayForm = false): number | null {
+  if (!s.ext2k || !p.ext2k) return null;
+  const pos = ['PG', 'SG', 'SF', 'PF', 'C'].indexOf(p.pos);
+  return ovr2k(ratingsTo2k(p, s.ext2k.map, dayForm ? dayRating(p) - p.ovr : 0), pos < 0 ? 2 : pos);
 }

@@ -1,3 +1,4 @@
+import { ovrIn2k } from '../../world/write2k';
 import { Face } from '../portraits';
 import { dec } from '../../world/format';
 import { farmName, farmBlock, toggleFarm } from '../../world/farm';
@@ -40,6 +41,7 @@ export function playerCols(s: GameState, mode: string, teamId?: string): Col<Pla
     ...(teamId === s.userTeamId ? [{ key: 'role', label: 'Rolle', title: 'Erwartete Spielzeit: Star 32, Starter 27, Rotation 18, Bank 8, Talent 10 Minuten', get: (p: Player) => ['star', 'starter', 'rotation', 'bench', 'prospect'].indexOf(roleOf(s, p)), render: (p: Player) => <select class="role-sel" value={roleOf(s, p)} onChange={e => { toast(setRole(s, p, (e.target as HTMLSelectElement).value as Role)); commit(); }}>{(Object.keys(ROLE_NAMES) as Role[]).map(r => <option value={r}>{ROLE_NAMES[r]}{r === expectedRole(s, p) ? ' ✓' : ''}</option>)}</select> }] : []),
     { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num muted">{r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}</span>; }, align: 'c', title: 'Potenzial (Schätzung des Staffs)' },
     { key: 'day', label: 'Heute', get: p => p.ovr, render: p => <DayRB p={p} />, align: 'c', title: 'Tagesrating' },
+    ...(s.ext2k ? [{ key: 'ovr2k', label: '2K', get: (p: Player) => ovrIn2k(s, p, p.teamId === s.userTeamId) ?? 0, render: (p: Player) => { const v = ovrIn2k(s, p, p.teamId === s.userTeamId); return v === null ? <span class="dim">–</span> : <RB v={v} size="sm" />; }, align: 'c' as const, title: 'Gesamtwertung in NBA 2K14 (geschätzt, ±3)' }] : []),
     ...(teamId && s.teams[teamId]?.domestic ? [((t) => { const gp = (p: Player, lg: string) => p.stats.filter(x => x.season === s.season && x.league === lg && x.teamId === teamId).reduce((a, x) => a + x.s.gp, 0); return { key: 'load', label: `${t.leagueId} / ${t.domestic}`, title: `Einsätze diese Saison: ${s.leagues[t.leagueId].name} / ${s.leagues[t.domestic!].name} (inkl. Playoffs)`, get: (p: Player) => gp(p, t.leagueId) + gp(p, t.domestic!), render: (p: Player) => <span class="num small">{gp(p, t.leagueId)}<span class="muted"> / {gp(p, t.domestic!)}</span></span>, align: 'c' as const }; })(s.teams[teamId])] : []),
     { key: 'fit', label: 'Fitness', get: p => (p.injury && p.injury.daysOut > 0 ? -1 : p.fitness), render: p => <Fitness p={p} />, align: 'c' },
     { key: 'mor', label: 'Moral', get: p => p.morale, render: p => <Morale p={p} />, align: 'c' },

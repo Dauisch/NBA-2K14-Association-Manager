@@ -1,3 +1,4 @@
+import { ovrIn2k } from '../../world/write2k';
 import { ExtendModal } from './contracts';
 import { Face, setOwnImage } from '../portraits';
 import { dec } from '../../world/format';
@@ -127,6 +128,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         <div><RB v={p.ovr} size="lg" /><div class="small muted">OVR</div></div>
         <div><div class="rb lg" style={{ background: 'var(--panel3)', color: 'var(--text)', fontSize: 22 }}>{pot[0] === pot[1] ? pot[0] : `${pot[0]}-${pot[1]}`}</div><div class="small muted">POT</div></div>
         {own && <div><RB v={dayRating(p)} size="lg" /><div class="small muted">Heute</div></div>}
+        {ovrIn2k(s, p) !== null && <div title="Gesamtwertung in NBA 2K14 (geschätzt, ±3), mit Tagesform wie beim Übertragen"><RB v={ovrIn2k(s, p, own)!} size="lg" /><div class="small muted">In 2K</div></div>}
       </div>
     </div>
 
