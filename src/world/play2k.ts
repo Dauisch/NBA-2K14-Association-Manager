@@ -28,7 +28,7 @@ export function checkLine(l: Line2k): string[] {
  * Ergebnis für die Saison bauen. lines[0] = Heim, lines[1] = Gast (2K-Werte), f = Hochrechnung.
  * Minuten je Team werden auf 5 × 48 normiert (2K-Minuten bei kurzen Vierteln sind Spielminuten der kurzen Partie).
  */
-export function buildResult(lines: [Line2k[], Line2k[]], players: Record<string, Player>, f: number, gameMin = 48): GameResult {
+export function buildResult(lines: [Line2k[], Line2k[]], players: Record<string, Player>, f: number, gameMin = 48, q2k?: [number[], number[]]): GameResult {
   const box = lines.map(side => {
     const played = side.filter(l => l.min > 0 || l.pts > 0 || l.fga > 0 || l.reb > 0 || l.ast > 0);
     const totMin = played.reduce((a, l) => a + l.min, 0);
@@ -57,7 +57,14 @@ export function buildResult(lines: [Line2k[], Line2k[]], players: Record<string,
     const top = [...box[w]].sort((a, b) => b.pts - a.pts)[0];
     if (top) { top.pts++; top.ftm++; top.fta = Math.max(top.fta, top.ftm); score[w]++; }
   }
-  const quarters = score.map(sc => { const q = Math.floor(sc / 4); return [q, q, q, sc - 3 * q]; }) as [number[], number[]];
+  // Viertel: aus 2K (BM-Sync) anteilig hochgerechnet, sonst gleichmäßig verteilt
+  const quarters = score.map((sc, i) => {
+    const raw = q2k?.[i]; const sum = raw ? raw.reduce((a, b) => a + b, 0) : 0;
+    if (!raw || raw.length < 4 || sum <= 0) { const q = Math.floor(sc / 4); return [q, q, q, sc - 3 * q]; }
+    const q = raw.slice(0, 4).map(v => Math.round((v / sum) * sc)); q[3] += sc - q.reduce((a, b) => a + b, 0);
+    if (q[3] < 0) { q[2] += q[3]; q[3] = 0; }
+    return q;
+  }) as [number[], number[]];
   const poss = box.map(b => Math.round(b.reduce((a, x) => a + x.fga - x.orb + x.tov + 0.44 * x.fta, 0))) as [number, number];
   return { score, quarters, ot: 0, box, poss, pbp: [], shots: [], coach: [], injuries: [] };
 }

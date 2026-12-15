@@ -4,6 +4,7 @@ import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
 import { OvrListDialog } from './ovrfix';
+import { Sync2kBanner } from './sync2k-banner';
 import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack, saveGame, setState } from './store';
 import { livePending } from './pages/live';
 import { nextUserGame } from '../world/season';
@@ -233,7 +234,7 @@ function Shell({ route }: { route: string[] }) {
         <a href={`#/${path}`} class={page === path && !(path === 'history' && s.natCoach && route[1] === 'national') ? 'on' : ''}><Icon e={ico} size={18} class="ico" />{label}{path === 'inbox' && unread > 0 && <span class="badge-count">{unread}</span>}{path === 'press' && s.press?.open && !s.press.open.done && <span class="badge-count">1</span>}</a>
       </>)}
     </nav>
-    <main>{content}</main>
+    <main>{s.ext2k && page !== 'play2k' && <Sync2kBanner />}{content}</main>
     <nav class="bottomnav">
       {([['', '🏠', 'Home'], ['inbox', '✉️', 'Post'], ['roster', '👥', 'Kader'], ['standings', '🏆', 'Tabelle'], ['market', '🔄', 'Trades'], ['more', '☰', 'Mehr']] as const).map(([p, i, l]) =>
         <a href={p === 'more' ? '#/menu' : `#/${p}`} class={page === (p === 'more' ? 'menu' : p) ? 'on' : ''}><Icon e={i} size={20} class="ico" />{l}</a>)}
