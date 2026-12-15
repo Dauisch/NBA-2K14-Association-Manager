@@ -1,4 +1,4 @@
-<#
+﻿<#
   Folgen-Suche im Speicher von NBA 2K14 (nur lesen).
   -Folgen "8,10,5,4; 5,5,8,2"  -> sucht jede Folge als 1/2/4-Byte-Ganzzahl oder float,
   mit Abstand (Schritt) 1x, 2x, 3x ... bis -MaxSchritt Feldbreiten zwischen den Werten.

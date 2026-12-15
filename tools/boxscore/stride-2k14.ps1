@@ -1,4 +1,4 @@
-<#
+﻿<#
   Suche nach Spielerwerten in Reihen (nur lesen): je Folge Werte mehrerer Spieler in Aufstellungsreihenfolge,
   gleicher Abstand (Stride, in Byte) zwischen den Spielern. -Folgen "3,0,0,11,2; 0,1,2,5,9"
   Ergebnis: stride-ergebnis.txt neben dem Skript.
