@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { askFactor } from '../../world/difficulty';
 import { maxSalary } from '../../world/maxdeal';
 import { waiverClaimer } from '../../world/waivers';
@@ -72,7 +73,7 @@ export function ContractsPage() {
         <thead><tr><th>Spieler</th><th class="c">OVR</th><th class="c">Moral</th>{years.map((y, i) => <th class={`r${i === 4 ? ' hide-m' : ''}`}>{y - 1}/{String(y).slice(2)}</th>)}<th /></tr></thead>
         <tbody>{ps.map(p => <tr>
           <td><a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 650 }}>{p.firstName} {p.lastName}</a> <span class="pos">{p.pos}</span> <span class="small dim">{s.season - p.born} J.</span>{p.contract?.rookie && <span class="pill small" style={{ marginLeft: 6 }}>Rookie</span>}</td>
-          <td class="c"><RB v={p.ovr} size="sm" /></td><td class="c"><Morale p={p} /></td>
+          <td class="c"><RB v={ov(p)} size="sm" /></td><td class="c"><Morale p={p} /></td>
           {years.map((y, i) => <td class={`r num ${p.contract && y === p.contract.expires ? 'warn' : ''}${i === 4 ? ' hide-m' : ''}`}>{p.contract && y <= p.contract.expires ? <>{fmtMoney(p.contract.salary, lg.currency)}{p.contract.option && y === p.contract.expires && <span class="pill small" style={{ marginLeft: 4 }} title={p.contract.option === 'player' ? 'Spieleroption' : 'Teamoption'}>{p.contract.option === 'player' ? 'SO' : 'TO'}</span>}{p.contract.noTrade && i === 0 && <span class="pill small" style={{ marginLeft: 4 }} title="No-Trade-Klausel">NTC</span>}</> : ''}</td>)}
           <td class="r"><div class="row" style={{ justifyContent: 'flex-end' }}>
             <button class="btn sm" onClick={() => setExt(p)}>Verlängern</button>

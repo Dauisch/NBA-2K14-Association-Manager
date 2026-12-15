@@ -1,3 +1,4 @@
+import { ov, potShown } from '../components';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
 import { vacancies, gmReputation, repLabel, applyChance, applyForJob } from '../../world/gmrep';
@@ -85,7 +86,7 @@ function SummerTraining({ s }: { s: GameState }) {
   return <div style={{ marginTop: 14 }}>
     <b>Sommertraining</b> <span class="small muted">· bis zu 3 Spieler, gilt zum Saisonstart ({used}/3 gewählt). Junge, fleißige Spieler profitieren am meisten.</span>
     <div class="grid g2" style={{ marginTop: 8, gap: 6 }}>{ps.map(p => <div class="list-item small">
-      <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.lastName}</a><span class="dim">{s.season - p.born} J.</span><div class="spacer" />
+      <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.lastName}</a><span class="dim">{s.season - p.born} J.</span><div class="spacer" />
       <select value={p.summerFocus ?? ''} disabled={!p.summerFocus && used >= 3} onChange={e => { const v = (e.target as HTMLSelectElement).value; p.summerFocus = v || undefined; commit(); }}>
         <option value="">kein Schwerpunkt</option>
         {['shooting', 'finishing', 'playmaking', 'defense', 'rebounding', 'physical'].map(k => <option value={k}>{FOCUS[k].name}</option>)}
@@ -159,7 +160,7 @@ export function OffseasonPage() {
         {myPicks.map(o => <div class="row" style={{ marginBottom: 6 }}><b style={{ width: 70 }}>Pick #{o.pick}</b>
           <select value={choice[o.pick] ?? ''} onChange={e => setChoice({ ...choice, [o.pick]: (e.target as HTMLSelectElement).value })}>
             <option value="">Automatisch (Big Board, sonst Scout-Empfehlung)</option>
-            {pros.map(p => <option value={p.id}>{p.firstName} {p.lastName} · {p.pos} · {s.season - p.born} J. · OVR {p.ovr} · POT {potRange(s, p).join('–')}</option>)}
+            {pros.map(p => <option value={p.id}>{p.firstName} {p.lastName} · {p.pos} · {s.season - p.born} J. · OVR {ov(p)} · POT {potShown(s, p).join('–')}</option>)}
           </select></div>)}
       </>}
       {draftOffers(s).length > 0 && <div style={{ marginTop: 10 }}>
@@ -169,20 +170,20 @@ export function OffseasonPage() {
       </div>}
       {boardIds(s).length > 0 && <div style={{ marginTop: 10 }}>
         <div class="small muted" style={{ marginBottom: 6 }}><Icon e="📋" /> Dein Big Board</div>
-        {boardIds(s).map((id, i) => { const p = s.players[id]; return <div class="list-item small"><b class="num" style={{ width: 24 }}>{i + 1}.</b><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="pos">{p.pos}</span><span class="dim">POT {potRange(s, p).join('–')}</span><div class="spacer" />
+        {boardIds(s).map((id, i) => { const p = s.players[id]; return <div class="list-item small"><b class="num" style={{ width: 24 }}>{i + 1}.</b><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="pos">{p.pos}</span><span class="dim">POT {potShown(s, p).join('–')}</span><div class="spacer" />
           <button class="btn sm ghost" disabled={i === 0} onClick={() => { moveBoard(s, id, -1); commit(); }}>↑</button><button class="btn sm ghost" disabled={i === boardIds(s).length - 1} onClick={() => { moveBoard(s, id, 1); commit(); }}>↓</button><button class="btn sm ghost" onClick={() => { toggleBoard(s, id); commit(); }}>✕</button></div>; })}
       </div>}
       <details open={s.teams[user].leagueId === 'NBA'} style={{ marginTop: 10 }}><summary class="small" style={{ cursor: 'pointer' }}>Prospects ansehen ({pros.length})</summary>
       <div class="tbl-wrap" style={{ maxHeight: 360, overflow: 'auto', marginTop: 10 }}><table class="tbl">
         <thead><tr><th title="Big Board">★</th><th>Prospect</th><th>Pos</th><th class="r">Alter</th><th class="c">OVR</th><th class="c">POT</th><th>Typ</th>{s.teams[user].leagueId === 'NBA' && <th>Probetraining {workoutUsed(s)}/{workoutSlots(s)}</th>}</tr></thead>
-        <tbody>{pros.slice(0, 40).map(p => <tr><td><button class="btn sm ghost" title="Auf dein Big Board" onClick={() => { toggleBoard(s, p.id); commit(); }}>{onBoard(s, p.id) ? '★' : '☆'}</button></td><td><a href={`#/player/${p.id}`}><Flag nat={p.nat} /> {p.firstName} {p.lastName}</a></td><td><span class="pos">{p.pos}</span></td><td class="r">{s.season - p.born}</td><td class="c"><RB v={p.ovr} size="sm" /></td><td class="c num">{potRange(s, p).join('–')}</td><td class="small muted">{archetype(p)}</td>{s.teams[user].leagueId === 'NBA' && <td>{workoutOf(s, p.id) ? <span class="pill good small" title={workoutOf(s, p.id)!.character}>✓</span> : <button class="btn sm" disabled={workoutUsed(s) >= workoutSlots(s)} onClick={() => { toast(inviteWorkout(s, p).text); commit(); }}>Einladen</button>}</td>}</tr>)}</tbody>
+        <tbody>{pros.slice(0, 40).map(p => <tr><td><button class="btn sm ghost" title="Auf dein Big Board" onClick={() => { toggleBoard(s, p.id); commit(); }}>{onBoard(s, p.id) ? '★' : '☆'}</button></td><td><a href={`#/player/${p.id}`}><Flag nat={p.nat} /> {p.firstName} {p.lastName}</a></td><td><span class="pos">{p.pos}</span></td><td class="r">{s.season - p.born}</td><td class="c"><RB v={ov(p)} size="sm" /></td><td class="c num">{potShown(s, p).join('–')}</td><td class="small muted">{archetype(p)}</td>{s.teams[user].leagueId === 'NBA' && <td>{workoutOf(s, p.id) ? <span class="pill good small" title={workoutOf(s, p.id)!.character}>✓</span> : <button class="btn sm" disabled={workoutUsed(s) >= workoutSlots(s)} onClick={() => { toast(inviteWorkout(s, p).text); commit(); }}>Einladen</button>}</td>}</tr>)}</tbody>
       </table></div></details>
       <button class="btn primary" style={{ marginTop: 12 }} disabled={!!s.fired} onClick={() => { runDraft(s, choice); commit(true); }}>Draft durchführen <Icon e="▶" /></button>
     </Card>}
 
     {step === 'resign' && <Card title="Auslaufende Verträge">
       {expiring.length === 0 ? <div class="muted">Keine auslaufenden Verträge.</div> : expiring.map(p => <div class="list-item">
-        <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span><div class="spacer" />{p.contract?.rookie && s.teams[user].leagueId === 'NBA' && <label class="small" style={{ display: 'flex', gap: 4, alignItems: 'center', marginRight: 8, cursor: 'pointer' }} title="Qualifying Offer: Er wird Restricted Free Agent, du darfst jedes Angebot matchen."><input type="checkbox" checked={qoTendered(s, p)} onChange={() => { toggleQo(s, p); commit(); }} /> Qualifying Offer ({fmtMoney(qoAmount(s, p), '$')})</label>}<a class="btn sm" href="#/contracts">Verlängern</a>
+        <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span><div class="spacer" />{p.contract?.rookie && s.teams[user].leagueId === 'NBA' && <label class="small" style={{ display: 'flex', gap: 4, alignItems: 'center', marginRight: 8, cursor: 'pointer' }} title="Qualifying Offer: Er wird Restricted Free Agent, du darfst jedes Angebot matchen."><input type="checkbox" checked={qoTendered(s, p)} onChange={() => { toggleQo(s, p); commit(); }} /> Qualifying Offer ({fmtMoney(qoAmount(s, p), '$')})</label>}<a class="btn sm" href="#/contracts">Verlängern</a>
       </div>)}
       {rfaCandidates(s).length > 0 && <div class="small dim" style={{ marginTop: 6 }}><Icon e="🔒" /> Rookie-Verträge: Mit Qualifying Offer wird der Spieler Restricted Free Agent. Andere Klubs dürfen ihm ein Offer Sheet geben, das du matchen kannst. Unterschreibt er nirgends, spielt er ein Jahr zum Qualifying Offer bei dir.</div>}
       {(() => { const open = s.inbox.filter(m => m.event && !m.event.done && (m.event.kind === 'teamOption' || m.event.kind === 'bigLeap')); return open.length > 0 && <div style={{ marginTop: 12 }}>
@@ -239,7 +240,7 @@ function RfaBox({ s }: { s: GameState }) {
   return <div class="card" style={{ marginTop: 12 }}>
     <b><Icon e="🔒" /> Restricted Free Agents</b>
     {list.map(p => { const sh = p.rfa!.sheet; return <div class="list-item">
-      <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span>
+      <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span>
       <div class="spacer" />
       {sh ? <><span class="small">Offer Sheet <b>{s.teams[sh.teamId].name}</b>: {fmtMoney(sh.salary, '$')} × {sh.years} J.</span>
         <button class="btn sm team" onClick={() => { toast(matchSheet(s, p)); commit(); }}>Matchen</button>
@@ -286,7 +287,7 @@ function DraftNight() {
   const row = (x: typeof dl.picks[number]) => <div class="list-item small" style={{ background: x.team === user ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
     <b class="num" style={{ width: 30 }}>#{x.pick}</b><TeamLink t={s.teams[x.team]} short />
     {s.players[x.pid] ? <a href={`#/player/${x.pid}`} class="ell">{x.name}</a> : <span class="ell">{x.name}</span>}<span class="pos">{x.pos}</span>
-    <div class="spacer" /><span class="muted num">{x.age} J. · OVR {x.ovr}</span></div>;
+    <div class="spacer" /><span class="muted num">{x.age} J. · OVR {s.players[x.pid] ? ov(s.players[x.pid]) : x.ovr}</span></div>;
   return <Card title={`Draft ${dl.season}`} right={shown < r1.length ? <button class="btn sm ghost" onClick={() => setShown(r1.length)}>Alle zeigen</button> : undefined}>
     <div class="small muted" style={{ marginBottom: 6 }}>1. Runde{shown < r1.length ? ` · Pick ${shown + 1} ist dran…` : ''}</div>
     <div class="grid g2" style={{ gap: 4 }}>{r1.slice(0, shown).map(row)}</div>

@@ -1,3 +1,4 @@
+import { ov, potShown } from '../components';
 import { dec } from '../../world/format';
 import { useState } from 'preact/hooks';
 import { useGame, go } from '../store';
@@ -17,7 +18,7 @@ function Picker({ s, onPick, exclude }: { s: GameState; onPick: (id: string) => 
   const mine = Object.values(s.players).filter(p => p.teamId === s.userTeamId && p.id !== exclude && !p.youth).sort((a, b) => b.ovr - a.ovr);
   return <div class="grid" style={{ gap: 8 }}>
     <input type="text" placeholder="Spieler suchen (Name)…" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
-    {hits.map(p => <button class="list-item" style={{ textAlign: 'left' }} onClick={() => onPick(p.id)}><RB v={p.ovr} size="sm" /> <span class="pos">{p.pos}</span> {p.firstName} {p.lastName} <span class="spacer" /><span class="small muted">{p.teamId ? s.teams[p.teamId].abbr : 'FA'}</span></button>)}
+    {hits.map(p => <button class="list-item" style={{ textAlign: 'left' }} onClick={() => onPick(p.id)}><RB v={ov(p)} size="sm" /> <span class="pos">{p.pos}</span> {p.firstName} {p.lastName} <span class="spacer" /><span class="small muted">{p.teamId ? s.teams[p.teamId].abbr : 'FA'}</span></button>)}
     {!q && <><div class="small muted">Oder aus deinem Kader:</div><div class="row wrap" style={{ gap: 6 }}>{mine.map(p => <button class="btn sm" onClick={() => onPick(p.id)}>{p.pos} {p.lastName} {p.ovr}</button>)}</div></>}
   </div>;
 }
@@ -40,7 +41,7 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
   };
   const L = ps.map(line);
   const pr = ps.map(allPosRatings);
-  const pots = ps.map(p => potRange(s, p));
+  const pots = ps.map(p => potShown(s, p));
 
   /** Zeile mit zwei Werten; der bessere wird hervorgehoben. */
   const Row = ({ label, v, fmt = (x: number) => String(Math.round(x)), lowerBetter, rb }: { label: string; v: [number, number]; fmt?: (x: number) => string; lowerBetter?: boolean; rb?: boolean }) => {
@@ -59,7 +60,7 @@ export function ComparePage({ a, b }: { a?: string; b?: string }) {
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Spielervergleich</h1><div class="spacer" /><button class="btn" onClick={() => go(`/compare/${B.id}/${A.id}`)}>⇄ Tauschen</button></div>
     <div class="grid g2">{ps.map((p, i) => <div class="card row" style={{ gap: 12 }}>
-      <RB v={p.ovr} size="lg" />
+      <RB v={ov(p)} size="lg" />
       <div style={{ minWidth: 0, flex: 1 }}>
         <a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 700, fontSize: 18 }}><Flag nat={p.nat} /> {p.firstName} {p.lastName}</a>
         <div class="small muted"><span class="pos">{p.pos}</span> {s.season - p.born} J · {heightStr(p.heightCm)} · {archetype(p)}</div>

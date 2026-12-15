@@ -1,4 +1,4 @@
-import { ovrIn2k } from '../../world/write2k';
+import { ov, potShown } from '../components';
 import { Face } from '../portraits';
 import { dec } from '../../world/format';
 import { farmName, farmBlock, toggleFarm } from '../../world/farm';
@@ -35,13 +35,12 @@ export function playerCols(s: GameState, mode: string, teamId?: string): Col<Pla
     { key: 'name', label: 'Name', get: p => p.lastName, render: p => <a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{p.ext2k?.pt !== undefined && <Face p={p} colors={(p.teamId && s.teams[p.teamId]?.colors) || ['#444', '#888']} size={44} />}<Flag nat={p.nat} /> {p.firstName} {p.lastName}{p.youth && <Icon n="sprout" size={13} class="good" title="Jugendspieler" />}{teamId === s.userTeamId ? <Flags s={s} p={p} /> : null}{p.teamId && captainOf(s, p.teamId)?.id === p.id ? <span class="pill" style={{ marginLeft: 6, padding: '0 5px', fontSize: 10 }} title="Kapitän">C</span> : null}</a> },
     { key: 'pos', label: 'Pos', get: p => ['PG', 'SG', 'SF', 'PF', 'C'].indexOf(p.pos), render: p => <span class="pos">{p.pos}</span>, align: 'c' },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
   ];
   if (mode === 'overview') return [...base,
     ...(teamId === s.userTeamId ? [{ key: 'role', label: 'Rolle', title: 'Erwartete Spielzeit: Star 32, Starter 27, Rotation 18, Bank 8, Talent 10 Minuten', get: (p: Player) => ['star', 'starter', 'rotation', 'bench', 'prospect'].indexOf(roleOf(s, p)), render: (p: Player) => <select class="role-sel" value={roleOf(s, p)} onChange={e => { toast(setRole(s, p, (e.target as HTMLSelectElement).value as Role)); commit(); }}>{(Object.keys(ROLE_NAMES) as Role[]).map(r => <option value={r}>{ROLE_NAMES[r]}{r === expectedRole(s, p) ? ' ✓' : ''}</option>)}</select> }] : []),
-    { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num muted">{r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}</span>; }, align: 'c', title: 'Potenzial (Schätzung des Staffs)' },
+    { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num muted">{r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}</span>; }, align: 'c', title: 'Potenzial (Schätzung des Staffs)' },
     { key: 'day', label: 'Heute', get: p => p.ovr, render: p => <DayRB p={p} />, align: 'c', title: 'Tagesrating' },
-    ...(s.ext2k ? [{ key: 'ovr2k', label: '2K', get: (p: Player) => ovrIn2k(s, p, p.teamId === s.userTeamId) ?? 0, render: (p: Player) => { const v = ovrIn2k(s, p, p.teamId === s.userTeamId); return v === null ? <span class="dim">–</span> : <RB v={v} size="sm" />; }, align: 'c' as const, title: 'Gesamtwertung in NBA 2K14 (geschätzt, ±3)' }] : []),
     ...(teamId && s.teams[teamId]?.domestic ? [((t) => { const gp = (p: Player, lg: string) => p.stats.filter(x => x.season === s.season && x.league === lg && x.teamId === teamId).reduce((a, x) => a + x.s.gp, 0); return { key: 'load', label: `${t.leagueId} / ${t.domestic}`, title: `Einsätze diese Saison: ${s.leagues[t.leagueId].name} / ${s.leagues[t.domestic!].name} (inkl. Playoffs)`, get: (p: Player) => gp(p, t.leagueId) + gp(p, t.domestic!), render: (p: Player) => <span class="num small">{gp(p, t.leagueId)}<span class="muted"> / {gp(p, t.domestic!)}</span></span>, align: 'c' as const }; })(s.teams[teamId])] : []),
     { key: 'fit', label: 'Fitness', get: p => (p.injury && p.injury.daysOut > 0 ? -1 : p.fitness), render: p => <Fitness p={p} />, align: 'c' },
     { key: 'mor', label: 'Moral', get: p => p.morale, render: p => <Morale p={p} />, align: 'c' },
@@ -90,7 +89,7 @@ export function RosterPage() {
     {loanedOut(s).length > 0 && <>
       <h2 style={{ margin: '20px 0 10px' }}>{s.teams[s.userTeamId].leagueId === 'NBA' ? 'In Europa geparkt ' : 'Verliehen '}</h2>
       <div class="card">{loanedOut(s).map(p => { const st = p.stats.filter(x => x.season === s.season && x.teamId === p.teamId && !x.playoffs); const gp = st.reduce((a, x) => a + x.s.gp, 0), min = st.reduce((a, x) => a + x.s.min, 0), pts = st.reduce((a, x) => a + x.s.pts, 0);
-        return <div class="list-item"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">bei {s.teams[p.teamId!]?.name}</span><div class="spacer" /><span class="small num">{gp} Sp · {gp ? dec((min / gp), 1) : '0'} Min · {gp ? dec((pts / gp), 1) : '0'} Pkt</span><RB v={p.ovr} size="sm" /></div>; })}</div>
+        return <div class="list-item"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">bei {s.teams[p.teamId!]?.name}</span><div class="spacer" /><span class="small num">{gp} Sp · {gp ? dec((min / gp), 1) : '0'} Min · {gp ? dec((pts / gp), 1) : '0'} Pkt</span><RB v={ov(p)} size="sm" /></div>; })}</div>
     </>}
   </div>;
 }
@@ -110,7 +109,7 @@ function FarmCard() {
       {list.map(p => <div class="list-item wrap"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span>
         {p.farm && <span class="pill small good">{nba ? 'G League' : 'ProA + BBL'}</span>}
         {!p.farm && <span class={`pill small ${roleOf(s, p) === 'starter' || roleOf(s, p) === 'star' ? 'warn' : ''}`} title={roleOf(s, p) === 'starter' || roleOf(s, p) === 'star' ? 'Stammspieler: fehlt dann bei deinen Spielen' : ''}>{ROLE_NAMES[roleOf(s, p)]}</span>}
-        <div class="spacer" /><RB v={p.ovr} size="sm" />
+        <div class="spacer" /><RB v={ov(p)} size="sm" />
         <button class={`btn sm ${p.farm ? '' : 'team'}`} onClick={() => { toast(toggleFarm(s, p)); commit(); }}>{p.farm ? 'Zurückholen' : nba ? 'In die G League' : 'Doppellizenz'}</button>
       </div>)}
       <div class="small dim" style={{ marginTop: 6 }}>{nba ? 'Spieler unter 26 mit höchstens 3 NBA-Jahren sammeln in der G League Spielzeit und entwickeln sich, fehlen aber bei NBA-Spielen.' : 'Spieler bis 22 spielen mit Doppellizenz zusätzlich in der ProA: mehr Spielzeit für die Entwicklung, dafür etwas weniger Frische. Für die BBL bleiben sie verfügbar.'}</div>
@@ -128,7 +127,7 @@ function TenDayCard() {
       {list.map(p => { const left = Math.max(0, Math.ceil(p.tenDay!.until - s.day));
         return <div class="list-item wrap"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span>
           <span class={`pill small ${left <= 2 ? 'warn' : ''}`}><Icon e="⏱️" /> noch {left} {left === 1 ? 'Tag' : 'Tage'} · {p.tenDay!.n}. von 2</span>
-          <div class="spacer" /><RB v={p.ovr} size="sm" />
+          <div class="spacer" /><RB v={ov(p)} size="sm" />
           <button class="btn sm team" title="Minimum-Vertrag bis Saisonende" onClick={() => { toast(convertTenDay(s, p)); commit(); }}>Fest übernehmen</button>
           <button class="btn sm" title="Minimum-Vertrag bis Saisonende plus ein weiteres Jahr" onClick={() => { toast(convertTenDay(s, p, true)); commit(); }}>+1 Jahr</button>
         </div>; })}
@@ -149,7 +148,7 @@ function TwoWayCard() {
         return <div class="list-item wrap"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span>
           <span class={`pill small ${w.up ? 'good' : ''}`}>{w.up ? 'NBA-Kader' : 'G League'}</span>
           <span class={`small num ${w.gp >= TWO_WAY_GAMES - 5 ? 'warn' : 'muted'}`} title="NBA-Spiele dieser Saison">{w.gp}/{TWO_WAY_GAMES} Sp</span>
-          <div class="spacer" /><RB v={p.ovr} size="sm" />
+          <div class="spacer" /><RB v={ov(p)} size="sm" />
           <button class="btn sm" disabled={full} title={full ? 'Limit erreicht' : 'Steht bei NBA-Spielen zur Verfügung (spielt, wenn er zu den besten 13 gehört)'} onClick={() => { toggleCallUp(s, p); commit(); }}>{w.up ? 'In die G League' : 'Hochziehen'}</button>
           <button class="btn sm team" disabled={!!cb} title={cb ?? 'Normaler Vertrag zum Minimum, zählt dann zum Kader und Cap'} onClick={() => { const r = convertTwoWay(s, p); toast(r ?? `${p.lastName} hat jetzt einen NBA-Vertrag`); commit(); }}>Umwandeln</button>
           <button class="btn sm" onClick={() => { releaseTwoWay(s, p); toast(`${p.lastName} entlassen`); commit(); }}>Entlassen</button>

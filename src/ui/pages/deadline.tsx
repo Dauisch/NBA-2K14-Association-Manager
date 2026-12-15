@@ -1,3 +1,4 @@
+import { ov } from '../components';
 // Trade-Deadline: Countdown, eigene Lage (Käufer/Verkäufer), alle Deals der Saison mit Noten.
 import { useState } from 'preact/hooks';
 import { useGame } from '../store';
@@ -19,7 +20,7 @@ function Side({ s, d, side }: { s: GameState; d: Deal; side: DealSide }) {
       {t ? <TeamLink t={t} /> : side.team}<span class="small dim">bekommt</span>
     </div>
     <div class="small" style={{ marginTop: 4 }}>
-      {side.gets.map(p => <div><a href={`#/player/${p.id}`}>{p.name}</a> <span class="dim">{p.pos} · OVR {p.ovr} · {p.age} J.</span></div>)}
+      {side.gets.map(p => <div><a href={`#/player/${p.id}`}>{p.name}</a> <span class="dim">{p.pos} · OVR {s.players[p.id] ? ov(s.players[p.id]) : p.ovr} · {p.age} J.</span></div>)}
       {side.picks ? <div>{side.picks} Draft-Pick{side.picks > 1 ? 's' : ''}</div> : null}
       {side.fee ? <div>{fmtMoney(side.fee, cur)} Ablöse</div> : null}
       {!side.gets.length && !side.picks && !side.fee && <div class="dim">–</div>}

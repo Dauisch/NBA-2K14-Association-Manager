@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { CoachLink } from '../coach';
 import { dec } from '../../world/format';
 import { presets, savePreset, deletePreset, presetPatch } from '../../world/presets';
@@ -139,7 +140,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
         <div class="bench-grid">{bench.map(p => <div key={p.id} class="bench-tok" {...dnd(p.id)}>
           <button class="bench-row" onClick={() => tap(p.id)} title="Antippen oder auf einen Starter ziehen" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit' }}>{tok(p)}</button>
           <div class="small" style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 96 }}><span class="plink" onClick={() => go(`/player/${p.id}`)}>{p.lastName}</span></div>
-          <div class="row" style={{ gap: 4, justifyContent: 'center' }}><span class="pos">{p.pos}</span><RB v={p.ovr} size="sm" /><Fitness p={p} /></div>
+          <div class="row" style={{ gap: 4, justifyContent: 'center' }}><span class="pos">{p.pos}</span><RB v={ov(p)} size="sm" /><Fitness p={p} /></div>
           <select title="Minutenlimit" value={tac.minutes[p.id] ?? ''} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; if (v) tac.minutes[p.id] = +v; else delete tac.minutes[p.id]; })} style={{ minHeight: 28, padding: '1px 4px', fontSize: 12 }}>
             <option value="">Minuten frei</option>{[10, 15, 20, 25, 30, 34].map(m => <option value={m}>max {m}</option>)}
           </select>

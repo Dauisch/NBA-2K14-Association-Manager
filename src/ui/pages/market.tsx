@@ -1,3 +1,4 @@
+import { ov, potShown } from '../components';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
 import { maxSalary } from '../../world/maxdeal';
@@ -65,7 +66,7 @@ function SignModal({ p, onClose }: { p: Player; onClose: () => void }) {
   return <Modal onClose={onClose}>
     <h2>{p.firstName} {p.lastName} verpflichten</h2>
     <AgentBar s={s} p={p} />
-    <div class="muted small" style={{ marginBottom: 12 }}>{p.pos} · {s.season - p.born} J. · OVR {p.ovr} · Forderung ca. {fmtMoney(ask, lg.currency)}</div>
+    <div class="muted small" style={{ marginBottom: 12 }}>{p.pos} · {s.season - p.born} J. · OVR {ov(p)} · Forderung ca. {fmtMoney(ask, lg.currency)}</div>
     {rivals.length > 0 && <div class="card small" style={{ marginBottom: 12 }}><Icon e="⚔️" /> Konkurrenz: {rivals.map((r, i) => <>{i ? ', ' : ''}<b>{s.teams[r.teamId].name}</b> bietet ca. {fmtMoney(r.amount, lg.currency)}</>)}
       <div class="muted" style={{ marginTop: 4 }}>{ask > Math.round(askingSalary(s, p, team.leagueId) * willingness(s, p, team.id) / 10000) * 10000 ? `Deshalb verlangt er von dir mehr als sonst${willingness(s, p, rivals[0].teamId) < willingness(s, p, team.id) ? ', zumal ihn der andere Klub mehr reizt' : ''}.` : 'Dein Angebot muss trotzdem seine Forderung erreichen.'}</div></div>}
     {ask >= lg.minSalary * 1.6 && <PitchBox p={p} onDone={() => setSal(Math.round(faAsk(s, p) / 10000) * 10000)} />}
@@ -101,8 +102,8 @@ function FreeAgents({ pre }: { pre?: string }) {
     { key: 'name', label: 'Name', get: p => p.lastName, render: p => <><a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 650 }}><Flag nat={p.nat} /> {p.firstName} {p.lastName}</a>{p.waiver ? <span class="pill small warn" style={{ marginLeft: 6 }} title="Steht 2 Tage auf der Waiver-Liste: Andere Klubs können ihn samt Vertrag holen, danach ist er frei">Waivers</span> : null}{p.rfa && !p.teamId ? <span class="pill small" style={{ marginLeft: 6 }} title="Restricted Free Agent: Sein alter Klub darf Angebote matchen">RFA</span> : null}{p.buyout?.season === s.season ? <span class="pill small warn" style={{ marginLeft: 6 }} title="Vertrag nach der Deadline aufgelöst: will zu einem Titelkandidaten und ist günstig">Buyout</span> : null}</> },
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
-    { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
+    { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
     { key: 'type', label: 'Typ', get: p => archetype(p), render: p => <span class="small muted">{archetype(p)}</span> },
     { key: 'fit', label: 'Bedarf', get: p => (fits(p) ? 1 : 0), render: p => fits(p) ? <span class="pill small good" title="Passt zu einer Lücke, die dein Co-Trainer sieht">✓ passt</span> : null, align: 'c' },
     { key: 'ask', label: 'Forderung', get: p => faAsk(s, p), render: p => { const r = rivalOffers(s, p).length; return <span class="num">{r ? <span class="bidders" title={`${r} andere${r === 1 ? 'r' : ''} Klub${r === 1 ? '' : 's'} biete${r === 1 ? 't' : 'n'} mit`}>+{r} Bieter</span> : null}{fmtMoney(faAsk(s, p), cur)}</span>; }, align: 'r' },
@@ -146,8 +147,8 @@ function Search({ watch, pre }: { watch?: boolean; pre?: string }) {
     { key: 'team', label: 'Team', get: p => p.teamId ?? '', render: p => p.teamId ? <span class="row" style={{ gap: 6 }}><TeamLink t={s.teams[p.teamId]} short />{p.transferListed && <span class="pill warn small" title="Steht auf dem Trade-Block">TL</span>}</span> : <span class="pill warn">FA</span> },
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
-    { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
+    { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
     { key: 'type', label: 'Typ', get: p => archetype(p), render: p => <span class="small muted">{archetype(p)}</span> },
     { key: 'sal', label: 'Gehalt', get: p => p.contract?.salary ?? 0, render: p => <span class="num small">{p.contract ? fmtMoney(p.contract.salary, p.teamId ? s.leagues[s.teams[p.teamId].leagueId].currency : cur) : '–'}</span>, align: 'r' },
     { key: 'val', label: 'Wert', get: p => playerValue(p, s.season), render: p => <span class="num">{dec(playerValue(p, s.season), 0)}</span>, align: 'r' },
@@ -189,7 +190,7 @@ function Trade({ pre }: { pre?: string }) {
   const plist = (teamId: string, k: 'give' | 'get') => teamPlayers(s, teamId).filter(p => !p.youth || k === 'give').sort((a, b) => b.ovr - a.ovr).map(p =>
     <label class="list-item" style={{ cursor: 'pointer', background: (prop[k] as string[]).includes(p.id) ? '#ffffff10' : undefined }}>
       <input type="checkbox" checked={(prop[k] as string[]).includes(p.id)} onChange={() => toggle(k, p.id)} />
-      <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span><div class="spacer" />
+      <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span><div class="spacer" />
       <span class="small num muted">{p.contract ? fmtMoney(p.contract.salary, s.leagues[s.teams[teamId].leagueId].currency) : ''}</span>
     </label>);
   return <>
@@ -312,8 +313,8 @@ function NextClass() {
     { key: 'team', label: 'Team', get: p => p.teamId ?? '', render: p => <TeamLink t={s.teams[p.teamId!]} short /> },
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
-    { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
+    { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num muted">{r[0]}–{r[1]}</span>; }, align: 'c' },
     { key: 'st', label: 'Status', get: p => p.contract?.option ?? '', render: status },
     { key: 'sal', label: 'Gehalt jetzt', get: p => p.contract?.salary ?? 0, render: p => <span class="num small">{fmtMoney(p.contract!.salary, s.leagues[s.teams[p.teamId!].leagueId].currency)}</span>, align: 'r' },
     { key: 'ask', label: 'Forderung (ca.)', get: p => askingSalary(s, p, myLg) * willingness(s, p, s.userTeamId), render: p => <span class="num small" title="Grobe Schätzung, was er von deinem Klub verlangen würde (ohne Konkurrenzangebote)">{fmtMoney(Math.round(askingSalary(s, p, myLg) * willingness(s, p, s.userTeamId) / 10000) * 10000, cur)}</span>, align: 'r' },

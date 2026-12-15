@@ -1,3 +1,4 @@
+import { potShown } from '../components';
 // Fantasy-Draft: alle Spieler der Liga im Pool, Schlangen-Reihenfolge, KI wählt bis du dran bist.
 import { useState } from 'preact/hooks';
 import { useGame, commit, go } from '../store';
@@ -57,7 +58,7 @@ export function FantasyPage() {
           { key: 'pos', label: 'Pos', get: p => p.pos },
           { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
           { key: 'ovr', label: 'OVR', get: p => p.ovr, align: 'r' },
-          { key: 'pot', label: 'Pot', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`; }, align: 'r' },
+          { key: 'pot', label: 'Pot', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`; }, align: 'r' },
           { key: 'sal', label: 'Gehalt', get: p => p.contract?.salary ?? 0, render: p => fmtMoney(p.contract?.salary ?? 0, cur), align: 'r' },
           { key: 'exp', label: 'bis', get: p => p.contract?.expires ?? 0, align: 'r' },
         ]} />

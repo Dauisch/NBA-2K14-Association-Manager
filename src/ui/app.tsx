@@ -254,7 +254,7 @@ function Shell({ route }: { route: string[] }) {
       <ResultCard g={result} />
       <div class="row" style={{ marginTop: 16, justifyContent: 'flex-end' }}>
         <a class="btn" href={`#/game/${result.id}`} onClick={() => setResult(null)}>Spielbericht</a>
-        <button class="btn primary" onClick={() => { setResult(null); doRun('next'); }}>Weiter <Icon e="▶" /></button>
+        <button class="btn primary" onClick={() => { setResult(null); go('/'); }}>Weiter <Icon e="▶" /></button>
       </div>
     </Modal>}
   </div>;

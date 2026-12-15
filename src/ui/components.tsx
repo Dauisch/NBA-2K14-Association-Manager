@@ -7,6 +7,9 @@ import { useState, useEffect } from 'preact/hooks';
 import type { Player, Team, LeagueId } from '../engine/types';
 import { nationalDef } from '../data/national';
 import { ratingColor, dayRating } from '../engine/ratings';
+import { ovrIn2k } from '../world/write2k';
+import { potRange } from '../world/scouting';
+import { getState } from './store';
 import { NAT_NAMES } from '../data/names';
 import type { GameState } from '../world/state';
 import { Icon, type IconName } from './icons';
@@ -15,9 +18,29 @@ export function RB({ v, size }: { v: number; size?: 'sm' | 'lg' }) {
   return <span class={`rb ${size ?? ''}`} style={{ background: ratingColor(v) }}>{Math.round(v)}</span>;
 }
 
+// ---------- Angezeigte Wertung ----------
+// In der 2K14-Karriere zeigt die Oberfläche überall die Gesamtwertung wie in NBA 2K14 (Luis 13.12.).
+// Die Simulation rechnet intern weiter mit p.ovr; Potenzial und Tagesform werden um denselben Abstand verschoben.
+const OV = new Map<string, { k: string; v: number }>();
+export function ov(p: Player): number {
+  const s = getState();
+  if (!s?.ext2k || !p.ext2k) return p.ovr;
+  let h = p.ovr; for (const v of Object.values(p.ratings)) h = (h * 31 + v) | 0;
+  const k = `${h}`; const c = OV.get(p.id);
+  if (c && c.k === k) return c.v;
+  const v = ovrIn2k(s, p) ?? p.ovr; OV.set(p.id, { k, v }); return v;
+}
+/** Abstand angezeigte Wertung − interne OVR */
+export const ovOff = (p: Player) => ov(p) - p.ovr;
+export const dayShown = (p: Player) => Math.max(25, Math.min(99, dayRating(p) + ovOff(p)));
+export function potShown(s: GameState, p: Player): [number, number] {
+  const [lo, hi] = potRange(s, p); const d = ovOff(p);
+  return [Math.min(99, lo + d), Math.min(99, hi + d)];
+}
+
 export function DayRB({ p }: { p: Player }) {
-  const d = dayRating(p);
-  const diff = d - p.ovr;
+  const d = dayShown(p);
+  const diff = d - ov(p);
   return <span class="row" style={{ gap: 4, display: 'inline-flex' }} title={`Tagesrating (Moral, Form, Fitness${p.cy ? ", Vertragsjahr +1" : ""})`}>
     <RB v={d} size="sm" />
     {diff !== 0 && <span class={`small ${diff > 0 ? 'good' : 'bad'}`}>{diff > 0 ? '▲' : '▼'}{Math.abs(diff)}</span>}

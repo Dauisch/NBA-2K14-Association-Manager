@@ -1,3 +1,4 @@
+import { ov, potShown } from '../components';
 import { dec } from '../../world/format';
 import { useGame, commit } from '../store';
 import { Card, Seg, RB } from '../components';
@@ -34,12 +35,12 @@ export function TrainingPage() {
           const st = p.stats.find(x => x.season === s.season && !x.playoffs);
           const share = st && st.s.gp ? Math.min(1, st.s.min / st.s.gp / 34) : 0.3;
           const g = annualGrowth(p, s.season, dev, share, tr?.intensity ?? tt.intensity);
-          const pr = potRange(s, p);
+          const pr = potShown(s, p);
           const st0 = p.history.find(x => x.season === s.season);
           const d = st0 ? p.ovr - st0.ovr : 0;
           return <tr>
             <td><a href={`#/player/${p.id}`} style={{ color: 'inherit', fontWeight: 650 }}>{p.firstName[0]}. {p.lastName}</a> <span class="pos">{p.pos}</span> <span class="small dim">{s.season - p.born} J.{p.youth && <Icon n="sprout" size={13} class="good" title="Jugendspieler" />}</span></td>
-            <td class="c"><RB v={p.ovr} size="sm" /></td><td class="c num muted">{pr[0]}–{pr[1]}</td>
+            <td class="c"><RB v={ov(p)} size="sm" /></td><td class="c num muted">{pr[0]}–{pr[1]}</td>
             <td class="r num"><b class={d > 0 ? 'good' : d < 0 ? 'bad' : 'dim'}>{d > 0 ? '+' : ''}{d}</b></td>
             <td><span class={g > 0.5 ? 'good' : g < -0.5 ? 'bad' : 'muted'}>{g > 0.5 ? '▲' : g < -0.5 ? '▼' : '●'} {g > 0 ? '+' : ''}{dec(g, 1)}</span>{dev >= 70 && <span class="small dim"> · {DEV_TYPE_NAMES[p.hidden.devType]}</span>}</td>
             <td><select value={tr?.focus ?? ''} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; s.training[p.id] = { focus: v || tt.focus, intensity: tr?.intensity ?? tt.intensity }; if (!v) delete s.training[p.id]; })}>
@@ -75,7 +76,7 @@ function MentorCard() {
       </div>; })}
       {pairs.length < MAX_PAIRS && <div class="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={m} onChange={e => setM((e.target as HTMLSelectElement).value)}><option value="">Mentor wählen (27+)</option>{mentors.map(p => <option value={p.id}>{p.lastName} · {s.season - p.born} J. · {stars(mentorQuality(p))}</option>)}</select>
-        <select value={y} onChange={e => setY((e.target as HTMLSelectElement).value)}><option value="">Schützling wählen (bis 23)</option>{mentees.map(p => <option value={p.id}>{p.lastName} · {s.season - p.born} J. · OVR {p.ovr}</option>)}</select>
+        <select value={y} onChange={e => setY((e.target as HTMLSelectElement).value)}><option value="">Schützling wählen (bis 23)</option>{mentees.map(p => <option value={p.id}>{p.lastName} · {s.season - p.born} J. · OVR {ov(p)}</option>)}</select>
         <button class="btn primary" disabled={!m || !y} onClick={() => { const r = assignMentor(s, m, y); toast(r.text); if (r.ok) { setM(''); setY(''); commit(); } }}>Zuteilen</button>
       </div>}
       <div class="small dim">Mentoren geben Work Ethic, Einstellung und Spielverständnis weiter, höchstens bis zu ihrem eigenen Niveau. Die Sterne zeigen, wie gut sich jemand eignet (Leadership, Work Ethic, Professionalität). Ein schlechtes Vorbild färbt auch ab. Fleißigere Spieler entwickeln sich schneller.</div>

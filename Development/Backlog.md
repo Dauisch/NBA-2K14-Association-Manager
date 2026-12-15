@@ -65,3 +65,6 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
 - Jugend/Scouting: Scouts und Draft-Klassen ausbauen.
 - Einrichtungen: zusätzliche Einrichtung und 3D-Ansicht.
 - Tagesrating „Heute“ beim Export in die .ROS: umgesetzt (Häkchen „Tagesform einrechnen“, Standard an). Genau gleicher 2K-OVR erst mit der OVR-Formel.
+
+## Box-Score-Mod (Luis 13.12., geplant „wenn neues Limit“)
+- Memory-Reader für NBA 2K14: liest nach einem Schnellspiel den Box Score direkt aus dem Speicher (Cheat-Engine-Adressen suchen, kleines Hilfsprogramm schreibt JSON, die Seite liest es ein). Ersetzt die Screenshots. 2K14 speichert Freundschaftsspiele nirgends als Datei (13.12. geprüft).

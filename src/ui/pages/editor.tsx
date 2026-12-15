@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { teamName } from '../../world/state';
 import { useState } from 'preact/hooks';
 import { useGame, commit, go } from '../store';
@@ -28,7 +29,7 @@ export function EditorPage({ id }: { id?: string }) {
             commit(); go(`/editor/${np.id}`);
           }}><Icon e="➕" /> Spieler erstellen</button>
         </div>
-        {matches.map(m => <a class="list-item" href={`#/editor/${m.id}`} onClick={() => setQ('')}><RB v={m.ovr} size="sm" />{m.firstName} {m.lastName} <span class="small dim">{m.teamId ? s.teams[m.teamId].abbr : 'FA'}</span></a>)}
+        {matches.map(m => <a class="list-item" href={`#/editor/${m.id}`} onClick={() => setQ('')}><RB v={ov(m)} size="sm" />{m.firstName} {m.lastName} <span class="small dim">{m.teamId ? s.teams[m.teamId].abbr : 'FA'}</span></a>)}
       </Card>
       {p ? <PlayerEditor p={p} /> : <div class="muted">Spieler suchen oder neu erstellen.</div>}
     </>}
@@ -42,7 +43,7 @@ function PlayerEditor({ p }: { p: Player }) {
   const upd = (f: () => void) => { f(); refreshPlayer(p); commit(); };
   const num = (label: string, v: number, f: (n: number) => void, min = 0, max = 300) => <label class="small muted" style={{ display: 'flex', flexDirection: 'column' }}>{label}<input type="number" value={v} min={min} max={max} onChange={e => upd(() => f(+(e.target as HTMLInputElement).value))} /></label>;
   return <>
-    <Card title={`${p.firstName} ${p.lastName}`} right={<span class="row">OVR <RB v={p.ovr} /> <span class="pos">{p.pos}</span><a class="btn sm" href={`#/player/${p.id}`}>Profil</a></span>}>
+    <Card title={`${p.firstName} ${p.lastName}`} right={<span class="row">OVR <RB v={ov(p)} /> <span class="pos">{p.pos}</span><a class="btn sm" href={`#/player/${p.id}`}>Profil</a></span>}>
       <div class="grid g4">
         <label class="small muted" style={{ display: 'flex', flexDirection: 'column' }}>Vorname<input type="text" value={p.firstName} onChange={e => upd(() => { p.firstName = (e.target as HTMLInputElement).value; })} /></label>
         <label class="small muted" style={{ display: 'flex', flexDirection: 'column' }}>Nachname<input type="text" value={p.lastName} onChange={e => upd(() => { p.lastName = (e.target as HTMLInputElement).value; })} /></label>

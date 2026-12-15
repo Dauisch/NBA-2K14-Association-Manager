@@ -1,4 +1,5 @@
-import { ovrIn2k } from '../../world/write2k';
+import { Ratings2kCard } from '../ratings2k';
+import { ov, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
 import { Face, setOwnImage } from '../portraits';
 import { dec } from '../../world/format';
@@ -104,7 +105,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const team = p.teamId ? s.teams[p.teamId] : null;
   const own = p.teamId === s.userTeamId;
   const pr = allPosRatings(p);
-  const pot = potRange(s, p);
+  const pot = potShown(s, p);
   const k = knowledge(s, p);
   const lgId = team?.leagueId ?? s.teams[s.userTeamId].leagueId;
   const cur = s.leagues[lgId].currency;
@@ -125,10 +126,9 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
       <div class="row" style={{ gap: 14, textAlign: 'center' }}>
-        <div><RB v={p.ovr} size="lg" /><div class="small muted">OVR</div></div>
+        <div><RB v={ov(p)} size="lg" /><div class="small muted">OVR</div></div>
         <div><div class="rb lg" style={{ background: 'var(--panel3)', color: 'var(--text)', fontSize: 22 }}>{pot[0] === pot[1] ? pot[0] : `${pot[0]}-${pot[1]}`}</div><div class="small muted">POT</div></div>
-        {own && <div><RB v={dayRating(p)} size="lg" /><div class="small muted">Heute</div></div>}
-        {ovrIn2k(s, p) !== null && <div title="Gesamtwertung in NBA 2K14 (geschätzt, ±3), mit Tagesform wie beim Übertragen"><RB v={ovrIn2k(s, p, own)!} size="lg" /><div class="small muted">In 2K</div></div>}
+        {own && <div><RB v={dayShown(p)} size="lg" /><div class="small muted">Heute</div></div>}
       </div>
     </div>
 
@@ -155,6 +155,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       <a class="btn ghost" href={`#/editor/${p.id}`}><Icon e="🛠️" /></a>
     </div>
 
+    {t === 'overview' && <Ratings2kCard s={s} p={p} />}
     {t === 'overview' && <div class="pl-grid">
       <div class="grid" style={{ gap: 14 }}>
       <Card title="Positionen">

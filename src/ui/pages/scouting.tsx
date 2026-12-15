@@ -1,3 +1,4 @@
+import { ov, potShown } from '../components';
 import { dec } from '../../world/format';
 import { useState } from 'preact/hooks';
 import { missionTargets, missionDays, missionAccuracy, startMission } from '../../world/missions';
@@ -20,8 +21,8 @@ export function ScoutingPage({ tab }: { tab?: string }) {
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
     { key: 'h', label: 'Größe', get: p => p.heightCm, render: p => <span class="num">{p.heightCm}</span>, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={p.ovr} size="sm" />, align: 'c' },
-    { key: 'pot', label: 'POT', get: p => potRange(s, p)[1], render: p => { const r = potRange(s, p); return <span class="num" style={{ fontWeight: 700 }}>{r[0]}–{r[1]}</span>; }, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
+    { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num" style={{ fontWeight: 700 }}>{r[0]}–{r[1]}</span>; }, align: 'c' },
     { key: 'know', label: 'Wissen', get: p => knowledge(s, p), render: p => <span class="small muted">{Math.round(knowledge(s, p))}%</span>, align: 'r' },
     { key: 'type', label: 'Typ', get: p => archetype(p), render: p => <span class="small muted">{archetype(p)}</span> },
     ...extra,
@@ -44,7 +45,7 @@ export function ScoutingPage({ tab }: { tab?: string }) {
     {s.phase !== 'offseason' && (t !== 'youth' || queue.length > 0) && <div class="row wrap small" style={{ gap: 8 }}><span class="muted">Scouts unterwegs: {queue.length}/{scoutCapacity(s)}</span>{queue.map(x => s.players[x.pid] ? <a class="pill" href={`#/player/${x.pid}`}><Icon e="🔭" /> {s.players[x.pid].lastName} · noch {Math.max(0, x.due - s.day)} T.</a> : null)}</div>}
     {t === 'youth' && (() => {
       const team = s.teams[s.userTeamId]; const nba = team.leagueId === 'NBA';
-      const best = youth.reduce<Player | null>((b, p) => !b || potRange(s, p)[1] > potRange(s, b)[1] ? p : b, null);
+      const best = youth.reduce<Player | null>((b, p) => !b || potShown(s, p)[1] > potRange(s, b)[1] ? p : b, null);
       const lvl = facilities(team).youth;
       return <div class="grid g4">
         <div class="tile"><span class="muted small">Jugendspieler</span><span class="big num">{youth.length}</span><span class="small muted">{nba ? 'NBA: Talente über den Draft' : 'rücken mit 19 auf'}</span></div>
@@ -74,11 +75,11 @@ export function ScoutingPage({ tab }: { tab?: string }) {
 
       {prospects.length > 0 && (() => {
         const order = draftOrder(s).filter(o => o.round === 1);
-        const est = (p: typeof prospects[number]) => { const r = potRange(s, p); return p.ovr * 0.4 + (r[0] + r[1]) / 2 * 0.6 - (s.season - p.born - 19) * 0.5; };
+        const est = (p: typeof prospects[number]) => { const r = potShown(s, p); return p.ovr * 0.4 + (r[0] + r[1]) / 2 * 0.6 - (s.season - p.born - 19) * 0.5; };
         const board = [...prospects].sort((x, y) => est(y) - est(x));
         const mine = order.filter(o => o.owner === s.userTeamId);
         return <Card title="Mock Draft (Experten-Prognose, 1. Runde)" right={mine.length ? <span class="pill good">Deine Picks: {mine.map(o => `#${o.pick}`).join(', ')}</span> : <span class="pill">Kein eigener Erstrundenpick</span>}>
-          <div class="cols2">{order.map((o, i) => { const p = board[i]; if (!p) return null; const r = potRange(s, p); return <div class="list-item small" style={{ background: o.owner === s.userTeamId ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
+          <div class="cols2">{order.map((o, i) => { const p = board[i]; if (!p) return null; const r = potShown(s, p); return <div class="list-item small" style={{ background: o.owner === s.userTeamId ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
             <span class="num muted" style={{ width: 24 }}>{o.pick}</span><TeamLink t={s.teams[o.owner]} short />
             <a href={`#/player/${p.id}`} class="ell" style={{ color: 'inherit' }}>{p.firstName} {p.lastName}</a><span class="pos">{p.pos}</span>
             <div class="spacer" /><span class="muted num">{s.season - p.born} J · POT {r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}</span>

@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { localConfig } from '../../world/chat';
 import { dec } from '../../world/format';
 import { useState, useRef, useEffect } from 'preact/hooks';
@@ -30,7 +31,7 @@ export function ChatPage({ id }: { id?: string }) {
   return <div class="grid g3" style={{ alignItems: 'start' }}>
     <Card title="Spieler">
       {mine.map(x => <a href={`#/chat/${x.id}`} class="list-item" style={{ color: 'inherit', background: x.id === p.id ? '#ffffff10' : undefined, borderRadius: 8 }}>
-        <RB v={x.ovr} size="sm" /><span>{x.firstName[0]}. {x.lastName}</span><div class="spacer" /><Morale p={x} />
+        <RB v={ov(x)} size="sm" /><span>{x.firstName[0]}. {x.lastName}</span><div class="spacer" /><Morale p={x} />
       </a>)}
     </Card>
     <div class="card" style={{ gridColumn: 'span 2' }}>

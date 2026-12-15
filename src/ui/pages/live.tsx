@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { dec } from '../../world/format';
 import type { JSX } from 'preact';
 import { grade } from '../../world/season';
@@ -386,7 +387,7 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
         {pop && st && (() => { const side: 0 | 1 = st.court[0].some(x => x.id === pop) || st.bench[0].some(x => x.id === pop) ? 0 : 1; const p = s.players[pop]; const bl = bx(side).find(b => b.id === pop); const cl = st.court[side].find(x => x.id === pop); if (!p) return null;
           return <div class="card" style={{ position: 'absolute', top: 10, right: 10, width: 250, zIndex: 3, boxShadow: '0 8px 30px #0008' }}>
             <div class="row" style={{ justifyContent: 'space-between' }}><a href={`#/player/${p.id}`}><b>#{p.jersey} {p.firstName} {p.lastName}</b></a><button class="btn sm ghost" onClick={() => setPop(null)}>✕</button></div>
-            <div class="small muted">{p.pos} · OVR {p.ovr} · {(side === 0 ? h : a).name}</div>
+            <div class="small muted">{p.pos} · OVR {ov(p)} · {(side === 0 ? h : a).name}</div>
             {bl && <div class="small num" style={{ margin: '6px 0' }}>{bl.pts} Pkt · {bl.orb + bl.drb} Reb · {bl.ast} Ast · {bl.fgm}/{bl.fga} FG · {Math.round(bl.sec / 60)} Min</div>}
             {cl && <div class="small">Kraft {Math.round(cl.energy * 100)} % · {cl.fouls} Fouls{hot(pop) ? '· heiße Hand' : ''}</div>}
             <div class="row" style={{ gap: 6, marginTop: 8 }}>

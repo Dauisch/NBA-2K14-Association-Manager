@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
 import { scenarioStatus } from '../../world/scenario';
@@ -211,7 +212,7 @@ export function Dashboard() {
       </Card>
       <Card title="Topspieler" right={<a class="more" href="#/roster">Kader →</a>}>
         {roster.slice(0, 6).map(p => <div class="list-item">
-          <RB v={p.ovr} size="sm" /><span class="pos">{p.pos}</span><PlayerLink p={p} /><div class="spacer" /><DayRB p={p} />
+          <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><PlayerLink p={p} /><div class="spacer" /><DayRB p={p} />
         </div>)}
         <div class="row small muted" style={{ marginTop: 8, gap: 14 }}>
           {(['pts', 'reb', 'ast'] as const).map(k => { const l = leaders(k); return l ? <span>{k === 'pts' ? 'Pkt' : k === 'reb' ? 'Reb' : 'Ast'}: <b style={{ color: 'var(--text)' }}><a href={`#/player/${l.p.id}`} style={{ color: 'inherit' }}>{l.p.lastName}</a> {dec(l.v, 1)}</b></span> : null; })}
