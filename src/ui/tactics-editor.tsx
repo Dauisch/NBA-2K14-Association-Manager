@@ -1,3 +1,4 @@
+import { ov } from './components';
 // Tiefe Taktik-Einstellungen (Verein und Nationalteam): Angriffssystem mit Kaderpassung, Verteidigung, Tempo, Rotation.
 import type { Player, Tactics } from '../engine/types';
 import type { LeagueContext } from '../engine/skills';
@@ -13,7 +14,7 @@ export function TacticsEditor({ tac, players, ctx, ruleset, onChange, fam, coach
   const fits = rankSystems(players, ctx, sk);
   const fitOf = (id: string) => fits.find(f => f.id === id)?.fit ?? 50;
   const off = tac.offense ?? 'auto';
-  const top = [...players].filter(p => !p.youth).sort((a, b) => b.ovr - a.ovr).slice(0, 8);
+  const top = [...players].filter(p => !p.youth).sort((a, b) => ov(b) - ov(a)).slice(0, 8);
   const S = top.map(p => ({ p, s: sk(p) }));
   const big = [...S].sort((a, b) => b.p.heightCm - a.p.heightCm)[0];
   const rel = (v: number, k: keyof LeagueContext) => v - ctx[k];

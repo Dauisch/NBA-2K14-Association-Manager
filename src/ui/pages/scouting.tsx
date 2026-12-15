@@ -21,7 +21,7 @@ export function ScoutingPage({ tab }: { tab?: string }) {
     { key: 'pos', label: 'Pos', get: p => p.pos, render: p => <span class="pos">{p.pos}</span> },
     { key: 'age', label: 'Alter', get: p => s.season - p.born, align: 'r' },
     { key: 'h', label: 'Größe', get: p => p.heightCm, render: p => <span class="num">{p.heightCm}</span>, align: 'r' },
-    { key: 'ovr', label: 'OVR', get: p => p.ovr, render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
+    { key: 'ovr', label: 'OVR', get: p => ov(p), render: p => <RB v={ov(p)} size="sm" />, align: 'c' },
     { key: 'pot', label: 'POT', get: p => potShown(s, p)[1], render: p => { const r = potShown(s, p); return <span class="num" style={{ fontWeight: 700 }}>{r[0]}–{r[1]}</span>; }, align: 'c' },
     { key: 'know', label: 'Wissen', get: p => knowledge(s, p), render: p => <span class="small muted">{Math.round(knowledge(s, p))}%</span>, align: 'r' },
     { key: 'type', label: 'Typ', get: p => archetype(p), render: p => <span class="small muted">{archetype(p)}</span> },

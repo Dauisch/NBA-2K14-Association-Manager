@@ -138,6 +138,46 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false):
 /** Gesamtwertung, die 2K14 nach dem Export anzeigen würde (dayForm: mit Tagesform wie beim Export) */
 export function ovrIn2k(s: GameState, p: Player, dayForm = false): number | null {
   if (!s.ext2k || !p.ext2k) return null;
+  const calc = ovrFormula(s, p, dayForm);
+  const f = p.ext2k.fix;
+  if (!f) return calc;
+  // Abgelesener 2K-Wert ist maßgeblich; spätere Entwicklung verschiebt ihn um die Formeldifferenz.
+  return Math.max(25, Math.min(99, f.v + calc - f.c));
+}
+
+/** Reiner Formelwert (ohne abgelesene Korrektur). */
+export function ovrFormula(s: GameState, p: Player, dayForm = false): number {
   const pos = ['PG', 'SG', 'SF', 'PF', 'C'].indexOf(p.pos);
-  return ovr2k(ratingsTo2k(p, s.ext2k.map, dayForm ? dayRating(p) - p.ovr : 0), pos < 0 ? 2 : pos);
+  return ovr2k(ratingsTo2k(p, s.ext2k!.map, dayForm ? dayRating(p) - p.ovr : 0), pos < 0 ? 2 : pos);
+}
+
+/** Im Spiel abgelesene OVR für einen Spieler festhalten (null = Korrektur löschen). */
+export function setIngameOvr(s: GameState, p: Player, v: number | null) {
+  if (!p.ext2k) return;
+  if (v == null) { delete p.ext2k.fix; return; }
+  p.ext2k.fix = { v: Math.max(25, Math.min(99, Math.round(v))), c: ovrFormula(s, p) };
+}
+
+const normName = (x: string) => x.normalize('NFD').replace(/[^a-z ]/gi, '').toLowerCase()
+  .replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/\s+/g, ' ').trim();
+
+/** Liste „Vorname Nachname Wert“ je Zeile einlesen; liefert zugeordnete und unbekannte Namen. */
+export function importIngameOvrs(s: GameState, text: string): { ok: number; missing: string[] } {
+  const all = Object.values(s.players).filter(p => p.ext2k);
+  const full = (p: Player) => normName(`${p.firstName} ${p.lastName}`);
+  let ok = 0; const missing: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.trim().match(/^(.+?)[\s:;,=-]+(\d{2})\s*$/); if (!m) continue;
+    const want = normName(m[1]);
+    let hit = all.filter(p => full(p).replace(/ /g, '') === want.replace(/ /g, ''));
+    if (hit.length !== 1) {
+      // Kurz- und Langformen (Alex/Alexandre, Steph/Stephen): Nachname gleich, Vorname mit gleichem Anfang
+      const parts = want.split(' '), first = parts[0], last = parts.slice(1).join(' ');
+      hit = all.filter(p => { const pl = normName(p.lastName), pf = normName(p.firstName);
+        return pl === last && (pf.startsWith(first.slice(0, 3)) || first.startsWith(pf.slice(0, 3))); });
+    }
+    if (hit.length !== 1) { missing.push(m[1]); continue; }
+    setIngameOvr(s, hit[0], +m[2]); ok++;
+  }
+  return { ok, missing };
 }

@@ -1,6 +1,7 @@
 import { Ratings2kCard } from '../ratings2k';
 import { ov, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
+import { OvrFixModal } from '../ovrfix';
 import { Face, setOwnImage } from '../portraits';
 import { dec } from '../../world/format';
 import { combineRank } from '../../world/combine';
@@ -100,6 +101,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const [t, setT] = useState(tab ?? 'overview');
   const [loanOpen, setLoanOpen] = useState(false);
   const [extOpen, setExtOpen] = useState(false);
+  const [fixOpen, setFixOpen] = useState(false);
   const stash = s.teams[s.userTeamId]?.leagueId === 'NBA';
   if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
   const team = p.teamId ? s.teams[p.teamId] : null;
@@ -126,12 +128,13 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
       <div class="row" style={{ gap: 14, textAlign: 'center' }}>
-        <div><RB v={ov(p)} size="lg" /><div class="small muted">OVR</div></div>
+        <div style={{ cursor: s.ext2k && p.ext2k ? 'pointer' : undefined }} title={s.ext2k && p.ext2k ? (p.ext2k.fix ? 'Wert aus 2K14 (abgelesen). Klicken zum Ändern' : 'Geschätzt aus den Ratings. Klicken, um den Wert aus 2K14 einzutragen') : undefined} onClick={() => s.ext2k && p.ext2k && setFixOpen(true)}><RB v={ov(p)} size="lg" /><div class="small muted">OVR{s.ext2k && p.ext2k && !p.ext2k.fix ? ' ~' : ''}</div></div>
         <div><div class="rb lg" style={{ background: 'var(--panel3)', color: 'var(--text)', fontSize: 22 }}>{pot[0] === pot[1] ? pot[0] : `${pot[0]}-${pot[1]}`}</div><div class="small muted">POT</div></div>
         {own && <div><RB v={dayShown(p)} size="lg" /><div class="small muted">Heute</div></div>}
       </div>
     </div>
 
+    {fixOpen && <OvrFixModal s={s} p={p} onClose={() => setFixOpen(false)} />}
     {extOpen && <ExtendModal p={p} onClose={() => setExtOpen(false)} />}
     {loanOpen && <Modal onClose={() => setLoanOpen(false)}>
       <h2>{p.firstName} {p.lastName} {stash ? 'in Europa parken' : 'verleihen'}</h2>

@@ -14,8 +14,8 @@ function Picker({ s, onPick, exclude }: { s: GameState; onPick: (id: string) => 
   const [q, setQ] = useState('');
   const hits = q.length < 2 ? [] : Object.values(s.players)
     .filter(p => !p.retired && p.id !== exclude && `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => b.ovr - a.ovr).slice(0, 8);
-  const mine = Object.values(s.players).filter(p => p.teamId === s.userTeamId && p.id !== exclude && !p.youth).sort((a, b) => b.ovr - a.ovr);
+    .sort((a, b) => ov(b) - ov(a)).slice(0, 8);
+  const mine = Object.values(s.players).filter(p => p.teamId === s.userTeamId && p.id !== exclude && !p.youth).sort((a, b) => ov(b) - ov(a));
   return <div class="grid" style={{ gap: 8 }}>
     <input type="text" placeholder="Spieler suchen (Name)…" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
     {hits.map(p => <button class="list-item" style={{ textAlign: 'left' }} onClick={() => onPick(p.id)}><RB v={ov(p)} size="sm" /> <span class="pos">{p.pos}</span> {p.firstName} {p.lastName} <span class="spacer" /><span class="small muted">{p.teamId ? s.teams[p.teamId].abbr : 'FA'}</span></button>)}

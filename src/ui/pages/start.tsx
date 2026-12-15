@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { dec } from '../../world/format';
 import { STRICTNESS, type Strictness } from '../../world/board';
 import { useEffect, useState } from 'preact/hooks';
@@ -130,7 +131,7 @@ function TeamPreview({ s, teamId }: { s: GameState | null; teamId: string }) {
   const t = s.teams[teamId];
   const n = Object.values(s.teams).filter(x => x.leagueId === t.leagueId).length;
   const rank = rankInLeague(s, teamId);
-  const ps = Object.values(s.players).filter(p => p.teamId === teamId && !p.youth).sort((a, b) => b.ovr - a.ovr);
+  const ps = Object.values(s.players).filter(p => p.teamId === teamId && !p.youth).sort((a, b) => ov(b) - ov(a));
   const young = ps.slice(1).filter(p => s.season - p.born <= 22).sort((a, b) => b.hidden.potential - a.hidden.potential)[0];
   const diff = rank <= n * 0.25 ? ['Favorit', 'good'] : rank <= n * 0.6 ? ['Mittelfeld', ''] : ['Außenseiter', 'warn'];
   const lg = s.leagues[t.leagueId];

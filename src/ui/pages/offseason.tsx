@@ -81,7 +81,7 @@ export function VacancyCard({ s }: { s: GameState }) {
 
 /** Sommertraining: bis zu 3 Spieler bekommen einen Schwerpunkt für den Sommer. */
 function SummerTraining({ s }: { s: GameState }) {
-  const ps = teamPlayers(s, s.userTeamId).sort((a, b) => b.ovr - a.ovr).slice(0, 10);
+  const ps = teamPlayers(s, s.userTeamId).sort((a, b) => ov(b) - ov(a)).slice(0, 10);
   const used = ps.filter(p => p.summerFocus).length;
   return <div style={{ marginTop: 14 }}>
     <b>Sommertraining</b> <span class="small muted">· bis zu 3 Spieler, gilt zum Saisonstart ({used}/3 gewählt). Junge, fleißige Spieler profitieren am meisten.</span>

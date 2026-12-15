@@ -11,7 +11,7 @@ const QUICK = ['Super gespielt, weiter so!', 'Ich erwarte mehr von dir.', 'Du be
 
 export function ChatPage({ id }: { id?: string }) {
   const s = useGame();
-  const mine = teamPlayers(s, s.userTeamId).sort((a, b) => b.ovr - a.ovr);
+  const mine = teamPlayers(s, s.userTeamId).sort((a, b) => ov(b) - ov(a));
   const p = id ? s.players[id] : mine[0];
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

@@ -129,7 +129,7 @@ export interface Player {
   combine?: import('../world/combine').CombineRes; // Draft-Combine-Werte
   custom?: boolean; // vom Nutzer erstellt
   /** 2K14-Karriere: Platz in der .ROS, ASA_ID und die 42 2K-Ratings (ganze Zahlen 25–99, Reihenfolge ros/codec RATING_KEYS) */
-  ext2k?: { idx: number; asa: number; r: number[]; d?: number; pt?: number }; // pt = Porträt-Nummer (PortrID) // d = OVR-Angleichung (world/ext2k calibrateOvr)
+  ext2k?: { idx: number; asa: number; r: number[]; d?: number; pt?: number; /** im Spiel abgelesene OVR: v = 2K-Wert, c = Formelwert zu dem Zeitpunkt */ fix?: { v: number; c: number } }; // pt = Porträt-Nummer (PortrID) // d = OVR-Angleichung (world/ext2k calibrateOvr)
   retired?: boolean;
   lastGames: number[]; // Game-Score der letzten Spiele (für Form)
   grades?: { season: number; sum: number; n: number }; // Spielnoten der laufenden Saison

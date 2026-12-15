@@ -3,6 +3,7 @@ import { Play2kPage } from './pages/play2k';
 import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
 import { useEffect, useState } from 'preact/hooks';
+import { OvrListDialog } from './ovrfix';
 import { useGame, useRoute, getState, lastSaveId, loadGame, commit, go, canGoBack, goBack, saveGame, setState } from './store';
 import { livePending } from './pages/live';
 import { nextUserGame } from '../world/season';
@@ -81,6 +82,7 @@ function Shell({ route }: { route: string[] }) {
   const [search, setSearch] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [ovrOpen, setOvrOpen] = useState(false);
   // ⋯-Menü schließt beim Tippen irgendwo anders und beim Seitenwechsel
   useEffect(() => { if (!menu) return; const f = () => setMenu(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [menu]);
   useEffect(() => setMenu(false), [route.join('/')]);
@@ -214,6 +216,7 @@ function Shell({ route }: { route: string[] }) {
           <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
           {s.ext2k && (() => { const ng = nextUserGame(s); return ng && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); go(`/play2k/${ng.id}`); }}><Icon n="ball" /> Nächstes Spiel in 2K14</button>; })()}
           {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setExportOpen(true); }}><Icon n="download" /> Nach 2K14 übertragen</button>}
+          {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setOvrOpen(true); }}><Icon n="upload" /> OVR-Werte aus 2K14 einlesen</button>}
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/help" onClick={() => setMenu(false)}><Icon n="help" /> Hilfe</a>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/editor" onClick={() => setMenu(false)}><Icon n="tools" /> Editor</a>
@@ -236,6 +239,7 @@ function Shell({ route }: { route: string[] }) {
         <a href={p === 'more' ? '#/menu' : `#/${p}`} class={page === (p === 'more' ? 'menu' : p) ? 'on' : ''}><Icon e={i} size={20} class="ico" />{l}</a>)}
     </nav>
     {settingsOpen && <Modal wide onClose={() => setSettingsOpen(false)}><SettingsPage /></Modal>}
+    {ovrOpen && <OvrListDialog s={s} onClose={() => setOvrOpen(false)} />}
     {exportOpen && <Modal wide onClose={() => setExportOpen(false)}><Export2kDialog s={s} /></Modal>}
     {search && <SearchBox nav={NAV} onClose={() => setSearch(false)} />}
     {ask && <Modal onClose={() => setAsk(null)}>

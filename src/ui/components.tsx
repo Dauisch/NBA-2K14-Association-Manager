@@ -25,7 +25,7 @@ const OV = new Map<string, { k: string; v: number }>();
 export function ov(p: Player): number {
   const s = getState();
   if (!s?.ext2k || !p.ext2k) return p.ovr;
-  let h = p.ovr; for (const v of Object.values(p.ratings)) h = (h * 31 + v) | 0;
+  let h = p.ovr + (p.ext2k.fix ? p.ext2k.fix.v * 1000 + p.ext2k.fix.c * 7 : 0); for (const v of Object.values(p.ratings)) h = (h * 31 + v) | 0;
   const k = `${h}`; const c = OV.get(p.id);
   if (c && c.k === k) return c.v;
   const v = ovrIn2k(s, p) ?? p.ovr; OV.set(p.id, { k, v }); return v;

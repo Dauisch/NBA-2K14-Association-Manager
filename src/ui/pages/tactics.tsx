@@ -84,9 +84,9 @@ export function TacticsPage({ tab }: { tab?: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const coach = headCoach(s, team.id);
   const starters: Player[] = tac.starters ? tac.starters.map(id => s.players[id]).filter(Boolean) : autoStarters(activeRoster(s, team.id));
-  const bench = roster.filter(p => !starters.includes(p)).sort((a, b) => b.ovr - a.ovr);
+  const bench = roster.filter(p => !starters.includes(p)).sort((a, b) => ov(b) - ov(a));
   const set = (f: () => void) => { f(); commit(); };
-  const adv = useAdvice(s, [...roster].sort((a, b) => b.ovr - a.ovr));
+  const adv = useAdvice(s, [...roster].sort((a, b) => ov(b) - ov(a)));
   const lastG = [...s.games].reverse().find(g => g.played && g.tac && (g.home === team.id || g.away === team.id));
   const lastTac = lastG?.tac; const lastSide = lastG?.home === team.id ? 0 : 1;
 
@@ -148,7 +148,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
         {starters.map(p => tac.minutes[p.id] ? <div class="small muted"><a href={`#/player/${p.id}`}>{p.lastName}</a>: max {tac.minutes[p.id]} Min</div> : null)}
       </Card>
     </div>
-    <Card title="Closing Lineup" right={tac.closers ? <button class="btn sm" title="Der Head Coach wählt die Schlussformation selbst" onClick={() => set(() => { tac.closers = undefined; })}><Icon n="staff" /> Empfehlung vom Coach</button> : <button class="btn sm" onClick={() => set(() => { tac.closers = [...roster].sort((a, b) => b.ovr - a.ovr).slice(0, 5).map(p => p.id); })}>Selbst festlegen</button>}>
+    <Card title="Closing Lineup" right={tac.closers ? <button class="btn sm" title="Der Head Coach wählt die Schlussformation selbst" onClick={() => set(() => { tac.closers = undefined; })}><Icon n="staff" /> Empfehlung vom Coach</button> : <button class="btn sm" onClick={() => set(() => { tac.closers = [...roster].sort((a, b) => ov(b) - ov(a)).slice(0, 5).map(p => p.id); })}>Selbst festlegen</button>}>
       <div class="small muted" style={{ marginBottom: 6 }}>Diese fünf stehen in knappen Schlussphasen (letzte 5 Minuten, höchstens 10 Punkte Abstand) auf dem Feld, sofern sie fit sind und nicht ausgefoult. Oft sind das nicht die Starter, sondern deine besten Verteidiger und Werfer.</div>
       {tac.closers && <div class="row wrap" style={{ gap: 6 }}>{tac.closers.map((id, i) => <select value={id} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; const c = [...tac.closers!]; const j = c.indexOf(v); if (j >= 0) c[j] = c[i]; c[i] = v; tac.closers = c; })}>
         {roster.map(p => <option value={p.id}>{p.pos} · {p.firstName[0]}. {p.lastName} ({p.ovr})</option>)}</select>)}</div>}
@@ -159,7 +159,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
     <PresetCard /></>}
     {view === 'roles' && <><Card title="Spieler-Anweisungen">
       <div class="small muted" style={{ marginBottom: 6 }}>Einzelne Spieler bekommen eine Rolle im Angriff: mehr oder weniger Würfe, mehr Dreier oder öfter zum Korb. Das gilt in jedem Spiel, bis du es zurücksetzt.</div>
-      {[...roster].sort((a, b) => b.ovr - a.ovr).slice(0, 10).map(p => <div class="list-item small" style={{ flexWrap: 'wrap' }}>
+      {[...roster].sort((a, b) => ov(b) - ov(a)).slice(0, 10).map(p => <div class="list-item small" style={{ flexWrap: 'wrap' }}>
         <span class="pos">{p.pos}</span><a href={`#/player/${p.id}`} style={{ minWidth: 130 }}>{p.firstName[0]}. {p.lastName}</a><div class="spacer" />
         <Seg value={tac.instr?.[p.id] ?? ''} onChange={v => set(() => { const m = { ...(tac.instr ?? {}) }; if (v) m[p.id] = v as NonNullable<typeof tac.instr>[string]; else delete m[p.id]; tac.instr = m; })} options={[['', 'Normal'], ['more', 'Mehr Würfe'], ['less', 'Weniger Würfe'], ['three', 'Mehr Dreier'], ['rim', 'Zum Korb']]} />
       </div>)}

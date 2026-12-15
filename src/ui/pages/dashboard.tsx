@@ -57,7 +57,7 @@ function todos(s: GameState): { icon: string; text: string; href: string; level:
   if (injStart.length) out.push({ icon: '✚', text: `Verletzt in der Startfünf: ${injStart.map(p => p.lastName).join(', ')}`, href: '#/tactics', level: 'bad' });
   const unhappy = ps.filter(p => p.morale < 35).sort((a, b) => a.morale - b.morale);
   if (unhappy.length) out.push({ icon: '😠', text: `${unhappy[0].firstName} ${unhappy[0].lastName} ist unzufrieden${unhappy.length > 1 ? ` (+${unhappy.length - 1} weitere)` : ''} – Gespräch führen`, href: `#/chat/${unhappy[0].id}`, level: 'warn' });
-  const expiring = ps.filter(p => p.contract && p.contract.expires === s.season).sort((a, b) => b.ovr - a.ovr);
+  const expiring = ps.filter(p => p.contract && p.contract.expires === s.season).sort((a, b) => ov(b) - ov(a));
   const key = expiring.filter(p => p.ovr >= (ps.map(x => x.ovr).sort((a, b) => b - a)[7] ?? 0));
   if (key.length) out.push({ icon: '✍️', text: `Verträge laufen aus: ${key.slice(0, 3).map(p => p.lastName).join(', ')}${key.length > 3 ? ' …' : ''}`, href: '#/contracts', level: 'info' });
   if (team.finances.cash < 0) out.push({ icon: '💸', text: 'Kontostand im Minus – Gehälter senken', href: '#/finances', level: 'bad' });
@@ -65,7 +65,7 @@ function todos(s: GameState): { icon: string; text: string; href: string; level:
   for (const m of s.inbox.filter(m => m.event && !m.event.done).slice(0, 3)) out.push({ icon: '❓', text: `Entscheidung: ${clean(m.subject)}`, href: `#/inbox/${m.id}`, level: 'warn' });
   const dl = deadlineDay(s, team.leagueId);
   if (s.phase !== 'offseason' && dl - s.day >= 0 && dl - s.day <= 7) out.push({ icon: '⏰', text: dl === s.day ? 'Heute ist Trade-Deadline-Tag' : `Trade-Deadline in ${dl - s.day} Tag${dl - s.day === 1 ? '' : 'en'}`, href: '#/deadline', level: 'warn' });
-  { const ng = (nextUserGame(s) ?? pendingPlayoffGame(s)); if (ng && ng.day - s.day <= 1) { const top = new Set(ps.filter(p => !p.youth).sort((a, b) => b.ovr - a.ovr).slice(0, 6).map(p => p.id)); const hot = injuryRisk(s).filter(r => r.level === 'hoch' && top.has(r.p.id) && !(s.restNext ?? []).includes(r.p.id)); if (hot.length) out.push({ icon: '🩺', text: `Hohes Verletzungsrisiko: ${hot.slice(0, 2).map(r => r.p.lastName).join(', ')}`, href: '#/medical', level: 'warn' }); } }
+  { const ng = (nextUserGame(s) ?? pendingPlayoffGame(s)); if (ng && ng.day - s.day <= 1) { const top = new Set(ps.filter(p => !p.youth).sort((a, b) => ov(b) - ov(a)).slice(0, 6).map(p => p.id)); const hot = injuryRisk(s).filter(r => r.level === 'hoch' && top.has(r.p.id) && !(s.restNext ?? []).includes(r.p.id)); if (hot.length) out.push({ icon: '🩺', text: `Hohes Verletzungsrisiko: ${hot.slice(0, 2).map(r => r.p.lastName).join(', ')}`, href: '#/medical', level: 'warn' }); } }
   if (!canScheduleFriendly(s) && friendlies(s).length === 0) out.push({ icon: '🤝', text: 'Testspiele vor dem Saisonstart vereinbaren', href: '#/schedule', level: 'info' });
   // neue GM-Werkzeuge: nur zeigen, wenn gerade etwas zu tun ist
   { const fs = foreignStatus(s, s.userTeamId); if (fs && fs.short && s.phase !== 'offseason') out.push({ icon: '🏳', text: `6+6-Regel: Dir fehlen ${fs.short} fitte deutsche Spieler, im Spieltagskader bleiben Plätze leer`, href: '#/market/fa', level: 'warn' }); }
@@ -108,7 +108,7 @@ export function Dashboard() {
   const me = st[myIdx];
   const played = s.games.filter(g => g.played && (g.home === team.id || g.away === team.id)).slice(-5);
   const upcoming = s.games.filter(g => !g.played && (g.home === team.id || g.away === team.id)).slice(0, 5);
-  const roster = teamPlayers(s, team.id).filter(p => !p.youth).sort((a, b) => b.ovr - a.ovr);
+  const roster = teamPlayers(s, team.id).filter(p => !p.youth).sort((a, b) => ov(b) - ov(a));
   const injured = roster.filter(p => p.injury && p.injury.daysOut > 0);
   const tired = roster.filter(p => !p.injury && p.fitness < 80);
   const leaders = (k: 'pts' | 'reb' | 'ast') => {
