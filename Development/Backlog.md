@@ -68,3 +68,6 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
 
 ## Box-Score-Mod (Luis 13.12., geplant „wenn neues Limit“)
 - Memory-Reader für NBA 2K14: liest nach einem Schnellspiel den Box Score direkt aus dem Speicher (Cheat-Engine-Adressen suchen, kleines Hilfsprogramm schreibt JSON, die Seite liest es ein). Ersetzt die Screenshots. 2K14 speichert Freundschaftsspiele nirgends als Datei (13.12. geprüft).
+
+## Roster nur mit den zwei Teams der Partie (Luis 15.12.)
+- Wunsch: In 2K14 beim Schnellspiel nicht durch alle Teams blättern müssen. Teams komplett aus der .ROS zu entfernen geht vermutlich nicht, weil 2K14 feste 30 NBA-Plätze erwartet. Zu prüfen sind: Teams in der Auswahl ausblenden (Team-Flag), Reihenfolge der Auswahl ändern, oder Spiel-Kader auf die ersten beiden Plätze legen. Erst nach der Box-Score-Mod, jeweils mit einer Test-.ROS.
