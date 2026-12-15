@@ -1,0 +1,8 @@
+Befunde Statistikzeile 2K14 (Live-Runde 15.12.2026), alle Werte u16, Abstand ab Balls Zeile 0x01DF1D28
+SICHER: +12 FGA, +14 FGM, +1A TO, +1C Fouls, +20 3PA, +22 3PM, +16/+18 FT (2-2, Reihenfolge M/A offen)
+FAST SICHER: AST = +0A oder +0C (beide 1->2), +46 = BP (10->13 Assist, 13->16 eigener Dreier)
+KANDIDATEN: STL = +00 oder +0E (beide 2). REB/BLK auf einem Nullfeld (+06, +08, +10, +26 ...). Offen: +02 +04 +1E +24 +28 +4A +4C
+NICHT GEFUNDEN: Minuten, Zeilen der anderen Spieler
+AUFBAU: 12 Zeiger auf Spielerobjekte bei 0x01DF1CD8 (DAL: 0x01DF2EAC, Abstand 0x11D4). Spielerobjekte (Schritt 0x298) = Ratings. Zweite Zeile gleichen Aufbaus 0x01DF349C = Sammelstatistik (Fouls/TO von Ball mitgezählt, mehr Würfe).
+Spielertabelle Punkte/Würfe: 0x01C574E8, 24 x 0x444 (siehe Backlog).
+Aufnahmen stat-S0..S7.bin (~7 GB) liegen noch auf Luis' PC in Downloads\2k14\_bm_probe, kann er löschen.
