@@ -193,6 +193,6 @@ export function Play2kPage({ id }: { id: string }) {
       </div>
       <div class="small muted" style={{ marginTop: 8 }}>Das Spiel zählt dann wie jedes andere: Tabelle, Statistiken, Form, Fitness. Danach geht der Tag weiter.</div>
     </Card>
-    {exp && <Modal wide onClose={() => setExp(false)}><Export2kDialog s={s} /></Modal>}
+    {exp && <Modal wide onClose={() => setExp(false)}><Export2kDialog s={s} game={{ home: g.home, away: g.away }} /></Modal>}
   </div>;
 }

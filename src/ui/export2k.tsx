@@ -11,11 +11,12 @@ const srcKey = (s: GameState) => `bm-ros-src-${s.saveId}`;
 /** Original-.ROS zum Spielstand merken (beim Anlegen der Association). */
 export const rememberRos = (s: GameState, bytes: Uint8Array) => set(srcKey(s), bytes);
 
-export function Export2kDialog({ s }: { s: GameState }) {
+export function Export2kDialog({ s, game }: { s: GameState; game?: { home: string; away: string } }) {
   const [res, setRes] = useState<Export2k | null>(null);
   const [needFile, setNeedFile] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dayForm, setDayForm] = useState(true);
+  const [front, setFront] = useState(true);
   const outName = (s.ext2k?.file ?? 'Roster.ROS').replace(/\.ros$/i, '') + '_BM.ROS';
 
   async function build(bytes?: Uint8Array) {
@@ -24,7 +25,7 @@ export function Export2kDialog({ s }: { s: GameState }) {
       const src = bytes ?? await get<Uint8Array>(srcKey(s));
       if (!src) { setNeedFile(true); return; }
       if (bytes) await set(srcKey(s), bytes);
-      setRes(exportTo2k(s, src, dayForm)); setNeedFile(false);
+      setRes(exportTo2k(s, src, dayForm, game && front ? game : undefined)); setNeedFile(false);
     } catch (e) { toast('Übertragen fehlgeschlagen: ' + (e as Error).message); }
     finally { setBusy(false); }
   }
@@ -59,6 +60,7 @@ export function Export2kDialog({ s }: { s: GameState }) {
     <h2 style={{ marginTop: 0 }}>Nach 2K14 übertragen</h2>
     <p class="muted">Erstellt eine neue Kaderdatei aus deiner Original-.ROS ({s.ext2k?.file}) und dem Stand dieser Association: Trades, Entlassungen, Verpflichtungen, Verträge, Ratings, Verletzungen und Rückennummern. Die Original-Datei bleibt unverändert.</p>
     {!res && <label class="row small" style={{ gap: 8, margin: '8px 0 12px' }}><input type="checkbox" checked={dayForm} onChange={e => setDayForm((e.target as HTMLInputElement).checked)} /> Tagesform einrechnen (Ratings wie „Heute“ im Manager: Moral, Form, Fitness)</label>}
+    {!res && game && <label class="row small" style={{ gap: 8, margin: '0 0 12px' }}><input type="checkbox" checked={front} onChange={e => setFront((e.target as HTMLInputElement).checked)} /> Partie im Schnellspiel vorauswählen ({s.teams[game.home]?.name} Heim gegen {s.teams[game.away]?.name}). Die beiden Teams tauschen dafür in der Datei die Plätze mit Hawks und Lakers, sonst ändert sich nichts.</label>}
     {!res && !needFile && <button class="btn primary" disabled={busy} onClick={() => build()}><Icon n="upload" /> {busy ? 'Erstelle …' : 'Änderungen zusammenstellen'}</button>}
     {needFile && <div>
       <p>Die Original-Datei ist in diesem Browser nicht gespeichert. Bitte wähle die .ROS, mit der du diese Association angelegt hast ({s.ext2k?.file}).</p>
