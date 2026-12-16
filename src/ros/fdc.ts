@@ -178,8 +178,9 @@ export function pickSlot(ros: RosFile, slots: number[], p: FdcProspect): number 
 /**
  * Talent aus der Draft-Klasse in den Datensatz `slot` schreiben. Gesichtsblock, ASA-ID, Körper- und
  * Aussehensdaten des Platzes bleiben (gültig, damit der Spieler im Spiel sichtbar ist); neu sind Name, Größe,
- * Gewicht, Geburtstag, Positionen, Ratings und Tendenzen. Porträt-Nummer und Gesicht (png####.iff, Bit 498)
- * bleiben die des Platzes: mit Gesicht 65535 und neuer Porträt-Nummer war der Körper unsichtbar (Spieltest 16.12.). `face` nur für Tests.
+ * Gewicht, Geburtstag, Positionen, Porträt-Nummer (aus der .FDC), Ratings und Tendenzen. Das Gesicht (png####.iff,
+ * Bit 498) bleibt das des Platzes: mit 65535 oder 0 war der Körper unsichtbar, mit dem Gesicht des Platzes sichtbar
+ * (Spieltests 16.12., BMTEST6–8). `face` nur für Tests.
  * Team, Vertrag und Nummer setzt der Export danach wie bei jedem Spieler.
  */
 export function writeProspect(ros: RosFile, slot: number, fdc: Uint8Array, p: FdcProspect, birthYear: number, ratings: number[], face?: { portrait: number; face2: number }) {
@@ -194,7 +195,8 @@ export function writeProspect(ros: RosFile, slot: number, fdc: Uint8Array, p: Fd
   set(PF.birthDay[0], 5, p.birthDay);
   set(PF.pos[0], 3, p.pos);
   set(459, 3, p.pos2);
-  if (face) { set(PF.portrait[0], 16, face.portrait); set(PF.face2[0], 16, face.face2); }
+  set(PF.portrait[0], 16, face?.portrait ?? p.portrait);
+  if (face) set(PF.face2[0], 16, face.face2);
   set(PF.yearsPro[0], PF.yearsPro[1], 0);
   set(PF.number[0], PF.number[1], 0);
   set(PF.injury[0], PF.injury[1], 0);
