@@ -1,4 +1,5 @@
 import { LoadPackButton } from '../syncdialog';
+import { getKit } from '../syncpack';
 import { ov } from '../components';
 import { dec } from '../../world/format';
 import { STRICTNESS, type Strictness } from '../../world/board';
@@ -13,7 +14,7 @@ import { Icon } from '../icons';
 import { PortraitSetup } from '../portrait-setup';
 import { read2k, dbFrom2k } from '../../world/ext2k';
 import { rememberRos } from '../export2k';
-import { parseFdc, fdcYear, toB64 } from '../../ros/fdc';
+import { parseFdc, fdcYear, toB64, fromB64 } from '../../ros/fdc';
 
 export function StartPage() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
@@ -36,13 +37,26 @@ export function StartPage() {
   async function importRos(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
+    useRos(new Uint8Array(await f.arrayBuffer()), f.name);
+  }
+  // Grundausstattung aus einem Sync-Paket: Roster und Draft-Klassen vorauswählen
+  async function useKit(quiet = false) {
+    const k = await getKit();
+    if (!k) return;
+    useRos(k.ros, k.rosName, quiet);
+    const next: typeof fdc = {};
+    for (const [y, b64] of Object.entries(k.fdc ?? {})) { try { next[+y] = { name: `Draft ${y} (Grundausstattung)`, n: parseFdc(fromB64(b64)).length, b64 }; } catch { /* kaputt: weglassen */ } }
+    setFdc(next);
+  }
+  useEffect(() => { useKit(true); }, []);
+  function useRos(bytes: Uint8Array, name: string, quiet = false) {
+    const f = { name };
     try {
-      const bytes = new Uint8Array(await f.arrayBuffer());
       const imp = read2k(bytes, f.name);
       setRosBytes(bytes);
       setDb(dbFrom2k(imp)); setTeam('');
       setRos({ name: f.name, players: Object.values(imp.teams).reduce((a, x) => a + x.length, 0), fa: imp.freeAgents.length });
-      toast('Kader geladen: ' + f.name);
+      if (!quiet) toast('Kader geladen: ' + f.name);
     } catch (err) { toast('Keine gültige NBA-2K14-Kaderdatei: ' + (err as Error).message); }
   }
 
@@ -107,7 +121,7 @@ export function StartPage() {
 
     <section class="card">
       <div class="card-h"><h3>Karriere von einem anderen Gerät</h3></div>
-      <div class="row wrap" style={{ gap: 12, alignItems: 'center' }}><LoadPackButton /><span class="small muted">Sync-Paket (.bmsync) öffnen, das du am anderen Gerät über ⋯ → „Auf anderes Gerät (iPad)“ erstellt hast. Darin sind Spielstand, Roster, Draft-Klassen und Spielerbilder, eine .ROS oder einen Mod-Ordner brauchst du dann nicht.</span></div>
+      <div class="row wrap" style={{ gap: 12, alignItems: 'center' }}><LoadPackButton onKit={() => useKit()} /><span class="small muted">Sync-Paket (.bmsync) öffnen, das du am anderen Gerät über ⋯ → „Auf anderes Gerät (iPad)“ erstellt hast: entweder eine komplette Karriere oder nur die Grundausstattung (Roster, Draft-Klassen, Spielerbilder) für eine neue Karriere. Eine .ROS oder einen Mod-Ordner brauchst du dann nicht.</span></div>
     </section>
 
     <section class="card">
