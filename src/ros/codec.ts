@@ -538,3 +538,39 @@ export function validateRos(ros: RosFile, base?: RosFile): string[] {
   }
   return errs;
 }
+
+// ---------- Team-Plätze tauschen (Schnellspiel: Partie vorn) ----------
+/**
+ * Stellen, an denen Verweise auf Teams (0x010A << 16 | Index) stehen, je Abschnitt Bit-Versatz im Datensatz.
+ * Gefunden per Musterscan der KMTS-Datei (16.12.): Spieler (Team, Team2, Draft-Team u. a.), Team-Selbstverweis,
+ * Spielerstatistik, Spielpläne, Sonder-Rotationen.
+ */
+const TEAM_REFS: [number, number[]][] = [[0x103, [192, 352, 1356, 2281, 2313]], [0x10a, [0]], [0x115, [32, 64]], [0x11c, [32]], [0x124, [32]], [0x126, [32, 64]], [0x128, [32, 64]]];
+
+/** Zwei Team-Datensätze vollständig tauschen und alle bekannten Verweise mitziehen. */
+export function swapTeamSlots(ros: RosFile, x: number, y: number) {
+  if (x === y) return;
+  const s = ros.sections.get(SEC.teams)!;
+  const ax = recordBit(ros, SEC.teams, x), ay = recordBit(ros, SEC.teams, y);
+  for (let i = 0; i < s.bits; i += 32) {
+    const w = Math.min(32, s.bits - i);
+    const a = readBits(ros.buf, ax + i, w), b = readBits(ros.buf, ay + i, w);
+    writeBits(ros.buf, ax + i, w, b); writeBits(ros.buf, ay + i, w, a);
+  }
+  const rx = SEC.teams * 65536 + x, ry = SEC.teams * 65536 + y;
+  for (const [stamp, offs] of TEAM_REFS) {
+    const sec = ros.sections.get(stamp); if (!sec) continue;
+    for (let r = 0; r < sec.count; r++) for (const o of offs) {
+      if (o + 32 > sec.bits) continue;
+      const bit = sec.start + sec.bits * r + o, v = readBits(ros.buf, bit, 32);
+      if (v === rx) writeBits(ros.buf, bit, 32, ry); else if (v === ry) writeBits(ros.buf, bit, 32, rx);
+    }
+  }
+}
+
+/** Heim auf Platz 0, Gast auf Platz 1 (2K zeigt die Teams in Index-Reihenfolge). */
+export function partieVorn(ros: RosFile, home: number, away: number) {
+  swapTeamSlots(ros, home, 0);
+  const awayNow = away === 0 ? home : away;
+  swapTeamSlots(ros, awayNow, 1);
+}
