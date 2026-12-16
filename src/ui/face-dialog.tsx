@@ -6,10 +6,38 @@ import type { GameState } from '../world/state';
 import { teamName } from '../world/state';
 import { Modal, toast } from './components';
 import { Icon } from './icons';
-import { Face, setOwnImage, ownKey } from './portraits';
-import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, type ComfyCfg, type Traits } from '../world/comfy';
+import { Face, setOwnImage, ownKey, usePortraitStatus, slotOf, writePortrait2k, restorePortrait2k } from './portraits';
+import { localConfig, localModels, localVision, parseJsonLoose } from '../world/chat';
+import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, DESCRIBE_PROMPT, comparePrompt, type ComfyCfg, type Traits } from '../world/comfy';
 
 const extraKey = (p: Player) => `bm-comfy-x-${ownKey(p)}`;
+
+/** Bild verkleinert als Base64-JPEG (für die lokale KI) */
+async function b64(blob: Blob, max = 768): Promise<string> {
+  const bmp = await createImageBitmap(blob); const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+}
+
+/** Bild direkt in 2K14 (portrait.cdf im Mod-Ordner) */
+function InGame({ p }: { p: Player }) {
+  const st = usePortraitStatus();
+  const [busy, setBusy] = useState('');
+  const [transparent, setTransparent] = useState(true);
+  if (st.status !== 'ready') return <div class="small muted">Ins Spiel übernehmen: erst unter Einstellungen → Spielerbilder den Mod-Ordner freigeben.</div>;
+  const slot = slotOf(p);
+  if (slot === undefined) return <div class="small muted">Dieser Spieler hat in 2K14 keinen eigenen Porträtplatz, das Bild bleibt nur im Manager.</div>;
+  const go = (f: () => Promise<void>, ok: string) => async () => { setBusy('…'); try { await f(); toast(ok); } catch (e: any) { toast(String(e?.message ?? e)); } setBusy(''); };
+  return <div class="grid" style={{ gap: 6 }}>
+    <div class="row wrap" style={{ gap: 8 }}>
+      <button class="btn" disabled={!!busy} onClick={go(() => writePortrait2k(p, transparent, setBusy), 'Bild im Spiel gespeichert')}><Icon n="download" /> {busy || 'Ins Spiel übernehmen'}</button>
+      <button class="btn ghost" disabled={!!busy} onClick={go(() => restorePortrait2k(p, setBusy), '2K-Originalbild wiederhergestellt')}>2K-Original zurück</button>
+      <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={transparent} onChange={e => setTransparent((e.target as HTMLInputElement).checked)} /> Schwarzer Hintergrund transparent</label>
+    </div>
+    <div class="small muted">Schreibt direkt in die portrait.cdf deines Mod-Ordners (2K14 vorher schließen). Das Original wird beim ersten Mal als portrait_ORIGINAL.cdf gesichert.</div>
+  </div>;
+}
 
 export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose: () => void }) {
   const team = p.teamId ? s.teams[p.teamId] : null;
@@ -26,6 +54,10 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   const setTrait = (k: keyof Traits, v: string) => setTraits(t => ({ ...t, [k]: v }));
   const extra = traitsText(traits);
   const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null);
+  const [vModel, setVModel] = useState(() => localStorage.getItem('bm-vision-model') ?? '');
+  const [models, setModels] = useState<string[]>([]);
+  const [aiNote, setAiNote] = useState('');
+  const [aiBusy, setAiBusy] = useState('');
   const [comfyOpen, setComfyOpen] = useState(() => !!localStorage.getItem('bm-comfy'));
 
   const wf = activeWorkflow(cfg);
@@ -51,6 +83,25 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
       setOut({ blob, url: URL.createObjectURL(blob) });
     } catch (e: any) { setErr(String(e?.message ?? e)); }
     setBusy('');
+  }
+
+  const lc = localConfig(s);
+  useEffect(() => { if (comfyOpen) localModels(lc).then(setModels, () => setModels([])); }, [comfyOpen]);
+  async function askAi(compare: boolean) {
+    if (!vModel) { toast('Bitte ein Vision-Modell wählen'); return; }
+    if (!ref1) { toast('Erst ein Referenzbild (Bild 1) wählen'); return; }
+    localStorage.setItem('bm-vision-model', vModel);
+    setAiBusy(compare ? 'Vergleiche …' : 'Erkenne …'); setAiNote('');
+    try {
+      const imgs = [await b64(ref1)]; if (compare && out) imgs.push(await b64(out.blob));
+      const { free, ...cur } = traits;
+      const txt = await localVision(lc, vModel, compare ? comparePrompt(cur as Record<string, string>) : DESCRIBE_PROMPT, imgs);
+      const j = parseJsonLoose(txt);
+      if (!j) throw new Error('Antwort war kein JSON: ' + txt.slice(0, 120));
+      setTraits(t => { const n: Traits = { ...t }; for (const f of TRAIT_FIELDS) if (typeof j[f.key] === 'string') n[f.key] = j[f.key]; return n; });
+      setAiNote([j.score !== undefined ? `Ähnlichkeit ${j.score}/10` : '', typeof j.notes === 'string' ? j.notes : ''].filter(Boolean).join(' · ') || 'Merkmale eingetragen. Bitte prüfen und bei Bedarf anpassen.');
+    } catch (e: any) { setAiNote('Fehler: ' + (e?.message ?? e)); }
+    setAiBusy('');
   }
 
   async function importWf(f: File) {
@@ -84,6 +135,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
       </div>
     </div>
 
+    <div style={{ marginTop: 12 }}><InGame p={p} /></div>
     <hr style={{ margin: '16px 0', borderColor: 'var(--line)' }} />
     {!comfyOpen ? <button class="btn" onClick={() => setComfyOpen(true)}><Icon n="image" /> Mit ComfyUI erzeugen (lokal)</button> : <div class="grid" style={{ gap: 10 }}>
       <h3 style={{ margin: 0 }}>Mit ComfyUI erzeugen</h3>
@@ -104,7 +156,16 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
       <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={useTpl} onChange={e => setUseTpl((e.target as HTMLInputElement).checked)} /> Neutrale Vorlage verwenden (Brustbild, schwarzer Hintergrund, Trikot)</label>
       {useTpl && <div class="small muted" style={{ background: 'var(--panel2)', padding: 8, borderRadius: 8 }}>{tpl}</div>}
       <div class="grid" style={{ gap: 6 }}>
-        <div class="small"><b>Merkmale</b> <span class="muted">(trägst du selbst ein, am besten auf Englisch; werden je Spieler gespeichert und an die Vorlage angehängt)</span></div>
+        <div class="small"><b>Merkmale</b> <span class="muted">(von deiner lokalen KI aus dem Referenzbild erkannt oder selbst eingetragen; werden je Spieler gespeichert und an die Vorlage angehängt)</span></div>
+        <div class="row wrap" style={{ gap: 8 }}>
+          <label class="small">Vision-Modell <select value={vModel} onChange={e => setVModel((e.target as HTMLSelectElement).value)}>
+            <option value="">wählen …</option>{models.map(m => <option value={m}>{m}</option>)}{vModel && !models.includes(vModel) && <option value={vModel}>{vModel}</option>}
+          </select></label>
+          <button class="btn small" disabled={!!aiBusy || !ref1} onClick={() => askAi(false)}><Icon n="eye" size={14} /> {aiBusy && !out ? aiBusy : 'Merkmale erkennen'}</button>
+          {out && <button class="btn small" disabled={!!aiBusy || !ref1} onClick={() => askAi(true)}><Icon n="replay" size={14} /> {aiBusy || 'Ergebnis mit Referenz vergleichen'}</button>}
+        </div>
+        {!models.length && <div class="small muted">Keine lokale KI gefunden. Einrichtung unter Einstellungen → KI-Spielerchat (Ollama oder Open WebUI). Nötig ist ein Modell, das Bilder versteht, z. B. qwen2.5vl oder gemma3.</div>}
+        {aiNote && <div class="small">{aiNote}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
           {TRAIT_FIELDS.map(f => <label class="small">{f.label}<input style={{ width: '100%' }} value={traits[f.key] ?? ''} onInput={e => setTrait(f.key, (e.target as HTMLInputElement).value)} /></label>)}
         </div>
@@ -120,6 +181,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
         <img src={out.url} alt="Ergebnis" style={{ width: 220, height: 220, objectFit: 'cover', objectPosition: 'top', borderRadius: 12, border: '1px solid var(--line)' }} />
         <div class="grid" style={{ gap: 8 }}>
           <button class="btn primary" onClick={async () => { await setOwnImage(p, out.blob); toast('Als Spielerbild gespeichert'); }}><Icon n="ok" /> Als Spielerbild übernehmen</button>
+          {slotOf(p) !== undefined && <button class="btn" onClick={async () => { try { await setOwnImage(p, out.blob); await writePortrait2k(p, true); toast('Gespeichert und ins Spiel übernommen'); } catch (e: any) { toast(String(e?.message ?? e)); } }}><Icon n="download" /> Übernehmen + ins Spiel</button>}
           <button class="btn" disabled={!!busy} onClick={run}><Icon n="replay" /> Neu erzeugen</button>
         </div>
       </div>}
