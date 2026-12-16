@@ -304,11 +304,11 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
   }, []);
   const hot = (pid: string) => { const sh = c.viz.filter(v => v.shooter === pid && !v.tov && v.made !== undefined).slice(-4); return sh.length >= 3 && sh.filter(v => v.made).length >= 3; };
   return <div class="grid" style={{ gap: 12 }}>
-    <div class="card live-bug" style={{ '--c1': h.colors[0], '--c2': a.colors[0] } as unknown as JSX.CSSProperties}>
-      <div class="lb-team"><TeamBadge t={h} size={44} /><div><b>{h.full ? h.name : h.city}</b><div class="small dim">{h.full ?? h.name}</div></div><b class="lb-score num" style={{ fontSize: 40 }}>{st?.score[0] ?? 0}</b></div>
+    <div class="card live-bug" style={{ '--c1': a.colors[0], '--c2': h.colors[0] } as unknown as JSX.CSSProperties}>
+      <div class="lb-team"><TeamBadge t={a} size={44} /><div><b>{a.full ? a.name : a.city}</b><div class="small dim">Gast · {a.full ?? a.name}</div></div><b class="lb-score num" style={{ fontSize: 40 }}>{st?.score[1] ?? 0}</b></div>
       <div class="lb-mid"><div class="lb-clock num" style={{ fontSize: 24 }}>{st ? <AnimClock q={st.q} t={st.clock} setRef={clockSet} /> : ''}</div>
         <div class="small dim">{comp} · {neutral ? 'Neutraler Ort' : h.arena}</div>
-        <div class="small muted">Auszeiten {st?.timeouts[0]}–{st?.timeouts[1]} · Teamfouls {st?.teamFouls[0]}–{st?.teamFouls[1]}</div>
+        <div class="small muted">Auszeiten {st?.timeouts[1]}–{st?.timeouts[0]} · Teamfouls {st?.teamFouls[1]}–{st?.teamFouls[0]}</div>
         {st && !done && (() => { // laufender Lauf: Punkte seit dem letzten Korb des anderen Teams
         const pbp = c.peek().pbp.slice(0, pbpRef.current); if (!pbp.length) return null;
         const last = pbp[pbp.length - 1]; let i = pbp.length - 1;
@@ -321,7 +321,7 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
         return <span class="pill" style={{ background: t.colors[0], color: contrast(t.colors[0]), fontWeight: 800 }} title="Lauf: so viele Punkte in Folge ohne Korb des Gegners"><Icon e="🔥" /> {ptsRun}:0-Lauf {t.abbr}</span>;
       })()}
       </div>
-      <div class="lb-team r"><b class="lb-score num" style={{ fontSize: 40 }}>{st?.score[1] ?? 0}</b><div><b>{a.full ? a.name : a.city}</b><div class="small dim">{a.full ?? a.name}</div></div><TeamBadge t={a} size={44} /></div>
+      <div class="lb-team r"><b class="lb-score num" style={{ fontSize: 40 }}>{st?.score[0] ?? 0}</b><div><b>{h.full ? h.name : h.city}</b><div class="small dim">Heim · {h.full ?? h.name}</div></div><TeamBadge t={h} size={44} /></div>
     </div>
     <div class="live-bar">
       {qMode ? <>
@@ -349,7 +349,7 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
         {brk && st && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000a' }}>
           <div class="card" style={{ textAlign: 'center', minWidth: 300 }}>
             <div style={{ fontSize: 22, fontWeight: 900 }}>{brk}</div>
-            <div class="num" style={{ fontSize: 34, fontWeight: 900, margin: '6px 0' }}>{h.abbr} {st.score[0]} : {st.score[1]} {a.abbr}</div>
+            <div class="num" style={{ fontSize: 34, fontWeight: 900, margin: '6px 0' }}>{a.abbr} {st.score[1]} : {st.score[0]} {h.abbr}</div>
             <div class="small muted" style={{ marginBottom: 10 }}>{brk.startsWith('Verletzung') ? 'Er kann heute nicht mehr spielen. Der Coach hat einen Ersatz gebracht, unten kannst du selbst wechseln.' : 'Jetzt ist ein guter Moment für Taktik und Wechsel (unten).'}</div>
             <SpeechBox />
             {brk.startsWith('Auszeit') && <div style={{ margin: '4px 0 10px' }}>
@@ -364,7 +364,7 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
         {qMode && st && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000c', zIndex: 2 }}>
           <div class="card" style={{ textAlign: 'center', minWidth: 300 }}>
             <div style={{ fontSize: 20, fontWeight: 900 }}>{done ? 'Spielende' : !c.peek().pbp.length ? 'Viertelweise Simulation' : st.q - 1 === 4 ? 'Nach 4 Vierteln: Verlängerung!' : st.q - 1 > 4 ? `Nach der ${st.q - 5}. Verlängerung` : `Nach dem ${st.q - 1}. Viertel`}</div>
-            <div class="num" style={{ fontSize: 34, fontWeight: 900, margin: '6px 0' }}>{h.abbr} {st.score[0]} : {st.score[1]} {a.abbr}</div>
+            <div class="num" style={{ fontSize: 34, fontWeight: 900, margin: '6px 0' }}>{a.abbr} {st.score[1]} : {st.score[0]} {h.abbr}</div>
             {(() => { const qs = quarterScores(c.peek().pbp, done ? c.peek().score : null, st.q, done); return qs[0].length ? <table class="tbl small" style={{ margin: '0 auto 10px', width: 'auto' }}><tbody>{([0, 1] as const).map(i => <tr><td><b>{(i ? a : h).abbr}</b></td>{qs[i].map(v => <td class="r num">{v}</td>)}</tr>)}</tbody></table> : null; })()}
             {qSnap.current && (() => {
               const d = ([0, 1] as const).map(sd => c.box(sd).map(b => { const o = qSnap.current![sd].find(x => x.id === b.id); return { ...b, pts: b.pts - (o?.pts ?? 0), fgm: b.fgm - (o?.fgm ?? 0), fga: b.fga - (o?.fga ?? 0), tov: b.tov - (o?.tov ?? 0), reb: b.orb + b.drb - ((o?.orb ?? 0) + (o?.drb ?? 0)) }; }));
@@ -489,13 +489,13 @@ function LiveGame({ g, quarter }: { g: Game; quarter: boolean }) {
         ['Freiwürfe', pc(A.ftm, A.fta), pc(B.ftm, B.fta), `${A.ftm}/${A.fta}`, `${B.ftm}/${B.fta}`, true],
         ['Rebounds', A.reb, B.reb, '', '', false], ['Assists', A.ast, B.ast, '', '', false], ['Steals', A.stl, B.stl, '', '', false], ['Ballverluste', A.tov, B.tov, '', '', false],
       ];
-      return <Card title="Teamstatistik" right={<span class="small"><b>{h.abbr}</b> · <b>{a.abbr}</b></span>}>
-        {rows.map(([l, x, y, sx, sy, pct]) => { const tw = x + y || 1; return <div style={{ margin: '6px 0' }}>
+      return <Card title="Teamstatistik" right={<span class="small"><b>{a.abbr}</b> · <b>{h.abbr}</b></span>}>
+        {rows.map(([l, y, x, sy, sx, pct]) => { const tw = x + y || 1; /* x = Gast links, y = Heim rechts */ return <div style={{ margin: '6px 0' }}>
           <div class="row small"><b class="num">{pct ? `${x} %` : x}</b>{pct && <span class="dim" style={{ marginLeft: 4 }}>{sx}</span>}<div class="spacer" /><span class="muted">{l}</span><div class="spacer" />{pct && <span class="dim" style={{ marginRight: 4 }}>{sy}</span>}<b class="num">{pct ? `${y} %` : y}</b></div>
-          <div class="row" style={{ gap: 2, height: 6 }}><i style={{ flex: x / tw, height: 6, background: h.colors[0], borderRadius: 3 }} /><i style={{ flex: y / tw, height: 6, background: awayCol(h.colors[0], a.colors), borderRadius: 3 }} /></div>
+          <div class="row" style={{ gap: 2, height: 6 }}><i style={{ flex: x / tw, height: 6, background: awayCol(h.colors[0], a.colors), borderRadius: 3 }} /><i style={{ flex: y / tw, height: 6, background: h.colors[0], borderRadius: 3 }} /></div>
         </div>; })}
       </Card>; })()}
-    <Card title="Boxscore" right={<Seg value={boxSide} onChange={setBoxSide} options={[[0, h.abbr], [1, a.abbr]]} />}>
+    <Card title="Boxscore" right={<Seg value={boxSide} onChange={setBoxSide} options={[[1, a.abbr], [0, h.abbr]]} />}>
       <div style={{ overflowX: 'auto' }}><table class="tbl"><thead><tr><th>Spieler</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">FG</th><th class="r">3P</th><th class="r">FW</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">TO</th><th class="r">PF</th><th class="r">+/-</th><th class="r" title="Spielnote (1–10)">Note</th></tr></thead>
         <tbody>{bx(boxSide).filter(b => b.sec > 0 || b.starter).sort((x, y) => y.sec - x.sec).map(b => <tr><td><span class="pos">{b.pos}</span> <a href={`#/player/${b.id}`} style={{ color: 'inherit' }}>{b.name}</a></td><td class="r num">{dec(b.min, 0)}</td><td class="r num"><b>{b.pts}</b></td><td class="r num">{b.orb + b.drb}</td><td class="r num">{b.ast}</td><td class="r num">{b.fgm}/{b.fga}</td><td class="r num">{b.tpm}/{b.tpa}</td><td class="r num">{b.ftm}/{b.fta}</td><td class="r num">{b.stl}</td><td class="r num">{b.blk}</td><td class="r num">{b.tov}</td><td class={`r num ${b.pf >= 5 ? 'bad' : ''}`}>{b.pf}</td><td class={`r num ${b.pm > 0 ? 'good' : b.pm < 0 ? 'bad' : ''}`}>{b.pm > 0 ? '+' : ''}{b.pm}</td>{(() => { const n = grade(b); return <td class="r num" style={{ color: n !== null ? gradeColor(n) : undefined }}>{n !== null ? dec(n, 1) : '–'}</td>; })()}</tr>)}</tbody></table></div>
     </Card>

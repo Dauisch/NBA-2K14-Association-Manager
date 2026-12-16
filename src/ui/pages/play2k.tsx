@@ -115,7 +115,7 @@ export function Play2kPage({ id }: { id: string }) {
       const m = mapSyncBox(box, rosters, [[...teamPlayers(s, g!.home), ...teamPlayers(s, g!.away)], Object.values(s.players)]);
       setLines(m.lines); setQ2k(m.quarters);
       const sc = m.flipped ? [box.score[1], box.score[0]] : box.score;
-      const msgs = [`Aus 2K14 übernommen: ${h.abbr} ${sc[0]} : ${sc[1]} ${a.abbr}.`];
+      const msgs = [`Aus 2K14 übernommen: ${a.abbr} ${sc[1]} : ${sc[0]} ${h.abbr}.`];
       if (m.byOrder) msgs.push('Namen nicht lesbar: Spieler nach Kaderreihenfolge zugeordnet, bitte prüfen.');
       if (m.added.length) msgs.push(`Waren in 2K dabei, im Manager aber nicht im Spielkader (verletzt, geschont oder anderer Kader), trotzdem übernommen: ${m.added.join(', ')}.`);
       if (m.unmatched.length) msgs.push(`Nicht zugeordnet (bitte von Hand eintragen): ${m.unmatched.join(', ')}.`);
@@ -130,7 +130,7 @@ export function Play2kPage({ id }: { id: string }) {
     if (rw[0] === rw[1]) { toast('Gleichstand: bitte die Punkte prüfen (in 2K gibt es Verlängerung)'); return; }
     if (!L.some(side => side.some(l => l.min > 0))) { toast('Bitte die Minuten eintragen'); return; }
     const res = buildResult(L, s.players, f, 48, Q);
-    if (!confirm(`Ergebnis übernehmen? ${h.abbr} ${res.score[0]} : ${res.score[1]} ${a.abbr} (in 2K ${rw[0]} : ${rw[1]}, hochgerechnet ×${dec(f, 2)}).`)) return;
+    if (!confirm(`Ergebnis übernehmen? ${a.abbr} ${res.score[1]} : ${res.score[0]} ${h.abbr} (Gast : Heim, in 2K ${rw[1]} : ${rw[0]}, hochgerechnet ×${dec(f, 2)}).`)) return;
     if (Q && fp) markSynced(fp);
     liveResults.set(g!.id, res);
     // Tage bis zum Spieltag mitlaufen lassen (falls das Spiel nicht heute ist), dann den Spieltag
@@ -173,7 +173,7 @@ export function Play2kPage({ id }: { id: string }) {
         <div class="dim">Kürzel: MIN PTS REB OREB DREB AST STL BLK TO PF FG 3P FT (als „5-10“) oder FGM FGA 3PM 3PA FTM FTA, +/-. Reihenfolge wie im Spiel von links nach rechts.</div>
       </details>
       {note.map(n => <div class="small good">{n}</div>)}
-      {([0, 1] as const).map(side => { const T = side ? a : h; return <div style={{ marginTop: 12 }}>
+      {([1, 0] as const).map(side => { const T = side ? a : h; return <div style={{ marginTop: 12 }}>
         <div class="row" style={{ gap: 8, marginBottom: 6 }}><TeamBadge t={T} size={22} /><b>{teamName(T)}</b><span class="small muted num">{raw[side]} Pkt in 2K · hochgerechnet ca. {Math.round(raw[side] * f)}</span></div>
         <div class="tbl-wrap"><table class="tbl small box2k">
           <thead><tr><th>Spieler</th>{FIELDS.map(k => <th class="r">{FIELD_LABEL[k]}</th>)}</tr></thead>
@@ -186,7 +186,7 @@ export function Play2kPage({ id }: { id: string }) {
     </Card>
     <Card title="4. Übernehmen">
       <div class="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-        <span class="num">In 2K: <b>{h.abbr} {raw[0]} : {raw[1]} {a.abbr}</b></span>
+        <span class="num">In 2K: <b>{a.abbr} {raw[1]} : {raw[0]} {h.abbr}</b></span>
         <div class="spacer" />
         <button class="btn" onClick={() => { if (confirm('Alle Eingaben löschen?')) setLines([rosters[0].map(p => emptyLine(p.id)), rosters[1].map(p => emptyLine(p.id))]); }}>Leeren</button>
         <button class="btn primary" onClick={() => finish()}><Icon n="ok" /> Ergebnis übernehmen</button>

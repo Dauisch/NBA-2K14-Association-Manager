@@ -26,7 +26,7 @@ export function ResultCard({ g }: { g: Game }) {
     <div class="center" style={{ textAlign: 'center', marginBottom: 10, fontWeight: 900, fontSize: 22, letterSpacing: 1, color: userWon ? 'var(--good)' : 'var(--bad)' }}>{userWon ? 'SIEG!' : 'NIEDERLAGE'}</div>
     <Scorebug g={g} />
     {st && <div class="grid g2" style={{ marginTop: 12 }}>
-      {([0, 1] as const).map(side => <div>{best(side).map(b => <div class="list-item small"><span class="pos">{b.pos}</span><a href={`#/player/${b.id}`}>{b.name}</a><div class="spacer" /><span class="num">{b.pts} P · {b.orb + b.drb} R · {b.ast} A</span></div>)}</div>)}
+      {([1, 0] as const).map(side => <div>{best(side).map(b => <div class="list-item small"><span class="pos">{b.pos}</span><a href={`#/player/${b.id}`}>{b.name}</a><div class="spacer" /><span class="num">{b.pts} P · {b.orb + b.drb} R · {b.ast} A</span></div>)}</div>)}
     </div>}
     {st && (() => { const side = g.home === s.userTeamId ? 0 : 1; const rows = st.box[side].map(b => ({ b, n: grade(b) })).filter(x => x.n !== null).sort((x, y) => y.n! - x.n!); return <div class="grades">{rows.map(({ b, n }) => <a href={`#/player/${b.id}`} class="grade" title={`${b.pts} Pkt · ${b.orb + b.drb} Reb · ${b.ast} Ast`}><span class="ell">{b.name.split(' ').slice(-1)[0]}</span><b style={{ color: gradeColor(n!) }}>{dec(n!, 1)}</b></a>)}</div>; })()}
     {g.playoff && (() => { const sr = s.leagues[g.league].playoffs?.series.find(x => x.id === g.playoff!.seriesId); const me = sr && (sr.a === s.userTeamId ? 0 : 1); return <div class="small" style={{ marginTop: 8, textAlign: 'center' }}><span class="muted">{g.playoff.label}</span>{sr && sr.bestOf > 1 ? <b> · Serie {me === 0 ? sr.winsA : sr.winsB}–{me === 0 ? sr.winsB : sr.winsA}{sr.winner ? (sr.winner === s.userTeamId ? ' · weiter!' : ' · ausgeschieden') : ''}</b> : null}</div>; })()}
@@ -45,10 +45,11 @@ export function GameMeta({ g }: { g: Game }) {
 export function Scorebug({ g }: { g: Game }) {
   const s = useGame();
   const h = s.teams[g.home], a = s.teams[g.away];
-  return <div class="scorebug" style={{ ['--c1' as any]: h.colors[0] + '88', ['--c2' as any]: a.colors[0] + '88' }}>
-    <div class="t"><TeamBadge t={h} size={50} /><div><div class="tn">{h.full ? h.name : h.city}</div><div class="small" style={{ opacity: .8 }}>{h.full ?? h.name}</div></div></div>
-    <div class="score">{g.score ? `${g.score[0]} : ${g.score[1]}` : 'vs'}{g.ot ? <div class="small" style={{ fontSize: 13 }}>n.V.{g.ot > 1 ? ` (${g.ot})` : ''}</div> : null}</div>
-    <div class="t r"><div><div class="tn">{a.full ? a.name : a.city}</div><div class="small" style={{ opacity: .8 }}>{a.full ?? a.name}</div></div><TeamBadge t={a} size={50} /></div>
+  // Wie in der NBA/2K: Gast links, Heim rechts
+  return <div class="scorebug" style={{ ['--c1' as any]: a.colors[0] + '88', ['--c2' as any]: h.colors[0] + '88' }}>
+    <div class="t"><TeamBadge t={a} size={50} /><div><div class="tn">{a.full ? a.name : a.city}</div><div class="small" style={{ opacity: .8 }}>Gast · {a.full ?? a.name}</div></div></div>
+    <div class="score">{g.score ? `${g.score[1]} : ${g.score[0]}` : '@'}{g.ot ? <div class="small" style={{ fontSize: 13 }}>n.V.{g.ot > 1 ? ` (${g.ot})` : ''}</div> : null}</div>
+    <div class="t r"><div><div class="tn">{h.full ? h.name : h.city}</div><div class="small" style={{ opacity: .8 }}>Heim · {h.full ?? h.name}</div></div><TeamBadge t={h} size={50} /></div>
   </div>;
 }
 
@@ -156,7 +157,7 @@ function ShotsTab({ shots, h, a }: { shots: ShotEvent[]; h: Team; a: Team }) {
       <Seg value={side} onChange={setSide} options={[['both', 'Beide'], ['0', h.abbr], ['1', a.abbr]]} />
     </div>
     <Card><FullCourtChart shots={xs} colors={[h.colors[0], colA]} show={[side !== '1', side !== '0']} /></Card>
-    <div class="grid g2">{([0, 1] as const).map(sd => { const t = sd ? a : h;
+    <div class="grid g2">{([1, 0] as const).map(sd => { const t = sd ? a : h;
       const mine = inQ.filter(x => x.side === sd);
       const ids = [...new Set(mine.map(x => x.pid))];
       const ys = xs.filter(x => x.side === sd);
@@ -186,27 +187,27 @@ export function GamePage({ id }: { id: string }) {
     <GameMeta g={g} />
     {qs && <div class="card pad0"><table class="tbl qtbl">
       <thead><tr><th style={{ textAlign: 'left' }}>Team</th>{qs[0].map((_, i) => <th>{i < 4 ? `Q${i + 1}` : `OT${i - 3}`}</th>)}<th>Gesamt</th></tr></thead>
-      <tbody>{([0, 1] as const).map(side => <tr><td style={{ textAlign: 'left' }}><TeamLink t={side === 0 ? h : a} short /></td>{qs[side].map(q => <td class="num">{q}</td>)}<td class="num"><b>{g.score![side]}</b></td></tr>)}</tbody>
+      <tbody>{([1, 0] as const).map(side => <tr><td style={{ textAlign: 'left' }}><TeamLink t={side === 0 ? h : a} short /></td>{qs[side].map(q => <td class="num">{q}</td>)}<td class="num"><b>{g.score![side]}</b></td></tr>)}</tbody>
     </table></div>}
     {st && st.pbp.length > 1 && <Card title="Führungsverlauf"><ScoreFlow pbp={st.pbp} home={h} away={a} qSec={s.leagues[g.league]?.ruleset === 'NBA' ? 720 : 600} /></Card>}
     {box && <div class="grid g-key" style={{ gap: 12 }}>
-      {<div class="grid" style={{ gap: 12, alignContent: 'start' }}><Card title="Beste Spieler">{([0, 1] as const).map(side => { const T = side === 0 ? h : a; const rows = [...box[side]].filter(b => b.sec > 0).sort((x, y) => ((grade(y) ?? 0) - (grade(x) ?? 0)) || gameScore(y) - gameScore(x)).slice(0, 3); return <div style={{ marginBottom: 10 }}>
+      {<div class="grid" style={{ gap: 12, alignContent: 'start' }}><Card title="Beste Spieler">{([1, 0] as const).map(side => { const T = side === 0 ? h : a; const rows = [...box[side]].filter(b => b.sec > 0).sort((x, y) => ((grade(y) ?? 0) - (grade(x) ?? 0)) || gameScore(y) - gameScore(x)).slice(0, 3); return <div style={{ marginBottom: 10 }}>
         <div class="small muted" style={{ fontWeight: 700, letterSpacing: '.4px', textTransform: 'uppercase', margin: '2px 0 6px' }}>{teamName(T)}</div>
         {rows.map(b => { const n = grade(b); return <a href={`#/player/${b.id}`} class="list-item" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
           <span class="pos">{b.pos}</span><b class="ell" style={{ flex: 1, minWidth: 0 }}>{b.name}</b>
           <span class="small num muted" style={{ whiteSpace: 'nowrap' }}>{b.pts} P · {b.orb + b.drb} R · {b.ast} A</span>
           <b class="num" style={{ width: 34, textAlign: 'right', color: n !== null ? gradeColor(n) : undefined }}>{dec(n, 1)}</b></a>; })}
-      </div>; })}</Card><TeamCompare box={box} h={h} a={a} /></div>}
+      </div>; })}</Card><TeamCompare box={[box[1], box[0]]} h={a} a={h} /></div>}
     </div>}
-    {!st && box && <><Card title={`${teamName(h)}`}><BoxTable box={box[0]} /></Card><Card title={`${teamName(a)}`}><BoxTable box={box[1]} /></Card></>}
+    {!st && box && <><Card title={`${teamName(a)} (Gast)`}><BoxTable box={box[1]} /></Card><Card title={`${teamName(h)} (Heim)`}><BoxTable box={box[0]} /></Card></>}
     {!st && !box && <div class="card muted">Für dieses Spiel gibt es nur das Ergebnis. {g.top && <div class="small">Beste Spieler: {g.top[0]} · {g.top[1]}</div>}</div>}
     {st && <>
       <div class="row wrap"><Seg value={tab} onChange={setTab} options={[['box', 'Box Score'], ...(g.tac ? [['tac', 'Taktik']] as [string, string][] : []), ['coach', 'Coach-Entscheidungen'], ['pbp', 'Play-by-Play'], ['shots', 'Wurfkarte'], ['2d', '2D-Ansicht']]} /></div>
       {tab === 'box' && <>
-        <Card title={`${teamName(h)}`}><BoxTable box={st.box[0]} /></Card>
-        <Card title={`${teamName(a)}`}><BoxTable box={st.box[1]} /></Card>
+        <Card title={`${teamName(a)} (Gast)`}><BoxTable box={st.box[1]} /></Card>
+        <Card title={`${teamName(h)} (Heim)`}><BoxTable box={st.box[0]} /></Card>
       </>}
-      {tab === 'tac' && g.tac && <div class="grid g2">{([0, 1] as const).map(side => { const T = side === 0 ? h : a; const acts = g.tac!.acts?.[side] ?? {}; const n = Object.values(acts).reduce((x, y) => x + y.n, 0);
+      {tab === 'tac' && g.tac && <div class="grid g2">{([1, 0] as const).map(side => { const T = side === 0 ? h : a; const acts = g.tac!.acts?.[side] ?? {}; const n = Object.values(acts).reduce((x, y) => x + y.n, 0);
         const st0 = g.tac!.start?.[side], en = g.tac!.end?.[side]; const covN = (c?: string) => COVERAGES.find(x => x.id === c)?.name ?? c ?? '–'; const schN = (c?: string) => SCHEMES.find(x => x.id === c)?.name ?? c ?? '–';
         return <Card title={`${T.name}: ${SYSTEMS.find(x => x.id === g.tac!.sys[side])?.name ?? g.tac!.sys[side]}`}>
           <div class="small muted" style={{ marginBottom: 6 }}>Verteidigung: {schN(st0?.defense)}{st0?.defense === 'man' ? `, Pick & Roll: ${covN(st0?.pnrD)}` : ''}{en && st0 && (en.defense !== st0.defense || en.pnrD !== st0.pnrD) ? ` → umgestellt auf ${schN(en.defense)}${en.defense === 'man' ? ` / ${covN(en.pnrD)}` : ''}` : ''}</div>

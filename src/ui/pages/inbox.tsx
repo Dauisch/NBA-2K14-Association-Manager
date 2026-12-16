@@ -29,13 +29,13 @@ function GameMini({ s, gid }: { s: GameState; gid: string }) {
   const top = (i: number) => st ? [...st.box[i]].sort((a, b) => b.pts - a.pts).slice(0, 3) : [];
   return <div class="gmini">
     <div class="gmini-head">
-      {[0, 1].map(i => <a href={`#/team/${T[i].id}`} class={`gmini-team ${i ? 'r' : ''}`}><TeamBadge t={T[i]} size={30} /><span>{teamShort(T[i])}</span></a>)}
-      <div class="gmini-score num"><b class={g.score[0] > g.score[1] ? '' : 'dim'}>{g.score[0]}</b><span class="dim">:</span><b class={g.score[1] > g.score[0] ? '' : 'dim'}>{g.score[1]}</b>{g.ot ? <span class="small dim"> n. V.</span> : null}</div>
+      {[1, 0].map(i => <a href={`#/team/${T[i].id}`} class={`gmini-team ${i ? '' : 'r'}`}><TeamBadge t={T[i]} size={30} /><span>{teamShort(T[i])}</span></a>)}
+      <div class="gmini-score num"><b class={g.score[1] > g.score[0] ? '' : 'dim'}>{g.score[1]}</b><span class="dim">:</span><b class={g.score[0] > g.score[1] ? '' : 'dim'}>{g.score[0]}</b>{g.ot ? <span class="small dim"> n. V.</span> : null}</div>
     </div>
     <div class="row" style={{ justifyContent: 'center', marginTop: 4 }}><span class={`pill ${won ? 'good' : 'bad'}`}>{won ? 'Sieg' : 'Niederlage'}</span></div>
     {nq > 0 && <table class="tbl gmini-q"><thead><tr><th></th>{st!.quarters[0].map((_, i) => <th class="r">{i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ''}`}</th>)}<th class="r">Ges.</th></tr></thead>
-      <tbody>{[0, 1].map(i => <tr><td>{T[i].abbr}</td>{st!.quarters[i].map(v => <td class="r num">{v}</td>)}<td class="r num"><b>{g.score![i]}</b></td></tr>)}</tbody></table>}
-    {st && <div class="gmini-top">{[0, 1].map(i => <div><div class="small muted" style={{ marginBottom: 4 }}>{T[i].abbr}</div>
+      <tbody>{[1, 0].map(i => <tr><td>{T[i].abbr}</td>{st!.quarters[i].map(v => <td class="r num">{v}</td>)}<td class="r num"><b>{g.score![i]}</b></td></tr>)}</tbody></table>}
+    {st && <div class="gmini-top">{[1, 0].map(i => <div><div class="small muted" style={{ marginBottom: 4 }}>{T[i].abbr}</div>
       {top(i).map(b => <div class="row small" style={{ gap: 6 }}><a href={`#/player/${b.id}`} style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</a><span class="num">{b.pts} Pkt</span><span class="num dim">{b.orb + b.drb} Reb</span><span class="num dim">{b.ast} Ast</span></div>)}</div>)}</div>}
   </div>;
 }
