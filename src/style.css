@@ -567,7 +567,8 @@ a.date-chip { color: #ffffffd9; }
 .trade-say { margin-top: 6px; padding: 8px 12px; border-radius: 12px 12px 12px 4px; background: #ffffff0d; max-width: 560px; }
 
 /* Campus */
-.campus-wrap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+.campus-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.campus-wrap > .card:last-child .campus-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 @media (max-width: 1000px) { .campus-wrap { grid-template-columns: 1fr; } }
 .campus-map { padding: 8px; background: radial-gradient(ellipse at 50% 40%, #1b2230, #11151d); }
 .campus-map svg { width: 100%; display: block; }
@@ -577,3 +578,17 @@ a.date-chip { color: #ffffffd9; }
 .campus-list { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
 .campus-list .list-item { background: none; border: 0; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; min-height: 40px; }
 .campus-list .list-item.on { background: #7c4dff22; }
+
+/* Gespräch: Kopf mit Spielerbild */
+.chat-head { display: flex; align-items: center; gap: 16px; padding: 14px 16px; margin: -1px -1px 10px; border-radius: 12px 12px 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 45%, transparent), transparent 75%); }
+.chat-name { font-size: 22px; font-weight: 750; line-height: 1.15; }
+.msg-row { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 85%; }
+.msg-row .bubble { max-width: none; }
+.tside { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; }
+@media (max-width: 1100px) { .tside { grid-template-columns: 1fr; } }
+.ttile { background: #ffffff06; border: 1px solid #ffffff10; border-radius: 14px; padding: 10px; }
+.ttile-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted, #9aa); margin-bottom: 8px; }
+.tslot { min-height: 56px; }
+.finder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.finder-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: #ffffff08; border: 1px solid #ffffff12; }
+.finder-get { gap: 8px; }

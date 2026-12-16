@@ -14,7 +14,8 @@ import { useState } from 'preact/hooks';
 import { AgentBar, StarterPromise, OptionPick, BonusPick, NtcPick } from '../agentbar';
 import { preferredYears } from '../../world/agent';
 import { useGame, commit, go } from '../store';
-import { Card, Seg, Table, RB, Flag, TeamLink, Modal, toast, type Col } from '../components';
+import { Card, Seg, Table, RB, Flag, TeamLink, TeamBadge, Modal, toast, type Col } from '../components';
+import { Face } from '../portraits';
 import type { Player, Pos } from '../../engine/types';
 import { archetype } from '../../engine/ratings';
 import { fmtMoney, teamPlayers } from '../../world/state';
@@ -183,7 +184,8 @@ function Trade({ pre }: { pre?: string }) {
   const [msg, setMsg] = useState(pendingTrade ? 'Das ist unser Angebot. Schick es ab, dann sind wir dabei.' : '');
   pendingTrade = null;
   const ot = s.teams[other];
-  const [pick, setPick] = useState<'give' | 'get' | null>(null);
+  const [pickSt, setPickSt] = useState<{ side: 'give' | 'get'; kind: 'p' | 'k' } | null>(null);
+  const pick = pickSt?.side ?? null;
   const cur = s.leagues[me.leagueId].currency;
   const toggle = (k: keyof TradeProposal, id: string) => { const arr = prop[k] as string[]; setProp({ ...prop, [k]: arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id] }); setMsg(''); };
   const ev = (prop.get.length || prop.getPicks.length) ? evaluateTrade(s, other, prop) : null;
@@ -199,20 +201,26 @@ function Trade({ pre }: { pre?: string }) {
   return <>
     {euro && <Card><span class="small muted">Ablöse: <input type="number" step={50000} min={0} value={prop.fee} style={{ width: 130 }} onInput={e => setProp({ ...prop, fee: Math.max(0, +(e.target as HTMLInputElement).value) })} /> {cur}</span></Card>}
     <div class="grid g2">
-      <Card title={`Du gibst · ${teamName(me)}`}><Slots teamId={me.id} ids={prop.give} picks={prop.givePicks} onAdd={() => setPick('give')} onRemove={(k, id) => toggle(k === 'p' ? 'give' : 'givePicks', id)} pickName={pickName} />
+      <Card title={`Du gibst · ${teamName(me)}`} right={<TeamBadge t={me} size={30} />}><div class="tside">
+        <div class="ttile"><div class="ttile-h">Spieler</div><Slots kind="p" teamId={me.id} ids={prop.give} onAdd={() => setPickSt({ side: 'give', kind: 'p' })} onRemove={id => toggle('give', id)} pickName={pickName} /></div>
+        <div class="ttile"><div class="ttile-h">Draft-Picks</div><Slots kind="k" teamId={me.id} ids={prop.givePicks} onAdd={() => setPickSt({ side: 'give', kind: 'k' })} onRemove={id => toggle('givePicks', id)} pickName={pickName} /></div>
+      </div>
         {prop.givePicks.map(id => s.picks.find(k => k.id === id)!).filter(k => k.round === 1 && k.originalTeam === s.userTeamId && s.teams[s.userTeamId].leagueId === 'NBA').map(k => <div class="small" style={{ marginTop: 6 }}><Icon e="🛡️" /> Schutz für {pickName(k.id)}: <Seg value={prop.prot?.[k.id] ?? k.prot ?? 0} onChange={v => { setProp({ ...prop, prot: { ...prop.prot, [k.id]: v } }); setMsg(''); }} options={PROTECTIONS.filter(n => !k.prot || (n > 0 && n >= k.prot)).map(n => [n, n ? `Top-${n}` : 'Ohne'] as [number, string])} />
           {(prop.prot?.[k.id] ?? k.prot) ? <span class="dim"> Landet er in den Top-{prop.prot?.[k.id] ?? k.prot}, behältst du ihn. Chance laut Co-GM: {Math.round(protChance(s, k, prop.prot?.[k.id] ?? k.prot ?? 0) * 100)} %. Um so viel sinkt sein Wert für den Partner.</span> : null}</div>)}
       </Card>
-      <Card title={`Du bekommst · ${teamName(ot)}`} right={<select value={other} onChange={e => { setOther((e.target as HTMLSelectElement).value); setProp({ give: prop.give, get: [], givePicks: prop.givePicks, getPicks: [], fee: 0 }); setMsg(''); }}>
+      <Card title="Du bekommst" right={<select value={other} onChange={e => { setOther((e.target as HTMLSelectElement).value); setProp({ give: prop.give, get: [], givePicks: prop.givePicks, getPicks: [], fee: 0 }); setMsg(''); }}>
           {Object.values(s.teams).filter(t => t.leagueId === me.leagueId && t.id !== me.id).sort((x, y) => teamName(x).localeCompare(teamName(y))).map(t => <option value={t.id}>{teamName(t)}</option>)}
-        </select>}><Slots teamId={other} ids={prop.get} picks={prop.getPicks} onAdd={() => setPick('get')} onRemove={(k, id) => toggle(k === 'p' ? 'get' : 'getPicks', id)} pickName={pickName} />
+        </select>}><div class="tside">
+        <div class="ttile"><div class="ttile-h">Spieler</div><Slots kind="p" teamId={other} ids={prop.get} onAdd={() => setPickSt({ side: 'get', kind: 'p' })} onRemove={id => toggle('get', id)} pickName={pickName} /></div>
+        <div class="ttile"><div class="ttile-h">Draft-Picks</div><Slots kind="k" teamId={other} ids={prop.getPicks} onAdd={() => setPickSt({ side: 'get', kind: 'k' })} onRemove={id => toggle('getPicks', id)} pickName={pickName} /></div>
+      </div>
         {euro && prop.get.length === 1 && <div class="small muted" style={{ marginTop: 8 }}>Geschätzte Ablöse/Buyout: <b>{fmtMoney(transferFee(s, s.players[prop.get[0]]), cur)}</b></div>}
       </Card>
     </div>
-    {pick && <Modal onClose={() => setPick(null)}><h3 style={{ marginTop: 0 }}>{pick === 'give' ? 'Spieler oder Pick abgeben' : `Von ${teamName(ot)} holen`}</h3>
-      <div style={{ maxHeight: '60vh', overflow: 'auto' }}>{plist(pick === 'give' ? me.id : other, pick)}
-        {(pick === 'give' ? myPicks : theirPicks).length > 0 && <div style={{ marginTop: 10 }}><div class="small muted">Draftpicks</div><div class="row wrap">{(pick === 'give' ? myPicks : theirPicks).map(p => { const k = pick === 'give' ? 'givePicks' : 'getPicks'; return <button class={`btn sm ${prop[k].includes(p.id) ? 'team' : ''}`} onClick={() => toggle(k, p.id)}>{pickName(p.id)}</button>; })}</div></div>}</div>
-      <div class="row" style={{ marginTop: 12 }}><div class="spacer" /><button class="btn primary" onClick={() => setPick(null)}>Fertig</button></div>
+    {pickSt && <Modal onClose={() => setPickSt(null)}><h3 style={{ marginTop: 0 }}>{pickSt.kind === 'p' ? (pick === 'give' ? 'Spieler abgeben' : `Spieler von ${teamName(ot)} holen`) : (pick === 'give' ? 'Draft-Picks abgeben' : `Draft-Picks von ${teamName(ot)}`)}</h3>
+      <div style={{ maxHeight: '60vh', overflow: 'auto' }}>{pickSt.kind === 'p' ? plist(pick === 'give' ? me.id : other, pick!) :
+        ((pick === 'give' ? myPicks : theirPicks).length ? <div class="row wrap">{(pick === 'give' ? myPicks : theirPicks).map(p => { const k = pick === 'give' ? 'givePicks' : 'getPicks'; return <button class={`btn ${prop[k].includes(p.id) ? 'team' : ''}`} onClick={() => toggle(k, p.id)}>{pickName(p.id)}</button>; })}</div> : <div class="muted">Keine Draft-Picks vorhanden.</div>)}</div>
+      <div class="row" style={{ marginTop: 12 }}><div class="spacer" /><button class="btn primary" onClick={() => setPickSt(null)}>Fertig</button></div>
     </Modal>}
     {me.leagueId === 'NBA' && (prop.give.length > 0 || prop.get.length > 0) && <CapCheck give={prop.give} get={prop.get} />}
     <div class="card sticky-actions row wrap">
@@ -352,10 +360,14 @@ function TradeFinder() {
       const r = suggestTrade(s, t.id, { give, get: [], givePicks: [], getPicks: [], fee: 0 });
       if (!r || !r.prop.get.length && !r.prop.getPicks.length) continue;
       const v = Math.max(0, ...r.prop.get.map(id => ov(s.players[id]))) * 3 + r.prop.get.reduce((a, id) => a + ov(s.players[id]), 0) + r.prop.getPicks.length * 3;
+      // Nicht jedes Team hat Interesse: Bedarf auf der Position und ein fester Zufall je Team und Paket
+      const need = give.some(id => rosterNeeds(s, t.id).some(n => n.pos === s.players[id].pos));
+      let h = 7; for (const c of t.id + give.join() + s.season) h = (h * 31 + c.charCodeAt(0)) | 0;
+      if (((h >>> 0) % 100) / 100 > (need ? 0.75 : 0.4)) continue;
       out.push({ team: t.id, prop: r.prop, v });
     }
     out.sort((a, b) => b.v - a.v);
-    setRes(out);
+    setRes(out.slice(0, 8));
   };
   const shown = (res ?? []).filter(r => need === 'all' || r.prop.get.some(id => s.players[id].pos === need));
   const pickName = (id: string) => { const k = s.picks.find(x => x.id === id)!; return `Pick ${k.season} R${k.round}${k.originalTeam !== k.owner ? ` (${s.teams[k.originalTeam].abbr})` : ''}`; };
@@ -371,31 +383,33 @@ function TradeFinder() {
       {closed && <div class="small warn" style={{ marginTop: 6 }}>Die Trade-Deadline ist vorbei.</div>}
     </Card>
     {res && <Card title={`Angebote (${shown.length})`}>
-      {shown.length === 0 && <div class="muted">Kein Team bietet etwas, das passt. Versuch es mit anderen Spielern oder ohne Positionswunsch.</div>}
-      {shown.map(r => { const t = s.teams[r.team]; return <div class="list-item finder-row">
-        <TeamLink t={t} />
-        <div class="finder-get">{r.prop.get.map(id => { const p = s.players[id]; return <span class="finder-p"><RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J. · {p.contract ? fmtMoney(p.contract.salary, cur) : ''}</span></span>; })}
+      {shown.length === 0 && <div class="muted">Gerade hat kein Team Interesse. Versuch es mit anderen Spielern, ohne Positionswunsch oder später noch einmal.</div>}
+      <div class="finder-grid">{shown.map(r => { const t = s.teams[r.team]; return <div class="finder-card">
+        <div class="row" style={{ gap: 8 }}><TeamBadge t={t} size={28} /><b class="ell">{teamName(t)}</b></div>
+        <div class="finder-get">{r.prop.get.map(id => { const p = s.players[id]; return <div class="finder-p"><Face p={p} colors={t.colors} size={36} /><div style={{ minWidth: 0 }}><div class="row" style={{ gap: 6 }}><RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a class="ell" href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a></div><div class="small muted">{s.season - p.born} J. · {p.contract ? fmtMoney(p.contract.salary, cur) : ''}</div></div></div>; })}
           {r.prop.getPicks.map(id => <span class="pill">{pickName(id)}</span>)}</div>
-        <div class="spacer" />
-        <button class="btn sm" onClick={() => { pendingTrade = { team: r.team, prop: r.prop }; go('/market/trade'); }}>Übernehmen</button>
-      </div>; })}
+        <button class="btn sm primary" style={{ marginTop: 'auto' }} onClick={() => { pendingTrade = { team: r.team, prop: r.prop }; go('/market/trade'); }}>Übernehmen</button>
+      </div>; })}</div>
     </Card>}
   </>;
 }
 
-/** Fünf feste, abgerundete Plätze je Seite: Spieler (Rating, Position, Alter, Gehalt) oder Draftpick. */
-function Slots({ teamId, ids, picks, onAdd, onRemove, pickName }: { teamId: string; ids: string[]; picks: string[]; onAdd: () => void; onRemove: (k: 'p' | 'k', id: string) => void; pickName: (id: string) => string }) {
+/** Feste, abgerundete Plätze: Spieler (Bild, Rating, Position, Alter, Gehalt) oder Draft-Picks. */
+function Slots({ kind, teamId, ids, onAdd, onRemove, pickName }: { kind: 'p' | 'k'; teamId: string; ids: string[]; onAdd: () => void; onRemove: (id: string) => void; pickName: (id: string) => string }) {
   const s = useGame();
-  const cur = s.leagues[s.teams[teamId].leagueId].currency;
-  const items: ({ k: 'p'; id: string } | { k: 'k'; id: string })[] = [...ids.map(id => ({ k: 'p' as const, id })), ...picks.map(id => ({ k: 'k' as const, id }))];
-  const n = Math.max(5, items.length + 1);
-  const sal = ids.reduce((a, id) => a + (s.players[id]?.contract?.salary ?? 0), 0);
+  const t = s.teams[teamId];
+  const cur = s.leagues[t.leagueId].currency;
+  const n = Math.max(kind === 'p' ? 4 : 2, ids.length + 1);
+  const sal = kind === 'p' ? ids.reduce((a, id) => a + (s.players[id]?.contract?.salary ?? 0), 0) : 0;
   return <div class="tslots">
-    {Array.from({ length: n }, (_, i) => { const it = items[i];
-      if (!it) return <button class="tslot empty" onClick={onAdd} aria-label="Spieler oder Pick hinzufügen"><Icon n="plus" size={18} /></button>;
-      if (it.k === 'k') return <div class="tslot"><span class="tslot-pick">Pick</span><b class="ell">{pickName(it.id)}</b><div class="spacer" /><button class="tslot-x" aria-label="Entfernen" onClick={() => onRemove('k', it.id)}><Icon n="close" size={14} /></button></div>;
-      const p = s.players[it.id];
-      return <div class="tslot"><RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a class="ell" href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span><div class="spacer" /><span class="small num muted">{p.contract ? fmtMoney(p.contract.salary, cur) : ''}</span><button class="tslot-x" aria-label="Entfernen" onClick={() => onRemove('p', it.id)}><Icon n="close" size={14} /></button></div>; })}
-    {ids.length > 0 && <div class="small muted" style={{ textAlign: 'right' }}>Gehalt gesamt: <b class="num">{fmtMoney(sal, cur)}</b></div>}
+    {Array.from({ length: n }, (_, i) => { const id = ids[i];
+      if (!id) return <button class="tslot empty" onClick={onAdd} aria-label={kind === 'p' ? 'Spieler hinzufügen' : 'Pick hinzufügen'}><Icon n="plus" size={18} /></button>;
+      if (kind === 'k') return <div class="tslot"><span class="tslot-pick">Pick</span><b class="ell">{pickName(id)}</b><div class="spacer" /><button class="tslot-x" aria-label="Entfernen" onClick={() => onRemove(id)}><Icon n="close" size={14} /></button></div>;
+      const p = s.players[id];
+      return <div class="tslot"><Face p={p} colors={t.colors} size={38} /><div style={{ minWidth: 0, flex: 1 }}>
+        <div class="row" style={{ gap: 6 }}><RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a class="ell" href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a></div>
+        <div class="small muted">{s.season - p.born} J. · {p.contract ? `${fmtMoney(p.contract.salary, cur)} bis ${p.contract.expires}` : 'ohne Vertrag'}</div></div>
+        <button class="tslot-x" aria-label="Entfernen" onClick={() => onRemove(id)}><Icon n="close" size={14} /></button></div>; })}
+    {sal > 0 && <div class="small muted" style={{ textAlign: 'right' }}>Gehalt gesamt: <b class="num">{fmtMoney(sal, cur)}</b></div>}
   </div>;
 }

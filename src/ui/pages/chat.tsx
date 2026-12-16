@@ -3,7 +3,8 @@ import { localConfig } from '../../world/chat';
 import { dec } from '../../world/format';
 import { useState, useRef, useEffect } from 'preact/hooks';
 import { useGame, commit } from '../store';
-import { Card, RB, Morale } from '../components';
+import { Card, RB, Morale, TeamBadge } from '../components';
+import { Face } from '../portraits';
 import { teamPlayers, teamName } from '../../world/state';
 import type { Player } from '../../engine/types';
 import { chatWithPlayer, INTENT_NAMES, type ChatResult } from '../../world/chat';
@@ -19,7 +20,7 @@ export function ChatPage({ id }: { id?: string }) {
   const hits = q.trim().length >= 2 ? Object.values(s.players).filter(x => x.teamId && s.teams[x.teamId]?.leagueId === 'NBA' || !x.teamId && !x.retired).filter(x => norm(`${x.firstName} ${x.lastName}`).includes(norm(q.trim()))).sort((a, b) => ov(b) - ov(a)).slice(0, 25) : null;
   const talked = Object.keys(s.chat).map(k => s.players[k]).filter(x => x && x.teamId !== s.userTeamId).slice(-8).reverse();
   const row = (x: Player) => <a href={`#/chat/${x.id}`} class="list-item" style={{ color: 'inherit', background: x.id === p?.id ? '#ffffff10' : undefined, borderRadius: 8 }}>
-    <RB v={ov(x)} size="sm" /><span class="ell">{x.firstName[0]}. {x.lastName}</span><div class="spacer" />{x.teamId === s.userTeamId ? <Morale p={x} /> : <span class="small muted">{x.teamId ? s.teams[x.teamId].abbr : 'FA'}</span>}
+    <Face p={x} colors={x.teamId ? s.teams[x.teamId].colors : ['#444', '#888']} size={34} /><span class="ell">{x.firstName[0]}. {x.lastName}</span><RB v={ov(x)} size="sm" /><div class="spacer" />{x.teamId === s.userTeamId ? <Morale p={x} /> : <span class="small muted">{x.teamId ? s.teams[x.teamId].abbr : 'FA'}</span>}
   </a>;
   if (!p) return <div class="empty">Kein Spieler.</div>;
   return <div class="grid g3" style={{ alignItems: 'start' }}>
@@ -54,11 +55,19 @@ export function ChatBox({ p, bare }: { p: Player; bare?: boolean }) {
   const keyInfo = s.settings.aiProvider === 'local' ? (loc.model ? `Lokale KI: ${loc.model}` : 'Lokale KI: noch kein Modell gewählt') : s.settings.apiKey ? (s.settings.aiProvider === 'templates' ? 'Textvorlagen' : 'KI aktiv') : 'Textvorlagen';
   const quick = own ? QUICK : QUICK_FOREIGN;
   return <div class={bare ? '' : 'card'}>
-    <div class="card-h" style={bare ? { paddingRight: 40 } : undefined}><h3>Gespräch mit {p.firstName} {p.lastName}</h3><div class="spacer" /><span class="small muted">{own ? <>Moral <Morale p={p} /> · </> : <>{p.teamId ? teamName(s.teams[p.teamId]) : 'Free Agent'} · </>}{keyInfo} · <a href="#/settings">Einstellungen</a></span></div>
+    {(() => { const tm = p.teamId ? s.teams[p.teamId] : null; const cols = tm ? tm.colors : ['#444', '#888']; return <div class="chat-head" style={{ ['--pc' as any]: cols[0], paddingRight: bare ? 40 : undefined }}>
+      <Face p={p} colors={cols} size={96} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div class="chat-name">{p.firstName} {p.lastName}</div>
+        <div class="row wrap" style={{ gap: 8, marginTop: 4 }}><span class="pos">{p.pos}</span>{tm ? <span class="row" style={{ gap: 6 }}><TeamBadge t={tm} size={20} /> {teamName(tm)}</span> : <span class="pill warn">Free Agent</span>}<span class="small muted">{s.season - p.born} Jahre</span>{p.jersey !== undefined && <span class="small muted">#{p.jersey}</span>}</div>
+        <div class="small muted" style={{ marginTop: 6 }}>{own ? <>Moral <Morale p={p} /> · </> : null}{keyInfo} · <a href="#/settings">Einstellungen</a></div>
+      </div>
+      <div style={{ textAlign: 'center' }}><RB v={ov(p)} size="lg" /><div class="small muted">OVR</div></div>
+    </div>; })()}
     <div class="chat" ref={box}>
       {log.length === 0 && <div class="muted small">{own ? `Schreib ${p.firstName} eine Nachricht. Lob, Kritik, Versprechen und Trost wirken sich auf die Moral aus, je nach Persönlichkeit.` : `${p.firstName} spielt nicht bei dir. Du kannst ausloten, ob ein Wechsel nach der Saison denkbar ist. Das Gespräch ändert nichts an seiner Moral.`}</div>}
-      {log.map(m => <div class={`bubble ${m.role}`}>{m.text}</div>)}
-      {busy && <div class="bubble player muted">schreibt…</div>}
+      {log.map(m => m.role === 'player' ? <div class="msg-row"><Face p={p} colors={p.teamId ? s.teams[p.teamId].colors : ['#444', '#888']} size={30} /><div class="bubble player">{m.text}</div></div> : <div class={`bubble ${m.role}`}>{m.text}</div>)}
+      {busy && <div class="msg-row"><Face p={p} colors={p.teamId ? s.teams[p.teamId].colors : ['#444', '#888']} size={30} /><div class="bubble player muted">{p.firstName} schreibt…</div></div>}
     </div>
     {last && own && <div class="small muted" style={{ margin: '6px 0' }}>Erkannt: <b>{INTENT_NAMES[last.intent]}</b> · Moral {last.delta >= 0 ? '+' : ''}{dec(last.delta, Number.isInteger(last.delta) ? 0 : 1)} · Antwort: {last.source === 'vorlage' ? 'Vorlage' : last.source}{last.error ? ` (KI-Fehler: ${last.error})` : ''}</div>}
     {last && !own && last.error && <div class="small warn" style={{ margin: '6px 0' }}>KI-Fehler: {last.error}. Antwort aus Vorlage.</div>}
