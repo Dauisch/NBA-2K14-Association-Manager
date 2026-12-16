@@ -2,7 +2,8 @@ import { Ratings2kCard } from '../ratings2k';
 import { ov, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
 import { OvrFixModal } from '../ovrfix';
-import { Face, setOwnImage } from '../portraits';
+import { Face } from '../portraits';
+import { FaceDialog } from '../face-dialog';
 import { dec } from '../../world/format';
 import { combineRank } from '../../world/combine';
 import { canLoan, loanOffers, loanOut, loanText } from '../../world/loan';
@@ -102,6 +103,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const [loanOpen, setLoanOpen] = useState(false);
   const [extOpen, setExtOpen] = useState(false);
   const [fixOpen, setFixOpen] = useState(false);
+  const [faceOpen, setFaceOpen] = useState(false);
   const stash = s.teams[s.userTeamId]?.leagueId === 'NBA';
   if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
   const team = p.teamId ? s.teams[p.teamId] : null;
@@ -117,7 +119,8 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
 
   return <div class="grid" style={{ gap: 14 }}>
     <div class="ph" style={{ ['--pc' as any]: colors[0] }}>
-      <label class="face-edit" title="Eigenes Bild wählen (bleibt nur in deinem Browser)"><Face p={p} colors={colors} size={150} /><span class="face-edit-btn"><Icon n="image" size={16} /></span><input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { await setOwnImage(p, f); toast('Bild gespeichert'); } }} /></label>
+      <button class="face-edit" style={{ background: 'none', border: 0, padding: 0 }} title="Spielerbild: hochladen oder mit ComfyUI erzeugen" onClick={() => setFaceOpen(true)}><Face p={p} colors={colors} size={150} /><span class="face-edit-btn"><Icon n="image" size={16} /></span></button>
+      {faceOpen && <FaceDialog s={s} p={p} onClose={() => setFaceOpen(false)} />}
       <div style={{ minWidth: 0 }}>
         <div class="row wrap" style={{ gap: 8 }}><h1 style={{ margin: 0, fontSize: 26 }}>{p.firstName} {p.lastName}</h1><span class="pos">{p.pos}</span>{p.youth && <span class="pill good">Jugend</span>}{p.injury && p.injury.daysOut > 0 && <span class="pill bad"><Icon e="✚" /> {injuryLabel(p.injury)}</span>}{p.transferListed && <span class="pill warn">Trade-Block</span>}{p.loan && <span class="pill" title={loanText(s, p)}>{p.loan.stash ? 'Rechte bei' : 'Leihe von'} {s.teams[p.loan.from]?.abbr}</span>}{p.teamId && captainOf(s, p.teamId)?.id === p.id && <span class="pill">Kapitän</span>}{avgGrade(p, s.season) !== null && <span class="pill" title="Durchschnittliche Spielnote dieser Saison">Ø Note {dec(avgGrade(p, s.season)!, 1)}</span>}</div>
         <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} /> {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}</div>
