@@ -1,6 +1,7 @@
 // 2K14-Karriere: Spielwelt aus einer NBA-2K14-Roster-Datei (.ROS) anlegen.
 // Die 42 Ratings aus 2K bleiben am Spieler (p.ext2k.r) und sind die Wahrheit; die Manager-Attribute werden daraus abgeleitet.
 import type { Player, Pos, Ratings, RatingKey, Injury } from '../engine/types';
+import { gameRating } from '../ros/ovr2k';
 import { POSITIONS } from '../engine/types';
 import { refreshPlayer } from '../engine/ratings';
 import { Rng, clamp } from '../engine/rng';
@@ -173,6 +174,26 @@ const injuryOf = (p: RosPlayer): Injury | null => {
 /** Verletzungsarten aus 2K14, soweit im Spiel abgelesen */
 const INJURY_NAMES: Record<number, string> = { 68: 'Wadenzerrung' };
 
+/** Genaue Dateiwerte für die 2K-OVR merken: gerundete Ratings (falls anders als r) und Größe. */
+export function exact2k(p: Player, rp: RosPlayer) {
+  if (!p.ext2k) return;
+  const g = rp.ratingsExact.map(x => gameRating(Math.round((x - 25) * 3)));
+  if (g.some((v, j) => v !== p.ext2k!.r[j])) p.ext2k.g = g; else delete p.ext2k.g;
+  p.ext2k.h = rp.heightCm;
+}
+
+/** Ältere Spielstände: genaue Werte aus der gemerkten Original-.ROS nachtragen. true = etwas geändert */
+export function refineFrom2k(players: Player[], ros: Uint8Array): boolean {
+  const file = readPlayers(parseRos(ros));
+  let n = 0;
+  for (const p of players) {
+    const i = p.ext2k?.idx ?? -1;
+    if (i < 0 || p.ext2k!.h !== undefined || !file[i]) continue;
+    exact2k(p, file[i]); n++;
+  }
+  return n > 0;
+}
+
 /** Ein Manager-Spieler aus einem Datei-Spieler. */
 export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng, salaryScale: number): Player {
   const pos: Pos = POSITIONS[rp.pos] ?? 'SF';
@@ -190,6 +211,7 @@ export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng
   const years = rp.contract.length;
   p.contract = years ? { salary: Math.round((rp.contract[0] * salaryScale) / 10000) * 10000, expires: season + years - 1 } : null;
   p.ext2k = { idx: rp.index, asa: rp.asaId, r, pt: rp.portrait };
+  exact2k(p, rp);
   return p;
 }
 

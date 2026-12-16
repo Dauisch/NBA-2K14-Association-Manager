@@ -91,4 +91,5 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
 - ✓ Campus (Management → Campus): Schrägansicht aller Einrichtungen, neu Rekrutierungszentrum (genauere Potenzial-Einschätzung), Fanzone (Fanartikel, Stimmung), Spielerunterkunft (Moral, Free Agents).
 - ✓ Aufräumen: Hilfe ohne EuroLeague/BBL/Nationalteams, Ligafilter und Nationalteam-Reiter nur bei mehreren Ligen. Wurfkarte: Gast links.
 - ✓ BM-Sync: Verlängerung wird übernommen, wenn der fünfte Abschnitt die Punkte genau ergänzt (ungeprüft, braucht ein Spiel mit OT).
-- Offen: OVR aus dem Speicher (braucht eine Live-Runde mit Luis), Adressen nach 2K-Neustart (zeigt sich beim nächsten Spiel), Englisch, 3–4-Team-Trades.
+- ✓ 16.12. abends: OVR exakt aus dem Spielcode (src/ros/ovr2k.ts, 77/77 abgelesene Werte gleich), keine Live-Runde mehr nötig.
+- Offen: Adressen nach 2K-Neustart (zeigt sich beim nächsten Spiel), Englisch, 3–4-Team-Trades.

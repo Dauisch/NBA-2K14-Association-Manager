@@ -1,4 +1,5 @@
 import { teamName } from '../world/state';
+import { refineFrom2k } from '../world/ext2k';
 // Globaler Spielzustand + Speichern (IndexedDB) + Hash-Router.
 import { useEffect, useState } from 'preact/hooks';
 import { get, set, del } from 'idb-keyval';
@@ -77,6 +78,13 @@ async function doSave() {
 export async function loadGame(id: string): Promise<boolean> {
   const s = await unpackState(await get(`save:${id}`));
   if (!s) return false;
+  // 2K14: genaue Dateiwerte für die OVR aus der gemerkten .ROS nachtragen (Spielstände vor dem 16.12.)
+  if (s.ext2k && Object.values(s.players).some(p => p.ext2k && p.ext2k.idx >= 0 && p.ext2k.h === undefined)) {
+    try {
+      const ros = await get<Uint8Array>(`bm-ros-src-${s.saveId}`);
+      if (ros) refineFrom2k(Object.values(s.players), ros);
+    } catch { /* ohne Original bleibt die Rechnung mit den ganzen Werten */ }
+  }
   setState(s);
   await set('lastSave', id);
   return true;
