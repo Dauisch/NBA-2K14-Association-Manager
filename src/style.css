@@ -592,3 +592,16 @@ a.date-chip { color: #ffffffd9; }
 .finder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .finder-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: #ffffff08; border: 1px solid #ffffff12; }
 .finder-get { gap: 8px; }
+.pick-list { display: flex; flex-direction: column; }
+.pick-list > .pick-row, .modal .pick-list > label.pick-row { display: grid !important; grid-template-columns: 28px 44px 40px minmax(0, 1fr) 52px 96px; align-items: center; gap: 8px; padding: 8px 6px; border-bottom: 1px solid #ffffff0d; cursor: pointer; border-radius: 8px; }
+.pick-row:hover { background: #ffffff08; }
+.pick-row.on { background: #7c4dff22; }
+.pick-row .r { text-align: right; }
+.pick-head { cursor: default; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--muted, #9aa); position: sticky; top: 0; background: var(--panel, #161a22); }
+.pick-head:hover { background: var(--panel, #161a22); }
+.capbox { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #ffffff06; border: 1px solid #ffffff10; display: flex; flex-direction: column; gap: 8px; }
+.capbox-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.capbar { position: relative; height: 10px; border-radius: 6px; background: #ffffff10; overflow: visible; }
+.capbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #7c4dff99; }
+.capbar i.after { background: transparent; border: 2px solid #fff; }
+.capmark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ffd25a; }

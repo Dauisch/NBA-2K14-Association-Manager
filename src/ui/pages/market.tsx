@@ -192,19 +192,21 @@ function Trade({ pre }: { pre?: string }) {
   const myPicks = s.picks.filter(p => p.owner === me.id), theirPicks = s.picks.filter(p => p.owner === other);
   const pickName = (id: string) => { const p = s.picks.find(x => x.id === id)!; return `${p.season} R${p.round}${p.originalTeam !== p.owner ? ` (${s.teams[p.originalTeam].abbr})` : ''}${p.prot ? `${p.prot}` : ''}`; };
   const euro = me.leagueId !== 'NBA' || ot.leagueId !== 'NBA';
-  const plist = (teamId: string, k: 'give' | 'get') => teamPlayers(s, teamId).filter(p => !p.youth || k === 'give').sort((a, b) => ov(b) - ov(a)).map(p =>
-    <label class="list-item" style={{ cursor: 'pointer', background: (prop[k] as string[]).includes(p.id) ? '#ffffff10' : undefined }}>
+  const plist = (teamId: string, k: 'give' | 'get') => <div class="pick-list">
+    <div class="pick-row pick-head"><span /><span>OVR</span><span>Pos</span><span>Spieler</span><span class="r">Alter</span><span class="r">Gehalt</span></div>
+    {teamPlayers(s, teamId).filter(p => !p.youth || k === 'give').sort((a, b) => ov(b) - ov(a)).map(p =>
+    <label class={`pick-row ${(prop[k] as string[]).includes(p.id) ? 'on' : ''}`}>
       <input type="checkbox" checked={(prop[k] as string[]).includes(p.id)} onChange={() => toggle(k, p.id)} />
-      <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small dim">{s.season - p.born} J.</span><div class="spacer" />
-      <span class="small num muted">{p.contract ? fmtMoney(p.contract.salary, s.leagues[s.teams[teamId].leagueId].currency) : ''}</span>
-    </label>);
+      <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><span class="ell">{p.firstName} {p.lastName}</span><span class="r num muted">{s.season - p.born}</span>
+      <span class="r num muted">{p.contract ? fmtMoney(p.contract.salary, s.leagues[s.teams[teamId].leagueId].currency) : ''}</span>
+    </label>)}</div>;
   return <>
     {euro && <Card><span class="small muted">Ablöse: <input type="number" step={50000} min={0} value={prop.fee} style={{ width: 130 }} onInput={e => setProp({ ...prop, fee: Math.max(0, +(e.target as HTMLInputElement).value) })} /> {cur}</span></Card>}
     <div class="grid g2">
       <Card title={`Du gibst · ${teamName(me)}`} right={<TeamBadge t={me} size={30} />}><div class="tside">
         <div class="ttile"><div class="ttile-h">Spieler</div><Slots kind="p" teamId={me.id} ids={prop.give} onAdd={() => setPickSt({ side: 'give', kind: 'p' })} onRemove={id => toggle('give', id)} pickName={pickName} /></div>
         <div class="ttile"><div class="ttile-h">Draft-Picks</div><Slots kind="k" teamId={me.id} ids={prop.givePicks} onAdd={() => setPickSt({ side: 'give', kind: 'k' })} onRemove={id => toggle('givePicks', id)} pickName={pickName} /></div>
-      </div>
+      </div><CapBox teamId={me.id} out={prop.give} inn={prop.get} />
         {prop.givePicks.map(id => s.picks.find(k => k.id === id)!).filter(k => k.round === 1 && k.originalTeam === s.userTeamId && s.teams[s.userTeamId].leagueId === 'NBA').map(k => <div class="small" style={{ marginTop: 6 }}><Icon e="🛡️" /> Schutz für {pickName(k.id)}: <Seg value={prop.prot?.[k.id] ?? k.prot ?? 0} onChange={v => { setProp({ ...prop, prot: { ...prop.prot, [k.id]: v } }); setMsg(''); }} options={PROTECTIONS.filter(n => !k.prot || (n > 0 && n >= k.prot)).map(n => [n, n ? `Top-${n}` : 'Ohne'] as [number, string])} />
           {(prop.prot?.[k.id] ?? k.prot) ? <span class="dim"> Landet er in den Top-{prop.prot?.[k.id] ?? k.prot}, behältst du ihn. Chance laut Co-GM: {Math.round(protChance(s, k, prop.prot?.[k.id] ?? k.prot ?? 0) * 100)} %. Um so viel sinkt sein Wert für den Partner.</span> : null}</div>)}
       </Card>
@@ -213,7 +215,7 @@ function Trade({ pre }: { pre?: string }) {
         </select>}><div class="tside">
         <div class="ttile"><div class="ttile-h">Spieler</div><Slots kind="p" teamId={other} ids={prop.get} onAdd={() => setPickSt({ side: 'get', kind: 'p' })} onRemove={id => toggle('get', id)} pickName={pickName} /></div>
         <div class="ttile"><div class="ttile-h">Draft-Picks</div><Slots kind="k" teamId={other} ids={prop.getPicks} onAdd={() => setPickSt({ side: 'get', kind: 'k' })} onRemove={id => toggle('getPicks', id)} pickName={pickName} /></div>
-      </div>
+      </div><CapBox teamId={other} out={prop.get} inn={prop.give} />
         {euro && prop.get.length === 1 && <div class="small muted" style={{ marginTop: 8 }}>Geschätzte Ablöse/Buyout: <b>{fmtMoney(transferFee(s, s.players[prop.get[0]]), cur)}</b></div>}
       </Card>
     </div>
@@ -411,5 +413,31 @@ function Slots({ kind, teamId, ids, onAdd, onRemove, pickName }: { kind: 'p' | '
         <div class="small muted">{s.season - p.born} J. · {p.contract ? `${fmtMoney(p.contract.salary, cur)} bis ${p.contract.expires}` : 'ohne Vertrag'}</div></div>
         <button class="tslot-x" aria-label="Entfernen" onClick={() => onRemove(id)}><Icon n="close" size={14} /></button></div>; })}
     {sal > 0 && <div class="small muted" style={{ textAlign: 'right' }}>Gehalt gesamt: <b class="num">{fmtMoney(sal, cur)}</b></div>}
+  </div>;
+}
+
+/** Cap-Übersicht je Team: Gehälter jetzt und nach dem Trade, Platz unter Cap, Tax-Grenze und Aprons. */
+function CapBox({ teamId, out, inn }: { teamId: string; out: string[]; inn: string[] }) {
+  const s = useGame();
+  const t = s.teams[teamId], lg = s.leagues[t.leagueId], cur = lg.currency;
+  const sal = (ids: string[]) => ids.reduce((a, id) => a + (s.players[id]?.contract?.salary ?? 0), 0);
+  const now = payroll(s, teamId), after = now - sal(out) + sal(inn);
+  const cap = t.leagueId === 'NBA' ? lg.salaryCap : t.finances.budget;
+  const lines: [string, number][] = t.leagueId === 'NBA' ? [['Cap', cap], ['Luxussteuer', taxLine(s)], ['1. Apron', apron1(s)], ['2. Apron', apron2(s)]] : [['Budget', cap]];
+  const max = Math.max(after, now, ...lines.map(l => l[1])) * 1.05;
+  const status = (v: number) => t.leagueId !== 'NBA' ? (v <= cap ? 'im Budget' : 'über Budget') : v <= cap ? 'unter dem Cap' : v <= taxLine(s) ? 'über dem Cap' : v <= apron1(s) ? 'zahlt Luxussteuer' : v <= apron2(s) ? 'über dem 1. Apron' : 'über dem 2. Apron';
+  const changed = out.length + inn.length > 0;
+  return <div class="capbox">
+    <div class="capbox-row"><span class="muted small">Gehälter</span><b class="num">{fmtMoney(now, cur)}</b>{changed && <><span class="muted small">nach dem Trade</span><b class={`num ${after > now ? 'warn' : 'good'}`}>{fmtMoney(after, cur)}</b></>}</div>
+    <div class="capbar">
+      <i style={{ width: `${Math.min(100, now / max * 100)}%` }} />
+      {changed && <i class="after" style={{ width: `${Math.min(100, after / max * 100)}%` }} />}
+      {lines.map(([l, v]) => <span class="capmark" style={{ left: `${v / max * 100}%` }} title={`${l}: ${fmtMoney(v, cur)}`} />)}
+    </div>
+    <div class="capbox-row small">
+      <span>{(changed ? cap - after : cap - now) >= 0 ? <>Cap Space <b class="good num">{fmtMoney((changed ? cap - after : cap - now), cur)}</b></> : <>Kein Cap Space <span class="muted">({fmtMoney(-(changed ? cap - after : cap - now), cur)} drüber)</span></>}</span>
+      <span class="muted">· {status(changed ? after : now)}</span>
+    </div>
+    {t.leagueId === 'NBA' && <div class="small dim">Gelbe Striche: Cap {fmtMoney(cap, cur)}, Luxussteuer, 1. und 2. Apron</div>}
   </div>;
 }
