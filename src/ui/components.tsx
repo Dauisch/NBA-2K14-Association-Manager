@@ -35,7 +35,15 @@ export function ov(p: Player): number {
 export const ovOff = (p: Player) => ov(p) - p.ovr;
 /** Rating auf einer Position, auf der 2K-Skala: auf der eigenen Position = 2K-OVR, sonst um den internen Positionsunterschied verschoben. */
 export const ovAt = (p: Player, pos: Pos) => Math.max(25, Math.min(99, ov(p) + posRating(p.ratings, p.heightCm, pos) - posRating(p.ratings, p.heightCm, p.pos)));
-export const dayShown = (p: Player) => Math.max(25, Math.min(99, dayRating(p) + ovOff(p)));
+// 2K14: „Heute“ = OVR, die 2K nach dem Export mit Tagesform zeigt (Ratings mit Form verschoben, dann die 2K-Formel)
+const DAY = new Map<string, { k: string; v: number }>();
+export function dayShown(p: Player): number {
+  const s = getState();
+  if (!s?.ext2k || !p.ext2k) return Math.max(25, Math.min(99, dayRating(p) + ovOff(p)));
+  const k = `${ov(p)}|${dayRating(p)}|${p.ovr}`; const c = DAY.get(p.id);
+  if (c && c.k === k) return c.v;
+  const v = ovrIn2k(s, p, true) ?? ov(p); DAY.set(p.id, { k, v }); return v;
+}
 export function potShown(s: GameState, p: Player): [number, number] {
   const [lo, hi] = potRange(s, p); const d = ovOff(p);
   return [Math.min(99, lo + d), Math.min(99, hi + d)];
