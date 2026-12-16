@@ -5,6 +5,20 @@ import { advanceDay, allLeaguesDone, nextUserGame, userSeasonOver, pendingPlayof
 import { enterOffseason } from '../world/manage';
 import type { Game } from '../world/state';
 import { commit, getState, go } from './store';
+import { resolveEvent } from '../world/events';
+
+/** Optionen, die die KI beim Durchlaufen „Bis Saisonende“ nie wählt (riskant oder hart). */
+const AVOID = /^(list|reqDeny|leapBlock|ignore|pressRefs|jerseyNo|sponsorNo)$|\|(scold|push|play|ignore)\|/;
+/** „Bis Saisonende“: offene Entscheidungen trifft die KI (erste vernünftige Option). */
+function autoDecide(s: NonNullable<ReturnType<typeof getState>>) {
+  for (const m of s.inbox) {
+    const ev = m.event;
+    if (!ev || ev.done || !ev.choices.length) continue;
+    const i = Math.max(0, ev.choices.findIndex(c => !AVOID.test(c.effect)));
+    resolveEvent(s, m, i);
+    if (ev.result) ev.result = `Automatisch entschieden: ${ev.choices[i].label}. ${ev.result}`;
+  }
+}
 
 export type RunMode = 'next' | 'day' | 'week' | 'month' | 'season';
 let running = false;
@@ -42,7 +56,9 @@ export async function runSim(mode: RunMode, onProgress?: (txt: string) => void, 
     const limit = mode === 'day' ? 1 : mode === 'week' ? 7 : mode === 'month' ? 30 : 400;
     let n = 0;
     lastStop = '';
-    const smart = (mode === 'week' || mode === 'month' || mode === 'season') && s.settings.stopOnEvents !== false;
+    // „Bis Saisonende“ läuft ohne Unterbrechung durch (Luis 16.12.), Entscheidungen trifft die KI
+    const full = mode === 'season';
+    const smart = (mode === 'week' || mode === 'month') && s.settings.stopOnEvents !== false;
     while (n < limit && !cancel) {
       if (stopBeforeGame) { const ng = nextUserGame(s); if (ng && ng.day <= s.day) break; }
       if (allLeaguesDone(s)) { enterOffseason(s); commit(true); go('/offseason'); break; }
@@ -51,7 +67,8 @@ export async function runSim(mode: RunMode, onProgress?: (txt: string) => void, 
       const rep = advanceDay(s);
       n++;
       if (s.fired) { lastStop = 'Du bist entlassen'; if (rep.userGame) last = rep.userGame; go('/board'); break; }
-      if (mode !== 'day' && s.settings.stopOnEvents !== false) {
+      if (full) autoDecide(s);
+      if (mode !== 'day' && !full && s.settings.stopOnEvents !== false) {
         const dl = deadlineStatus(s);
         if (dl.left === 0 && dl.open && s.leagues[s.teams[s.userTeamId].leagueId].phase === 'regular') { lastStop = 'Heute ist Trade-Deadline-Tag'; if (rep.userGame) last = rep.userGame; go('/deadline'); break; }
       }
