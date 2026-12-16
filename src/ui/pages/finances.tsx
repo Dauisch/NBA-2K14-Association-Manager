@@ -67,13 +67,9 @@ export function FinancesPage() {
     </div>
     <ArenaCard />
     <NamingCard />
-    <Card title="Einrichtungen">
-      <div class="grid g2" style={{ gap: 10 }}>{(Object.keys(FACILITIES) as FacilityKey[]).map(k => { const lv = facilities(t)[k]; const cost = upgradeCost(t, k); const fi = FACILITIES[k]; return <div class="fac">
-        <div class="row" style={{ justifyContent: 'space-between' }}><b class="row" style={{ gap: 6 }}><Icon e={fi.icon} /> {fi.name}</b><span class="stars">{'★'.repeat(lv)}<span class="dim">{'★'.repeat(MAX_LEVEL - lv)}</span></span></div>
-        <div class="small muted">{fi.effect}{k === 'youth' && t.leagueId === 'NBA' ? ' – in der NBA ohne Wirkung' : ''}</div>
-        {lv < MAX_LEVEL ? <button class="btn sm" disabled={f.cash < cost} onClick={() => { const e = upgradeFacility(s, k); if (e) toast(e); else { toast(`${fi.name} ausgebaut`); commit(); } }}><Icon e="⬆️" /> Ausbauen · {fmtMoney(cost, cur)}</button> : <span class="small good">Höchste Stufe</span>}
-      </div>; })}</div>
-      <div class="small dim" style={{ marginTop: 8 }}>Ausbau kostet einmalig vom Kontostand. Ausbauten über das Ausgangsniveau hinaus erhöhen die Betriebskosten (aktuell +{fmtMoney(facilityUpkeep(t) * 12, cur)} pro Jahr).</div>
+    <Card title="Einrichtungen" right={<a class="btn sm primary" href="#/campus">Zum Campus</a>}>
+      <div class="row wrap" style={{ gap: 8 }}>{(Object.keys(FACILITIES) as FacilityKey[]).filter(k => !(k === 'youth' && t.leagueId === 'NBA')).map(k => <a class="pill" href="#/campus">{FACILITIES[k].name} {facilities(t)[k]}/{MAX_LEVEL}</a>)}</div>
+      <div class="small dim" style={{ marginTop: 8 }}>Ausbauten über das Ausgangsniveau erhöhen die Betriebskosten (aktuell +{fmtMoney(facilityUpkeep(t) * 12, cur)} pro Jahr).</div>
     </Card>
   </div>;
 }

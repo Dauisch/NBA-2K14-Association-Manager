@@ -57,16 +57,18 @@ export function buildResult(lines: [Line2k[], Line2k[]], players: Record<string,
     const top = [...box[w]].sort((a, b) => b.pts - a.pts)[0];
     if (top) { top.pts++; top.ftm++; top.fta = Math.max(top.fta, top.ftm); score[w]++; }
   }
-  // Viertel: aus 2K (BM-Sync) anteilig hochgerechnet, sonst gleichmäßig verteilt
+  // Viertel: aus 2K (BM-Sync) anteilig hochgerechnet, sonst gleichmäßig verteilt. Verlängerung nur, wenn beide Teams einen fünften Abschnitt haben.
+  const nq = q2k && q2k[0].length > 4 && q2k[1].length > 4 ? 5 : 4;
   const quarters = score.map((sc, i) => {
-    const raw = q2k?.[i]; const sum = raw ? raw.reduce((a, b) => a + b, 0) : 0;
+    const raw = q2k?.[i]; const sum = raw ? raw.slice(0, nq).reduce((a, b) => a + b, 0) : 0;
     if (!raw || raw.length < 4 || sum <= 0) { const q = Math.floor(sc / 4); return [q, q, q, sc - 3 * q]; }
-    const q = raw.slice(0, 4).map(v => Math.round((v / sum) * sc)); q[3] += sc - q.reduce((a, b) => a + b, 0);
-    if (q[3] < 0) { q[2] += q[3]; q[3] = 0; }
+    const q = raw.slice(0, nq).map(v => Math.round((v / sum) * sc)); q[nq - 1] += sc - q.reduce((a, b) => a + b, 0);
+    for (let k = nq - 1; k > 0 && q[k] < 0; k--) { q[k - 1] += q[k]; q[k] = 0; }
     return q;
   }) as [number[], number[]];
+  const ot = quarters[0].length > 4 && quarters[1].length > 4 ? quarters[0].length - 4 : 0;
   const poss = box.map(b => Math.round(b.reduce((a, x) => a + x.fga - x.orb + x.tov + 0.44 * x.fta, 0))) as [number, number];
-  return { score, quarters, ot: 0, box, poss, pbp: [], shots: [], coach: [], injuries: [] };
+  return { score, quarters, ot, box, poss, pbp: [], shots: [], coach: [], injuries: [] };
 }
 
 // ---------- Screenshot-Import (Texterkennung) ----------

@@ -117,10 +117,10 @@ export function ShotChart({ shots, color }: { shots: ShotEvent[]; color: string 
 }
 
 const ZONES: [Zone, string][] = [['rim', 'Am Korb'], ['paint', 'Zone'], ['mid', 'Mitteldistanz'], ['c3', 'Corner-Dreier'], ['ab3', 'Dreier oben']];
-/** Ganzes Feld quer: Heimteam wirft auf den linken Korb, Gastteam auf den rechten (Luis 13.12.). */
+/** Ganzes Feld quer: Gast wirft auf den linken Korb, Heim auf den rechten (wie überall: Gast links, Heim rechts). */
 export function FullCourtChart({ shots, colors, show }: { shots: ShotEvent[]; colors: [string, string]; show: [boolean, boolean] }) {
   const L = 28, B = 15, k = 20, W = L * k, H = B * k;
-  const px = (sh: ShotEvent) => (sh.side === 0 ? sh.y : L - sh.y) * k, py = (sh: ShotEvent) => (B / 2 + (sh.side === 0 ? -sh.x : sh.x)) * k;
+  const px = (sh: ShotEvent) => (sh.side === 1 ? sh.y : L - sh.y) * k, py = (sh: ShotEvent) => (B / 2 + (sh.side === 1 ? -sh.x : sh.x)) * k;
   const half = (left: boolean) => { const X = (d: number) => (left ? d : L - d) * k, Y = (d: number) => (B / 2 + d) * k, sw = left ? 1 : 0;
     return <g>
       <rect x={Math.min(X(0), X(5.8))} y={Y(-2.45)} width={5.8 * k} height={4.9 * k} />
@@ -154,7 +154,7 @@ function ShotsTab({ shots, h, a }: { shots: ShotEvent[]; h: Team; a: Team }) {
     <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}>
       <Seg value={q} onChange={setQ} options={[[0, 'Ganzes Spiel'], ...qs.map(n => [n, n <= 4 ? `Q${n}` : `OT${n - 4}`] as [number, string])]} />
       <div class="spacer" />
-      <Seg value={side} onChange={setSide} options={[['both', 'Beide'], ['0', h.abbr], ['1', a.abbr]]} />
+      <Seg value={side} onChange={setSide} options={[['both', 'Beide'], ['1', `${a.abbr} (G)`], ['0', `${h.abbr} (H)`]]} />
     </div>
     <Card><FullCourtChart shots={xs} colors={[h.colors[0], colA]} show={[side !== '1', side !== '0']} /></Card>
     <div class="grid g2">{([1, 0] as const).map(sd => { const t = sd ? a : h;

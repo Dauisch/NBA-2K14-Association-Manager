@@ -122,7 +122,7 @@ public static class BmSync {
       long blk = stat + t * TEAMB;
       var bs = Read(blk, ROWS + 12 * ROW); var bt = Read(tab + t * 12 * ENT, 12 * ENT);
       if (bs == null || bt == null) return null;
-      int tot = 0; var q = new int[4]; var pl = new StringBuilder();
+      int tot = 0; var q = new int[4]; int ot1 = 0; var pl = new StringBuilder();
       uint teamPtr = 0;
       for (int k = 0; k < 12; k++) {
         uint obj = BitConverter.ToUInt32(bs, 4 * k);
@@ -131,6 +131,7 @@ public static class BmSync {
         int e = k * ENT;
         int pts = (int)BitConverter.ToUInt32(bt, e);
         for (int i = 0; i < 4; i++) q[i] += (int)BitConverter.ToUInt32(bt, e + 0x5C * (i + 1));
+        { uint o = BitConverter.ToUInt32(bt, e + 0x5C * 5); if (o < 60) ot1 += (int)o; } // vermutlich Verlaengerung (ungeprueft)
         double sec = BitConverter.ToSingle(bt, e + 0x32C); if (double.IsNaN(sec) || sec < 0 || sec > 36000) sec = 0;
         int on = BitConverter.ToUInt16(bt, e + 0x330);
         int fga = V(bs, r, 0x12), fgm = V(bs, r, 0x14), fa = V(bs, r, 0x16), fm = V(bs, r, 0x18), tpa = V(bs, r, 0x20), tpm = V(bs, r, 0x22);
@@ -152,7 +153,8 @@ public static class BmSync {
       }
       if (t == 0) ptsA = tot; else ptsB = tot;
       if (t > 0) sb.Append(',');
-      sb.Append("{\"pts\":").Append(tot).Append(",\"q\":[").Append(q[0]).Append(',').Append(q[1]).Append(',').Append(q[2]).Append(',').Append(q[3]).Append("],\"team\":").Append(teamPtr).Append(",\"players\":[").Append(pl).Append("]}");
+      bool ot = q[0] + q[1] + q[2] + q[3] < tot && q[0] + q[1] + q[2] + q[3] + ot1 == tot;
+      sb.Append("{\"pts\":").Append(tot).Append(",\"q\":[").Append(q[0]).Append(',').Append(q[1]).Append(',').Append(q[2]).Append(',').Append(q[3]); if (ot) sb.Append(',').Append(ot1); sb.Append("],\"team\":").Append(teamPtr).Append(",\"players\":[").Append(pl).Append("]}");
     }
     sb.Append("]");
     fp = fh.ToString("X8");

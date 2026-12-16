@@ -186,6 +186,7 @@ export function monthlyFinances(s: GameState, months = 1) {
     // Tickets 30 %, Catering 5 % (nach Zuschauern), TV 40 %, Sponsoren 17 %, Fanartikel 8 % (nach Stars und Preis)
     const tickets = base * 0.30 * mood * tk.factor, tv = base * 0.4, sponsor = base * 0.17 * mood + namingMonth(t, months);
     const mc = merchMonth(s, t, base, mood, starMean[t.leagueId]), ct = cateringMonth(t, base, (tk.factor / tk.ratio) * mood);
+    mc.revenue *= 1 + facBonus(t, 'fanzone') * 0.06; // Fanzone
     const revenue = tickets + tv + sponsor + mc.revenue + ct.revenue;
     const sal = months * (payroll(s, t.id) + twoWayPay(s, t.id)) / 12, stf = months * staffCost(s, t.id) / 12, ops = months * (t.finances.budget * 0.01 + facilityUpkeep(t));
     const expenses = sal + stf + ops;
@@ -194,7 +195,8 @@ export function monthlyFinances(s: GameState, months = 1) {
     t.fanMood = clamp(t.fanMood - (tk.ratio - 1) * 3 * months - ((t.finances.merch ?? 1) - 1) * 0.8 * months - ((t.finances.catering ?? 1) - 1) * 1.2 * months, 5, 100); // teure Tickets/Fanartikel/Catering kosten Sympathie
     t.finances.revenue += revenue; t.finances.expenses += expenses;
     t.finances.cash += revenue - expenses;
-    t.fanMood = clamp(t.fanMood + (pct - 0.5) * 10 + facBonus(t, 'arena') * 0.6 * months + (t.id !== s.userTeamId ? (55 - t.fanMood) * 0.03 * months : 0), 5, 100); // KI-Fans pendeln langsam zur Mitte
+    if (t.id === s.userTeamId) for (const p of teamPlayers(s, t.id)) p.morale = clamp(p.morale + facBonus(t, 'housing') * 0.5 * months, 0, 100); // Spielerunterkunft
+    t.fanMood = clamp(t.fanMood + (pct - 0.5) * 10 + facBonus(t, 'arena') * 0.6 * months + facBonus(t, 'fanzone') * 0.3 * months + (t.id !== s.userTeamId ? (55 - t.fanMood) * 0.03 * months : 0), 5, 100); // KI-Fans pendeln langsam zur Mitte
     if (months === 1 && t.id === s.userTeamId && row && row.w + row.l >= 5) {
       const e = s.board.expectation;
       const target = e === 'Meistertitel' ? 0.7 : e === 'Halbfinale erreichen' ? 0.62 : e === 'Playoffs erreichen' ? 0.53 : e === 'Um die Playoffs kämpfen' ? 0.45 : 0.35;
