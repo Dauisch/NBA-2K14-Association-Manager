@@ -10,7 +10,8 @@ import { Face, setOwnImage, ownKey, usePortraitStatus, slotOf, writePortrait2k, 
 import { readHeadFace, writeHeadFace, FACE_SIZE } from '../ros/heads';
 import { warpFace, type Pt } from '../world/headface';
 import { landmarks } from './landmarks';
-import { localConfig, localModels, localVision, parseJsonLoose } from '../world/chat';
+import { localConfig, localModels, localVision, localCanSee, parseJsonLoose } from '../world/chat';
+import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, DESCRIBE_PROMPT, comparePrompt, type ComfyCfg, type Traits } from '../world/comfy';
 
 const extraKey = (p: Player) => `bm-comfy-x-${ownKey(p)}`;
@@ -113,7 +114,11 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   const [conn, setConn] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
-  const [ref1, setRef1] = useState<File | null>(null);
+  const [ref1, setRef1Raw] = useState<File | null>(null);
+  const refKey = `bm-ref-${ownKey(p)}`;
+  /** Referenzfoto je Spieler merken: gilt für ComfyUI (Bild 1) und für die Merkmal-Erkennung */
+  const setRef1 = (f: File | null) => { setRef1Raw(f); (f ? idbSet(refKey, f) : idbDel(refKey)).catch(() => { /* egal */ }); };
+  useEffect(() => { idbGet(refKey).then(f => { if (f instanceof Blob) setRef1Raw(f as File); }).catch(() => { /* keins */ }); }, [refKey]);
   const [ref2, setRef2] = useState<File | null>(null);
   const [useTpl, setUseTpl] = useState(true);
   const [traits, setTraits] = useState<Traits>(() => { const v = localStorage.getItem(extraKey(p)) ?? ''; try { const j = JSON.parse(v); if (j && typeof j === 'object') return j; } catch { /* alter Freitext */ } return v ? { free: v } : {}; });
@@ -123,6 +128,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   const [vModel, setVModel] = useState(() => localStorage.getItem('bm-vision-model') ?? '');
   const [models, setModels] = useState<string[]>([]);
   const [aiNote, setAiNote] = useState('');
+  const [canSee, setCanSee] = useState<boolean | null>(null);
   const [aiBusy, setAiBusy] = useState('');
   const [comfyOpen, setComfyOpen] = useState(() => !!localStorage.getItem('bm-comfy'));
 
@@ -142,7 +148,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
     try {
       localStorage.setItem(extraKey(p), JSON.stringify(traits));
       const imgs: string[] = [];
-      if (slots > 0 && ref1) imgs.push(await comfyUpload(cfg, ref1, `bm_${ownKey(p)}_1.${ref1.name.split('.').pop() || 'png'}`));
+      if (slots > 0 && ref1) imgs.push(await comfyUpload(cfg, ref1, `bm_${ownKey(p)}_1.${(ref1.name ?? '').split('.').pop() || 'png'}`));
       if (slots > 1 && ref2) imgs.push(await comfyUpload(cfg, ref2, `bm_${ownKey(p)}_2.${ref2.name.split('.').pop() || 'png'}`));
       setBusy('Warte auf ComfyUI …');
       const blob = await comfyRun(cfg, buildPrompt(wf, prompt, imgs), setBusy);
@@ -153,6 +159,9 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
 
   const lc = localConfig(s);
   useEffect(() => { if (comfyOpen) localModels(lc).then(setModels, () => setModels([])); }, [comfyOpen]);
+  useEffect(() => { setCanSee(null); if (vModel) localCanSee(lc, vModel).then(setCanSee); }, [vModel]);
+  const refUrl = useMemo(() => ref1 ? URL.createObjectURL(ref1) : '', [ref1]);
+  const aiWhy = !models.length ? 'Lokale KI nicht erreichbar (Einstellungen → KI-Spielerchat).' : !vModel ? 'Wähle ein Vision-Modell.' : !ref1 ? 'Lade zuerst ein Foto des Spielers hoch (oben „Bild hochladen“ oder hier „Referenzfoto wählen“).' : canSee === false ? `${vModel} kann laut Ollama keine Bilder lesen. Nimm ein Modell mit Bildverständnis, z. B. qwen2.5vl, gemma3 oder llava.` : '';
   async function askAi(compare: boolean) {
     if (!vModel) { toast('Bitte ein Vision-Modell wählen'); return; }
     if (!ref1) { toast('Erst ein Referenzbild (Bild 1) wählen'); return; }
@@ -190,7 +199,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
       <Face p={p} colors={colors} size={150} />
       <div class="grid" style={{ gap: 8, flex: 1, minWidth: 240 }}>
         <div class="row wrap" style={{ gap: 8 }}>
-          <label class="btn primary"><Icon n="upload" /> Bild hochladen<input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { await setOwnImage(p, f); toast('Bild gespeichert'); } }} /></label>
+          <label class="btn primary"><Icon n="upload" /> Bild hochladen<input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { await setOwnImage(p, f); setRef1(f); toast('Bild gespeichert, gilt auch als Referenzfoto'); } }} /></label>
           <button class="btn" onClick={async () => { await setOwnImage(p, null); toast('Eigenes Bild entfernt'); }}><Icon n="trash" /> Entfernen</button>
         </div>
         <div class="row wrap small" style={{ gap: 12 }}>
@@ -217,7 +226,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
         <label class="small">Port <input style={{ width: 70 }} value={cfg.port} placeholder="auto" onChange={e => upd({ port: (e.target as HTMLInputElement).value.trim() || 'auto' })} /></label>
       </div>
       {slots > 0 && <div class="row wrap" style={{ gap: 10 }}>
-        <label class="btn small"><Icon n="image" size={14} /> {ref1 ? `Bild 1: ${ref1.name}` : 'Referenzbild (Bild 1) wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
+        <label class="btn small"><Icon n="image" size={14} /> {ref1 ? `Bild 1: ${ref1.name ?? 'Referenzfoto'}` : 'Referenzbild (Bild 1) wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
         {slots > 1 && <label class="btn small"><Icon n="image" size={14} /> {ref2 ? `Bild 2: ${ref2.name}` : 'Bild 2 (optional, z. B. Trikot)'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef2)} /></label>}
         {(ref1 || ref2) && <button class="btn small" onClick={() => { setRef1(null); setRef2(null); }}>Bilder zurücksetzen</button>}
       </div>}
@@ -229,10 +238,11 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
           <label class="small">Vision-Modell <select value={vModel} onChange={e => setVModel((e.target as HTMLSelectElement).value)}>
             <option value="">wählen …</option>{models.map(m => <option value={m}>{m}</option>)}{vModel && !models.includes(vModel) && <option value={vModel}>{vModel}</option>}
           </select></label>
-          <button class="btn small" disabled={!!aiBusy || !ref1} onClick={() => askAi(false)}><Icon n="eye" size={14} /> {aiBusy && !out ? aiBusy : 'Merkmale erkennen'}</button>
-          {out && <button class="btn small" disabled={!!aiBusy || !ref1} onClick={() => askAi(true)}><Icon n="replay" size={14} /> {aiBusy || 'Ergebnis mit Referenz vergleichen'}</button>}
+          <label class="btn small">{refUrl ? <img src={refUrl} alt="" style={{ width: 22, height: 22, objectFit: 'cover', borderRadius: 4 }} /> : <Icon n="image" size={14} />} {ref1 ? 'Referenzfoto ändern' : 'Referenzfoto wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
+          <button class="btn small primary" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(false)}><Icon n="eye" size={14} /> {aiBusy && !out ? aiBusy : 'Merkmale erkennen'}</button>
+          {out && <button class="btn small" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(true)}><Icon n="replay" size={14} /> {aiBusy || 'Ergebnis mit Referenz vergleichen'}</button>}
         </div>
-        {!models.length && <div class="small muted">Keine lokale KI gefunden. Einrichtung unter Einstellungen → KI-Spielerchat (Ollama oder Open WebUI). Nötig ist ein Modell, das Bilder versteht, z. B. qwen2.5vl oder gemma3.</div>}
+        {aiWhy && <div class="small" style={{ color: 'var(--warn, #e0b341)' }}>{aiWhy}</div>}
         {aiNote && <div class="small">{aiNote}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
           {TRAIT_FIELDS.map(f => <label class="small">{f.label}<input style={{ width: '100%' }} value={traits[f.key] ?? ''} onInput={e => setTrait(f.key, (e.target as HTMLInputElement).value)} /></label>)}

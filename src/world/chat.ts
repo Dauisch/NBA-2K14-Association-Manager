@@ -269,6 +269,17 @@ export async function localVision(c: LocalAI, model: string, prompt: string, ima
   } finally { clearTimeout(to); }
 }
 
+/** Kann das Modell Bilder lesen? Ollama meldet das unter capabilities ("vision"); sonst unbekannt (null). */
+export async function localCanSee(c: LocalAI, model: string): Promise<boolean | null> {
+  if (c.kind !== 'ollama') return null;
+  try {
+    const r = await fetch(`${base(c.url)}/api/show`, { method: 'POST', headers: localHeaders(c), body: JSON.stringify({ model }) });
+    if (!r.ok) return null;
+    const caps = (await r.json()).capabilities;
+    return Array.isArray(caps) ? caps.includes('vision') : null;
+  } catch { return null; }
+}
+
 /** Erstes JSON-Objekt aus einer Modellantwort */
 export function parseJsonLoose(t: string): Record<string, any> | null {
   const m = /\{[\s\S]*\}/.exec(t.replace(/```(json)?/g, ''));
