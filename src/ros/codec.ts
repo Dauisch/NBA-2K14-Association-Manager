@@ -568,9 +568,11 @@ export function swapTeamSlots(ros: RosFile, x: number, y: number) {
   }
 }
 
-/** Heim auf Platz 0, Gast auf Platz 1 (2K zeigt die Teams in Index-Reihenfolge). */
-export function partieVorn(ros: RosFile, home: number, away: number) {
-  swapTeamSlots(ros, home, 0);
-  const awayNow = away === 0 ? home : away;
-  swapTeamSlots(ros, awayNow, 1);
+/** Schnellspiel öffnet mit Hawks (Platz 7) gegen Lakers (Platz 13): die Partie auf genau diese Plätze legen (Luis 16.12.). */
+export const QUICK_HOME = 7, QUICK_AWAY = 13;
+/** Heim auf Platz hs, Gast auf Platz as (Standard: die Plätze, die das Schnellspiel vorauswählt). */
+export function partieVorn(ros: RosFile, home: number, away: number, hs = QUICK_HOME, as = QUICK_AWAY) {
+  swapTeamSlots(ros, home, hs);
+  const awayNow = away === hs ? home : away;
+  swapTeamSlots(ros, awayNow, as);
 }
