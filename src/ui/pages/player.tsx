@@ -1,3 +1,5 @@
+import { ChatBox } from './chat';
+import { teamName } from '../../world/state';
 import { Ratings2kCard } from '../ratings2k';
 import { ov, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
@@ -115,9 +117,11 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const cur = s.leagues[lgId].currency;
   const age = s.season - p.born;
   const colors = team ? team.colors : ['#444', '#888'];
+  const [chatOpen, setChatOpen] = useState(false);
   const seasons = [...p.stats].sort((a, b) => a.season - b.season || Number(a.playoffs) - Number(b.playoffs));
 
   return <div class="grid" style={{ gap: 14 }}>
+    {chatOpen && <Modal wide onClose={() => setChatOpen(false)}><ChatBox p={p} bare /></Modal>}
     <div class="ph" style={{ ['--pc' as any]: colors[0] }}>
       <button class="face-edit" style={{ background: 'none', border: 0, padding: 0 }} title="Spielerbild: hochladen oder mit ComfyUI erzeugen" onClick={() => setFaceOpen(true)}><Face p={p} colors={colors} size={150} /><span class="face-edit-btn"><Icon n="image" size={16} /></span></button>
       {faceOpen && <FaceDialog s={s} p={p} onClose={() => setFaceOpen(false)} />}
@@ -150,7 +154,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
     <div class="row wrap">
       <Seg value={t} onChange={setT} options={[['overview', 'Attribute'], ['stats', 'Statistik'], ['persona', 'Persönlichkeit'], ['contract', 'Vertrag'], ['history', 'Verlauf']]} />
       <div class="spacer" />
-      {own && <a class="btn" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch</a>}
+      <button class="btn" onClick={() => setChatOpen(true)}><Icon e="💬" /> Gespräch</button>
       {own && <button class="btn" title="Vertrag verhandeln" onClick={() => setExtOpen(true)}><Icon n="contract" /> Vertrag</button>}
       {own && !canLoan(s, p) && <button class="btn" onClick={() => setLoanOpen(true)}>{stash ? 'In Europa parken' : 'Verleihen'}</button>}
       {!own && p.teamId && <a class="btn team" href={`#/market/trade/${p.id}`}><Icon e="🔄" /> Trade anfragen</a>}
@@ -178,7 +182,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
     </div>}
 
     {t === 'persona' && <div class="grid g2">
-      <Card title="Persönlichkeit" right={own ? <a class="btn sm primary" href={`#/chat/${p.id}`}><Icon e="💬" /> Gespräch führen</a> : undefined}>
+      <Card title="Persönlichkeit" right={<button class="btn sm primary" onClick={() => setChatOpen(true)}><Icon e="💬" /> Gespräch führen</button>}>
         <div class="row wrap">{personality(s, p).map(x => <span class="pill">{x}</span>)}</div>
         {(s.awards ?? []).some(a => a.playerId === p.id) && <div class="row wrap" style={{ marginTop: 10 }}>{(s.awards ?? []).filter(a => a.playerId === p.id).map(a => <span class="pill warn"><Icon e="🏅" /> {a.award} {a.season}</span>)}</div>}
         {(s.potm ?? []).some(x => x.playerId === p.id) && <div class="row wrap" style={{ marginTop: 6 }}>{(s.potm ?? []).filter(x => x.playerId === p.id).map(x => <span class="pill" title={x.line}><Icon e="🌟" /> Spieler des Monats {fmtDate(s, x.day - 15, { month: 'short', year: '2-digit' })}</span>)}</div>}

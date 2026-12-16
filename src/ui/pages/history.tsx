@@ -29,7 +29,7 @@ export function HistoryPage({ tab: initial }: { tab?: string }) {
   const r = records(s);
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Historie</h1><div class="spacer" />
-      <Seg value={tab} onChange={setTab} options={[['club', 'Saisons & Titel'], ['records', 'Rekorde'], ['career', 'Ewige Bestenliste'], ['hof', 'Hall of Fame'], ['national', 'Nationalteams'], ['achievements', 'Erfolge'], ['tx', 'Transaktionen']]} />
+      <Seg value={tab} onChange={setTab} options={[['club', 'Saisons & Titel'], ['records', 'Rekorde'], ['career', 'Ewige Bestenliste'], ['hof', 'Hall of Fame'], ...(Object.keys(s.leagues).length > 1 ? [['national', 'Nationalteams']] as [Tab, string][] : []), ['achievements', 'Erfolge'], ['tx', 'Transaktionen']]} />
     </div>
 
     {tab === 'tx' && <Card title="Transaktionen deines Klubs">

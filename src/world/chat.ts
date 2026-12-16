@@ -1,3 +1,4 @@
+import { standings } from './season';
 import { teamName } from './state';
 import { dec } from './format';
 // KI-Spielerchat (Development/10). Das LLM schreibt nur Text; die Spiel-Logik entscheidet über Moral.
@@ -72,7 +73,9 @@ export function playerContext(s: GameState, p: Player): string {
     `Saison bisher: ${g} Spiele, ${dec(mpg, 1)} Minuten, ${dec(ppg, 1)} Punkte pro Spiel. Stärke heute: ${dayRating(p)} (Gesamt ${p.ovr}).`,
     p.contract ? `Vertrag bis ${p.contract.expires}.` : '',
     p.mood ? `Zuletzt: ${p.mood}.` : '',
-    `Du sprichst mit deinem General Manager. Antworte auf Deutsch in 1–3 kurzen Sätzen, im Ton deiner Persönlichkeit, ohne Emojis-Spam. Erfinde keine Zahlen oder Vertragsdetails.`,
+    p.teamId === s.userTeamId
+      ? `Du sprichst mit deinem General Manager. Antworte auf Deutsch in 1–3 kurzen Sätzen, im Ton deiner Persönlichkeit, ohne Emojis-Spam. Erfinde keine Zahlen oder Vertragsdetails.`
+      : `Du sprichst mit dem General Manager eines anderen Teams (${teamName(s.teams[s.userTeamId])}). ${foreignMood(s, p)} Du bist höflich, machst aber keine Zusagen und verrätst nichts Internes deines Teams. Antworte auf Deutsch in 1–3 kurzen Sätzen, im Ton deiner Persönlichkeit. Erfinde keine Zahlen oder Vertragsdetails.`,
   ].filter(Boolean).join('\n');
 }
 
@@ -96,11 +99,38 @@ export function templateReply(p: Player, intent: Intent): string {
   return opts[Math.floor(Math.random() * opts.length)];
 }
 
+/** Wie offen ist ein fremder Spieler für einen Wechsel zum eigenen Team? 0 = gar nicht, 2 = sehr. */
+export function foreignOpenness(s: GameState, p: Player): number {
+  const me = s.teams[s.userTeamId];
+  const expiring = !p.contract || p.contract.expires <= s.season;
+  let o = expiring ? 1 : 0.3;
+  if (p.morale < 45) o += 0.6;
+  if (p.hidden.loyalty > 70) o -= 0.5;
+  const rows = standings(s, me.leagueId);
+  const win = (t: { id: string }) => { const st = rows.find(r => r.team.id === t.id); return st && st.w + st.l ? st.w / (st.w + st.l) : 0.5; };
+  if (p.teamId && win(me) > win(s.teams[p.teamId]) + 0.1) o += 0.4;
+  if (p.hidden.ambition > 70 && p.teamId && win(me) < win(s.teams[p.teamId])) o -= 0.3;
+  return Math.max(0, Math.min(2, o));
+}
+
+function foreignMood(s: GameState, p: Player): string {
+  const o = foreignOpenness(s, p);
+  const exp = !p.contract || p.contract.expires <= s.season;
+  return `${exp ? 'Dein Vertrag läuft nach dieser Saison aus. ' : `Du stehst noch bis ${p.contract!.expires} unter Vertrag. `}${o >= 1.3 ? 'Ein Wechsel zu diesem Team reizt dich.' : o >= 0.7 ? 'Du bist offen, aber nicht entschieden.' : 'Du willst eigentlich nicht wechseln.'}`;
+}
+
+const TF: Record<'hi' | 'mid' | 'lo', string[]> = {
+  hi: ['Ehrlich gesagt: Ihr Team gefällt mir. Nach der Saison können wir gerne reden.', 'Ich verfolge, was bei Ihnen passiert. Mein Agent wäre für ein Gespräch offen.'],
+  mid: ['Ich konzentriere mich auf die Saison. Danach schaue ich mir alles an.', 'Danke für das Interesse. Mal sehen, was im Sommer passiert.'],
+  lo: ['Danke, aber ich fühle mich hier sehr wohl.', 'Ich will bei meinem Team etwas aufbauen. Ein Wechsel ist kein Thema.'],
+};
+
 export interface ChatResult { reply: string; intent: Intent; delta: number; source: 'gemini' | 'groq' | 'lokal' | 'vorlage'; error?: string }
 
 export async function chatWithPlayer(s: GameState, p: Player, text: string): Promise<ChatResult> {
   const intent = classify(text);
-  const delta = moraleEffect(s, p, intent);
+  const foreign = p.teamId !== s.userTeamId;
+  const delta = foreign ? 0 : moraleEffect(s, p, intent);
   const history = (s.chat[p.id] ?? []).slice(-8);
   const sys = playerContext(s, p);
   const prov = s.settings.aiProvider;
@@ -138,11 +168,11 @@ export async function chatWithPlayer(s: GameState, p: Player, text: string): Pro
       }
     } catch (e) { error = String((e as Error).message ?? e); }
   }
-  if (!reply) { reply = templateReply(p, intent); source = 'vorlage'; }
-  // Wirkung anwenden + Versprechen merken
+  if (!reply) { if (foreign) { const o = foreignOpenness(s, p); const b = TF[o >= 1.3 ? 'hi' : o >= 0.7 ? 'mid' : 'lo']; reply = b[Math.floor(Math.random() * b.length)]; } else reply = templateReply(p, intent); source = 'vorlage'; }
+  // Wirkung anwenden + Versprechen merken (nur eigene Spieler)
   p.morale = clamp(p.morale + delta, 0, 100);
-  if (intent === 'promiseMinutes') p.promises.push({ kind: 'minutes', due: s.day + 30, text: 'mehr Spielzeit', base: promiseBase(s, p) });
-  if (intent === 'promiseContract') p.promises.push({ kind: 'contract', due: s.day + 60, text: 'neuer Vertrag' });
+  if (!foreign && intent === 'promiseMinutes') p.promises.push({ kind: 'minutes', due: s.day + 30, text: 'mehr Spielzeit', base: promiseBase(s, p) });
+  if (!foreign && intent === 'promiseContract') p.promises.push({ kind: 'contract', due: s.day + 60, text: 'neuer Vertrag' });
   const log = (s.chat[p.id] ??= []);
   log.push({ role: 'gm', text, day: s.day }, { role: 'player', text: reply, day: s.day });
   if (log.length > 40) log.splice(0, log.length - 40);
