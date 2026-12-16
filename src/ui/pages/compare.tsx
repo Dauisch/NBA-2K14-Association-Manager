@@ -19,7 +19,7 @@ function Picker({ s, onPick, exclude }: { s: GameState; onPick: (id: string) => 
   return <div class="grid" style={{ gap: 8 }}>
     <input type="text" placeholder="Spieler suchen (Name)…" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
     {hits.map(p => <button class="list-item" style={{ textAlign: 'left' }} onClick={() => onPick(p.id)}><RB v={ov(p)} size="sm" /> <span class="pos">{p.pos}</span> {p.firstName} {p.lastName} <span class="spacer" /><span class="small muted">{p.teamId ? s.teams[p.teamId].abbr : 'FA'}</span></button>)}
-    {!q && <><div class="small muted">Oder aus deinem Kader:</div><div class="row wrap" style={{ gap: 6 }}>{mine.map(p => <button class="btn sm" onClick={() => onPick(p.id)}>{p.pos} {p.lastName} {p.ovr}</button>)}</div></>}
+    {!q && <><div class="small muted">Oder aus deinem Kader:</div><div class="row wrap" style={{ gap: 6 }}>{mine.map(p => <button class="btn sm" onClick={() => onPick(p.id)}>{p.pos} {p.lastName} {ov(p)}</button>)}</div></>}
   </div>;
 }
 

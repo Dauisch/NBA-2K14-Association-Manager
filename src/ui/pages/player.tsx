@@ -1,7 +1,7 @@
 import { ChatBox } from './chat';
 import { teamName } from '../../world/state';
 import { Ratings2kCard } from '../ratings2k';
-import { ov, potShown, dayShown } from '../components';
+import { ov, ovAt, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
 import { OvrFixModal } from '../ovrfix';
 import { Face } from '../portraits';
@@ -18,7 +18,7 @@ import { gradeColor, ShotChart } from './game';
 import { onShortlist, toggleShortlist } from '../../world/shortlist';
 import { useGame, commit } from '../store';
 import { RB, Card, Bar, Flag, TeamLink, Fitness, Morale, FormArrow, heightStr, contrast, Seg, toast, Modal } from '../components';
-import type { Player, RatingKey, LeagueId } from '../../engine/types';
+import type { Player, RatingKey, LeagueId, Pos } from '../../engine/types';
 import { RATING_GROUPS, RATING_NAMES, POSITIONS, DEV_TYPE_NAMES } from '../../engine/types';
 import { allPosRatings, archetype, dayRating } from '../../engine/ratings';
 import { fmtMoney, fmtDate, type GameState } from '../../world/state';
@@ -110,7 +110,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
   const team = p.teamId ? s.teams[p.teamId] : null;
   const own = p.teamId === s.userTeamId;
-  const pr = allPosRatings(p);
+  const pr = Object.fromEntries(POSITIONS.map(x => [x, ovAt(p, x)])) as Record<Pos, number>;
   const pot = potShown(s, p);
   const k = knowledge(s, p);
   const lgId = team?.leagueId ?? s.teams[s.userTeamId].leagueId;

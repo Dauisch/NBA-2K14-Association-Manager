@@ -1,3 +1,4 @@
+import { ov } from '../components';
 import { dec } from '../../world/format';
 import { RecapCard } from './offseason';
 import { NAT_CUP_NAME } from '../../world/natcup';
@@ -140,7 +141,7 @@ function NationalTab() {
       </Card>
       {sel && <Card title={`${NAT_NAME[sel.n]} – aktueller Kader`}>
         <table class="tbl"><thead><tr><th>Spieler</th><th>Pos</th><th class="r">Alter</th><th class="r">OVR</th><th>Klub</th></tr></thead>
-          <tbody>{sel.ps.map(p => <tr class={p.teamId === s.userTeamId ? 'me' : ''}><td><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a></td><td class="dim">{p.pos}</td><td class="r num">{s.season - p.born}</td><td class="r num"><b>{p.ovr}</b></td><td class="small">{p.teamId && s.teams[p.teamId] ? <TeamLink t={s.teams[p.teamId]} short /> : <span class="muted">vereinslos</span>}</td></tr>)}</tbody></table>
+          <tbody>{sel.ps.map(p => <tr class={p.teamId === s.userTeamId ? 'me' : ''}><td><a href={`#/player/${p.id}`}>{p.firstName} {p.lastName}</a></td><td class="dim">{p.pos}</td><td class="r num">{s.season - p.born}</td><td class="r num"><b>{ov(p)}</b></td><td class="small">{p.teamId && s.teams[p.teamId] ? <TeamLink t={s.teams[p.teamId]} short /> : <span class="muted">vereinslos</span>}</td></tr>)}</tbody></table>
         <div class="small muted" style={{ marginTop: 8 }}>Nominiert werden die 12 besten aktiven Spieler. NBA-Stars sagen bei WM und EuroBasket öfter ab.</div>
       </Card>}
     </div>
@@ -180,7 +181,7 @@ function NatCoachCard({ next }: { next: { y: number; t: { name: string; europe: 
       {!auto && <> <a href="javascript:void 0" onClick={() => { nc.squad = undefined; commit(); }}>Zurück auf automatisch</a></>}</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th>Spieler</th><th>Pos</th><th class="r">Alter</th><th class="r">OVR</th><th>Klub</th></tr></thead>
       <tbody>{pool.map(p => { const on = squad.includes(p.id); return <tr class={on ? 'me' : ''} style={{ cursor: 'pointer' }} onClick={() => toggle(p.id)}>
-        <td><input type="checkbox" checked={on} disabled={!on && squad.length >= 12} /></td><td><a href={`#/player/${p.id}`} onClick={e => e.stopPropagation()}>{p.firstName} {p.lastName}</a></td><td class="dim">{p.pos}</td><td class="r num">{s.season - p.born}</td><td class="r num"><b>{p.ovr}</b></td>
+        <td><input type="checkbox" checked={on} disabled={!on && squad.length >= 12} /></td><td><a href={`#/player/${p.id}`} onClick={e => e.stopPropagation()}>{p.firstName} {p.lastName}</a></td><td class="dim">{p.pos}</td><td class="r num">{s.season - p.born}</td><td class="r num"><b>{ov(p)}</b></td>
         <td class="small">{p.teamId && s.teams[p.teamId] ? `${s.teams[p.teamId].abbr} · ${s.teams[p.teamId].leagueId}` : <span class="muted">vereinslos</span>}</td></tr>; })}</tbody></table></div>
     {mine.length > 0 && <div style={{ marginTop: 10 }}><b class="small">Deine Turniere</b>{[...mine].reverse().map(r => <div class="list-item small"><span class="num dim" style={{ width: 44 }}>{r.year}</span><span style={{ flex: 1 }}>{r.name}</span><b class={r.mine!.stage === 'Turniersieg' ? 'good' : ''}>{r.mine!.stage === 'Turniersieg' ? 'Titel' : r.mine!.stage === 'Finale' ? 'Finale' : r.mine!.stage}</b><span class="dim num" style={{ marginLeft: 8 }}>{r.mine!.games.filter(g => g.us > g.them).length}–{r.mine!.games.filter(g => g.us < g.them).length}</span></div>)}</div>}
   </Card>;

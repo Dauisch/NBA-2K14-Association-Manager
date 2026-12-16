@@ -64,7 +64,7 @@ export function TacticsEditor({ tac, players, ctx, ruleset, onChange, fam, coach
       <div class="grid g2">
         <div><div class="small muted">Rotationstiefe</div><Seg value={tac.depth ?? 'normal'} onChange={v => onChange(() => { tac.depth = v; })} options={[['short', 'Kurz (8 Mann)'], ['normal', 'Normal'], ['deep', 'Tief (11 Mann)']]} /><div class="small dim hint">Kurz: Stars spielen mehr, werden aber müder (mehr Verletzungen bei Doppelbelastung). Tief: frische Beine, mehr Minuten für Ergänzungsspieler.</div></div>
         <div><div class="small muted">Go-to-Spieler</div><select value={tac.goTo ?? ''} onChange={e => onChange(() => { const v = (e.target as HTMLSelectElement).value; tac.goTo = v || undefined; })}>
-          <option value="">– Coach entscheidet –</option>{top.map(p => <option value={p.id}>{p.firstName} {p.lastName} ({p.pos}, {p.ovr})</option>)}</select>
+          <option value="">– Coach entscheidet –</option>{top.map(p => <option value={p.id}>{p.firstName} {p.lastName} ({p.pos}, {ov(p)})</option>)}</select>
           <div class="small dim hint">Bekommt bei Ballführer-Aktionen (Pick & Roll, Isolation, Post-up, Blöcke) deutlich mehr Abschlüsse.</div></div>
         <div><div class="small muted">Anpassungen im Spiel</div><Seg value={tac.coachAdjust === false ? 'no' : 'yes'} onChange={v => onChange(() => { tac.coachAdjust = v === 'yes'; })} options={[['yes', 'Coach darf umstellen'], ['no', 'Plan durchziehen']]} /><div class="small dim hint">Läuft es schlecht, stellt der Coach in den Viertelpausen um, etwa von Drop auf Blitz oder von Zone auf Mann-Mann. Wie gut, hängt von seinem Adjustment-Wert ab.</div></div>
       </div>

@@ -4,7 +4,8 @@ import { dec } from '../world/format';
 import { injuryLabel } from '../world/season';
 import type { ComponentChildren } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
-import type { Player, Team, LeagueId } from '../engine/types';
+import type { Player, Team, LeagueId, Pos } from '../engine/types';
+import { posRating } from '../engine/ratings';
 import { nationalDef } from '../data/national';
 import { ratingColor, dayRating } from '../engine/ratings';
 import { ovrIn2k } from '../world/write2k';
@@ -32,6 +33,8 @@ export function ov(p: Player): number {
 }
 /** Abstand angezeigte Wertung − interne OVR */
 export const ovOff = (p: Player) => ov(p) - p.ovr;
+/** Rating auf einer Position, auf der 2K-Skala: auf der eigenen Position = 2K-OVR, sonst um den internen Positionsunterschied verschoben. */
+export const ovAt = (p: Player, pos: Pos) => Math.max(25, Math.min(99, ov(p) + posRating(p.ratings, p.heightCm, pos) - posRating(p.ratings, p.heightCm, p.pos)));
 export const dayShown = (p: Player) => Math.max(25, Math.min(99, dayRating(p) + ovOff(p)));
 export function potShown(s: GameState, p: Player): [number, number] {
   const [lo, hi] = potRange(s, p); const d = ovOff(p);

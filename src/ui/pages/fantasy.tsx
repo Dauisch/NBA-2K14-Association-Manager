@@ -82,6 +82,6 @@ export function FantasyPage() {
 function MyList({ s, ps, cur }: { s: ReturnType<typeof useGame>; ps: Player[]; cur: string }) {
   if (!ps.length) return <div class="dim small">Noch niemand gewählt.</div>;
   return <div class="grid small" style={{ gap: 4 }}>{ps.map(p => <div class="row" style={{ gap: 6 }}>
-    <b style={{ minWidth: 28 }}>{p.pos}</b><span style={{ flex: 1 }}><PlayerLink p={p} /> <span class="dim">{s.season - p.born} J.</span></span><span>{p.ovr}</span><span class="dim" style={{ minWidth: 70, textAlign: 'right' }}>{fmtMoney(p.contract?.salary ?? 0, cur)}</span>
+    <b style={{ minWidth: 28 }}>{p.pos}</b><span style={{ flex: 1 }}><PlayerLink p={p} /> <span class="dim">{s.season - p.born} J.</span></span><span>{ov(p)}</span><span class="dim" style={{ minWidth: 70, textAlign: 'right' }}>{fmtMoney(p.contract?.salary ?? 0, cur)}</span>
   </div>)}</div>;
 }

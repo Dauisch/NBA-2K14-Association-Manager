@@ -1,3 +1,4 @@
+import { ov } from './components';
 import { teamName } from '../world/state';
 // Globale Suche (wie in FM26): Spieler, Teams und Seiten. Öffnen mit Strg+K, „/“ oder dem Suchfeld in der Kopfleiste.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -49,7 +50,7 @@ export function SearchBox({ nav, onClose }: { nav: NavEntry[]; onClose: () => vo
       {q.trim() && <div class="search-res">
         {hits.length === 0 && <div class="empty small">Nichts gefunden.</div>}
         {hits.map((h, k) => <button class={`search-hit ${k === i ? 'on' : ''}`} onMouseEnter={() => setI(k)} onClick={() => open(h)}>
-          <span class="search-ic">{h.kind === 'team' ? <TeamBadge t={s.teams[h.id]} size={26} /> : h.kind === 'player' ? <RB v={s.players[h.id].ovr} size="sm" /> : h.kind === 'help' ? <Icon n="help" size={18} /> : h.kind === 'msg' ? <Icon n="mail" size={18} /> : <Icon e={nav.find(n => n[0] === h.id)?.[1] ?? '📄'} size={18} />}</span>
+          <span class="search-ic">{h.kind === 'team' ? <TeamBadge t={s.teams[h.id]} size={26} /> : h.kind === 'player' ? <RB v={ov(s.players[h.id])} size="sm" /> : h.kind === 'help' ? <Icon n="help" size={18} /> : h.kind === 'msg' ? <Icon n="mail" size={18} /> : <Icon e={nav.find(n => n[0] === h.id)?.[1] ?? '📄'} size={18} />}</span>
           <span class="ell" style={{ flex: 1 }}><b>{h.label}</b><span class="small muted"> {h.sub}</span></span>
           <span class="small dim">{({ page: 'Seite', team: 'Team', player: 'Spieler', help: 'Hilfe', msg: 'Nachricht' })[h.kind]}</span>
         </button>)}

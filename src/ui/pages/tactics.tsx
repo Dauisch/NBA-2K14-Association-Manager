@@ -1,4 +1,4 @@
-import { ov } from '../components';
+import { ov, ovAt } from '../components';
 import { CoachLink } from '../coach';
 import { dec } from '../../world/format';
 import { presets, savePreset, deletePreset, presetPatch } from '../../world/presets';
@@ -126,7 +126,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
           <HalfCourt ruleset={s.leagues[team.leagueId]?.ruleset ?? 'FIBA'} color={team.colors[0]} />
           {POSITIONS.map((pos, i) => { const p = starters[i]; const [x, y] = SLOT_XY[pos]; return p && <button key={pos} {...dnd(p.id)} class="court-tok" onClick={() => tap(p.id)} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, transform: 'translate(-50%,-50%)', background: 'none', border: 0, cursor: 'pointer', textAlign: 'center', color: '#fff' }}>
             {tok(p)}
-            <div style={{ background: '#000b', borderRadius: 6, padding: '1px 6px', marginTop: 3, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{pos} · <span class="plink" onClick={e => { e.stopPropagation(); go(`/player/${p.id}`); }}>{p.lastName}</span> <span style={{ color: 'var(--accent2)' }}>{posRating(p.ratings, p.heightCm, pos)}</span></div>
+            <div style={{ background: '#000b', borderRadius: 6, padding: '1px 6px', marginTop: 3, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{pos} · <span class="plink" onClick={e => { e.stopPropagation(); go(`/player/${p.id}`); }}>{p.lastName}</span> <span style={{ color: 'var(--accent2)' }}>{ovAt(p, pos)}</span></div>
           </button>; })}
         </div>
         <div class="tok-mode">
@@ -151,7 +151,7 @@ export function TacticsPage({ tab }: { tab?: string }) {
     <Card title="Closing Lineup" right={tac.closers ? <button class="btn sm" title="Der Head Coach wählt die Schlussformation selbst" onClick={() => set(() => { tac.closers = undefined; })}><Icon n="staff" /> Empfehlung vom Coach</button> : <button class="btn sm" onClick={() => set(() => { tac.closers = [...roster].sort((a, b) => ov(b) - ov(a)).slice(0, 5).map(p => p.id); })}>Selbst festlegen</button>}>
       <div class="small muted" style={{ marginBottom: 6 }}>Diese fünf stehen in knappen Schlussphasen (letzte 5 Minuten, höchstens 10 Punkte Abstand) auf dem Feld, sofern sie fit sind und nicht ausgefoult. Oft sind das nicht die Starter, sondern deine besten Verteidiger und Werfer.</div>
       {tac.closers && <div class="row wrap" style={{ gap: 6 }}>{tac.closers.map((id, i) => <select value={id} onChange={e => set(() => { const v = (e.target as HTMLSelectElement).value; const c = [...tac.closers!]; const j = c.indexOf(v); if (j >= 0) c[j] = c[i]; c[i] = v; tac.closers = c; })}>
-        {roster.map(p => <option value={p.id}>{p.pos} · {p.firstName[0]}. {p.lastName} ({p.ovr})</option>)}</select>)}</div>}
+        {roster.map(p => <option value={p.id}>{p.pos} · {p.firstName[0]}. {p.lastName} ({ov(p)})</option>)}</select>)}</div>}
     </Card>
     </>}
     {view === 'system' && <><TacticsEditor tac={tac} players={roster} ctx={s.leagues[team.leagueId].ctx} ruleset={s.leagues[team.leagueId].ruleset} onChange={set}

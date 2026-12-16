@@ -238,7 +238,7 @@ function Offers() {
     {open.length === 0 && <div class="muted">Keine offenen Angebote.</div>}
     {open.map(o => <div class="list-item" style={{ flexWrap: 'wrap' }}>
       <TeamLink t={s.teams[o.fromTeam]} />
-      <span>will <b>{o.playerIds.map(id => s.players[id]?.lastName).join(', ')}</b> für {o.fee ? <b>{fmtMoney(o.fee, cur)}</b> : <b>{o.getPlayerIds.map(id => `${s.players[id]?.firstName} ${s.players[id]?.lastName} (OVR ${s.players[id]?.ovr})`).join(', ')}</b>}</span>
+      <span>will <b>{o.playerIds.map(id => s.players[id]?.lastName).join(', ')}</b> für {o.fee ? <b>{fmtMoney(o.fee, cur)}</b> : <b>{o.getPlayerIds.map(id => `${s.players[id]?.firstName} ${s.players[id]?.lastName} (OVR ${s.players[id] ? ov(s.players[id]) : ''})`).join(', ')}</b>}</span>
       <div class="spacer" />
       <button class="btn sm" onClick={() => { o.status = 'rejected'; commit(); }}>Ablehnen</button>
       <button class="btn sm primary" onClick={() => { acceptOffer(s, o); commit(); toast(o.status === 'accepted' ? 'Trade abgeschlossen' : 'Angebot nicht mehr gültig'); }}>Annehmen</button>

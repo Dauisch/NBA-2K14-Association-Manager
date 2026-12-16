@@ -166,7 +166,7 @@ function TeamPreview({ s, teamId }: { s: GameState | null; teamId: string }) {
       <div><div class="small muted">Kaderstärke</div><b>Rang {rank} von {n}</b> <span class={`pill ${diff[1]}`}>{diff[0]}</span></div>
       <div><div class="small muted">Vorstandsziel</div><b>{expectationFor(rank, n)}</b></div>
       <div><div class="small muted">Budget</div><b>{fmt(t.finances.budget)}</b></div>
-      <div><div class="small muted">Star</div><b>{ps[0] ? `${ps[0].firstName[0]}. ${ps[0].lastName} (${ps[0].ovr}, ${ps[0].pos})` : '–'}</b></div>
+      <div><div class="small muted">Star</div><b>{ps[0] ? `${ps[0].firstName[0]}. ${ps[0].lastName} (${ov(ps[0])}, ${ps[0].pos})` : '–'}</b></div>
       {young && <div><div class="small muted">Talent</div><b>{young.firstName[0]}. {young.lastName} ({s.season - young.born} J.)</b></div>}
     </div>
   </div>;

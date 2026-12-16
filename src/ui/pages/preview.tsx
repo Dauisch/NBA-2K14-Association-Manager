@@ -1,3 +1,4 @@
+import { ov, ovAt } from '../components';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
 import { travelInfo } from '../../world/travel';
@@ -114,7 +115,7 @@ export function PreviewPage() {
     })()}
     <div class="grid g2">
       <Card title="Duelle der Starting Five">
-        {POSITIONS.map((pos, i) => { const a = starters[1][i], b = starters[0][i]; /* Gast links, Heim rechts */ if (!a || !b) return null; const ra = posRating(a.ratings, a.heightCm, pos), rb = posRating(b.ratings, b.heightCm, pos); return <div class="cmp-row" style={{ gridTemplateColumns: '1fr 40px 44px 40px 1fr' }}>
+        {POSITIONS.map((pos, i) => { const a = starters[1][i], b = starters[0][i]; /* Gast links, Heim rechts */ if (!a || !b) return null; const ra = ovAt(a, pos), rb = ovAt(b, pos); return <div class="cmp-row" style={{ gridTemplateColumns: '1fr 40px 44px 40px 1fr' }}>
           <a href={`#/player/${a.id}`} style={{ textAlign: 'right', color: ra >= rb ? 'var(--good)' : 'inherit' }}>{a.lastName}</a><RB v={ra} size="sm" /><span class="pos" style={{ textAlign: 'center' }}>{pos}</span><RB v={rb} size="sm" /><a href={`#/player/${b.id}`} style={{ color: rb >= ra ? 'var(--good)' : 'inherit' }}>{b.lastName}</a>
         </div>; })}
       </Card>
