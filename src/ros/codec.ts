@@ -568,11 +568,23 @@ export function swapTeamSlots(ros: RosFile, x: number, y: number) {
   }
 }
 
-/** Schnellspiel öffnet mit Hawks (Platz 7) gegen Lakers (Platz 13): die Partie auf genau diese Plätze legen (Luis 16.12.). */
-export const QUICK_HOME = 7, QUICK_AWAY = 13;
-/** Heim auf Platz hs, Gast auf Platz as (Standard: die Plätze, die das Schnellspiel vorauswählt). */
-export function partieVorn(ros: RosFile, home: number, away: number, hs = QUICK_HOME, as = QUICK_AWAY) {
-  swapTeamSlots(ros, home, hs);
-  const awayNow = away === hs ? home : away;
-  swapTeamSlots(ros, awayNow, as);
+/**
+ * Schnellspiel: 2K zeigt in der Mitte die Spiele des heutigen Tages aus dem Spielplan (ScheduleBase_82, 0x10C)
+ * und wählt eins davon vor (Luis 16.12.). Datensatz: Bit 32 Datum (obere 16 Bit = Tag), Bit 64 Heim (16), Bit 80 Gast (16).
+ * Tag 0x3570 = 16.12.2026 (KMTS 26v9). Alle Spiele des Tages werden auf die Partie gesetzt.
+ */
+export const SCHEDULE = 0x10c;
+const DAY_ANCHOR = { day: 0x3570, utc: Date.UTC(2026, 11, 16) };
+export function scheduleDay(date: Date) {
+  return DAY_ANCHOR.day + Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - DAY_ANCHOR.utc) / 864e5);
+}
+export function partieHeute(ros: RosFile, home: number, away: number, date = new Date()): number {
+  const s = ros.sections.get(SCHEDULE); if (!s) return 0;
+  const day = scheduleDay(date); let n = 0;
+  for (let i = 0; i < s.count; i++) {
+    const b = s.start + s.bits * i;
+    if (Math.floor(readBits(ros.buf, b + 32, 32) / 65536) !== day) continue;
+    writeBits(ros.buf, b + 64, 16, home); writeBits(ros.buf, b + 80, 16, away); n++;
+  }
+  return n;
 }

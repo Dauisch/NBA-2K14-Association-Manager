@@ -8,7 +8,7 @@ import type { GameState } from './state';
 import {
   parseRos, serializeRos, readPlayer, readTeams, readFreeAgents, validateRos, RATING_KEYS,
   movePlayer, releasePlayer, signFreeAgent, setRatings, setContract, setInjury, setNumber,
-  type RatingKey as Key2k, partieVorn } from '../ros/codec';
+  type RatingKey as Key2k, partieHeute } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
 import { ovr2k } from '../ros/ovr2k';
 
@@ -52,7 +52,7 @@ export function ratingsTo2k(p: Player, map: Map2k, extra = 0): number[] {
 const nameOf = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
 
 /** dayForm: Tagesform (Moral, Form, Fitness) in die Ratings einrechnen, wie das Tagesrating „Heute“ im Manager */
-/** game: Heim/Gast der Partie auf die Plätze legen, die das 2K-Schnellspiel vorauswählt (Hawks/Lakers, Luis 16.12.) */
+/** game: Partie in den 2K-Spielplan für heute schreiben, dann wählt das Schnellspiel sie vor (Luis 16.12.) */
 export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, game?: { home: string; away: string }): Export2k {
   if (!s.ext2k) throw new Error('Dieser Spielstand ist keine 2K14-Association');
   const ext = s.ext2k;
@@ -131,7 +131,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
     if (p.jersey !== undefined && p.jersey >= 0 && p.jersey <= 99 && p.jersey !== rp.number) { setNumber(ros, i, p.jersey); counts.numbers++; }
   }
 
-  if (game && ext.teamMap[game.home] !== undefined && ext.teamMap[game.away] !== undefined) partieVorn(ros, ext.teamMap[game.home], ext.teamMap[game.away]);
+  if (game && ext.teamMap[game.home] !== undefined && ext.teamMap[game.away] !== undefined) partieHeute(ros, ext.teamMap[game.home], ext.teamMap[game.away]);
   const errors = validateRos(ros, base);
   return { bytes: serializeRos(ros), counts, moves, skipped, errors };
 }

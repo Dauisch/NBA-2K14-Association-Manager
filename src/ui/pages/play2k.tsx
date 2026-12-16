@@ -145,14 +145,14 @@ export function Play2kPage({ id }: { id: string }) {
     <div class="page-h"><h1>In 2K14 spielen</h1></div>
     <Card>
       <div class="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-        <TeamBadge t={h} size={40} /><b>{teamName(h)}</b><span class="muted">vs</span><b>{teamName(a)}</b><TeamBadge t={a} size={40} />
+        <span class="pos" title="Gast">G</span><TeamBadge t={a} size={40} /><b>{teamName(a)}</b><span class="muted">@</span><b>{teamName(h)}</b><TeamBadge t={h} size={40} /><span class="pos" title="Heim">H</span>
         <div class="spacer" /><span class="small muted">{fmtDate(s, g.day)}{g.day > s.day ? ` (in ${g.day - s.day} Tagen: beim Übernehmen laufen die Tage bis dahin mit)` : ' (heute)'}</span>
       </div>
     </Card>
     <Card title="1. Vorbereiten">
       <ol class="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
         <li>Kader nach 2K14 übertragen: <button class="btn sm" onClick={() => setExp(true)}><Icon n="download" /> Roster erstellen</button> (Datei in den Saves-Ordner, danach SigAssigner).</li>
-        <li>In 2K14 ein Schnellspiel <b>{teamName(h)}</b> (Heim) gegen <b>{teamName(a)}</b> mit diesem Roster starten.</li>
+        <li>In 2K14 ein Schnellspiel mit diesem Roster starten: links Gast <b>{teamName(a)}</b>, rechts Heim <b>{teamName(h)}</b> (mit dem Häkchen beim Erstellen schon vorausgewählt).</li>
         <li>Viertellänge in 2K14: <input type="number" min={1} max={12} value={qmin} onChange={e => setQ(+(e.target as HTMLInputElement).value)} style={{ width: 64 }} /> Minuten. Alle Werte werden mit <b>{dec(f, 2)}</b> hochgerechnet (12 ÷ {qmin}), Quoten bleiben gleich.</li>
       </ol>
     </Card>
