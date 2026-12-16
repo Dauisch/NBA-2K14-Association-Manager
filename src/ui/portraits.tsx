@@ -2,7 +2,7 @@
 // fertige Bilder liegen als kleine WebP im IndexedDB-Cache. Nichts davon verlässt den Rechner.
 import { get, set, del, keys } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
-import { parsePortraitIndex, portraitKey, readPortraitRgba, PORTRAIT_SIZE, CDF_STRIDE, CDF_HEADER, encodePortrait, blackToAlpha } from '../ros/portraits';
+import { parsePortraitIndex, portraitKey, readPortraitRgba, PORTRAIT_SIZE, CDF_STRIDE, CDF_HEADER, CDF_PIXELS, encodePortrait, blackToAlpha } from '../ros/portraits';
 import type { Player } from '../engine/types';
 import { decodeLogo, logoFileName } from '../ros/logos';
 
@@ -232,30 +232,80 @@ export async function ownForExport(players: Player[]): Promise<{ ok: { p: Player
   return { ok, noSlot };
 }
 
-/** Neue portrait.cdf schreiben: Kopie des Originals, eigene Bilder an den Plätzen der Spieler ersetzt. Original bleibt. */
+// ---------- Direkt ins Spiel schreiben (portrait.cdf im Mod-Ordner, vorher Sicherung portrait_ORIGINAL.cdf) ----------
+const BACKUP = 'portrait_ORIGINAL.cdf';
+
+/** Schreibzugriff auf den Mod-Ordner (fragt einmal nach) und Sicherung des Originals anlegen */
+async function modWrite(onStep?: (t: string) => void): Promise<{ dir: any; fh: any; backup: File }> {
+  if (!index || !cdf) throw new Error('Erst den Mod-Ordner freigeben (Einstellungen → Spielerbilder)');
+  const dir = await get(DIR_KEY);
+  if (!dir || (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('Schreibzugriff auf den Mod-Ordner wurde nicht erlaubt');
+  const fh = files.get('portrait.cdf');
+  let bh = files.get(BACKUP.toLowerCase());
+  if (!bh) {
+    onStep?.('Sichere Original (portrait_ORIGINAL.cdf) …');
+    bh = await dir.getFileHandle(BACKUP, { create: true });
+    const w = await bh.createWritable(); await w.write(await fh.getFile()); await w.close();
+    files.set(BACKUP.toLowerCase(), bh);
+  }
+  return { dir, fh, backup: await bh.getFile() };
+}
+
+async function patchCdf(fh: any, parts: { slot: number; data: Uint8Array }[]) {
+  let w: any;
+  try { w = await fh.createWritable({ keepExistingData: true }); }
+  catch { throw new Error('portrait.cdf ist gesperrt. Bitte 2K14 schließen und nochmal versuchen.'); }
+  try { for (const x of parts) await w.write({ type: 'write', position: x.slot * CDF_STRIDE + CDF_HEADER, data: x.data }); await w.close(); }
+  catch (e) { await w.abort?.().catch(() => {}); throw new Error('Schreiben fehlgeschlagen (läuft 2K14 noch?): ' + (e as Error).message); }
+  cdf = await fh.getFile();
+}
+
+async function ownRgba(p: Player, transparent: boolean): Promise<Uint8ClampedArray> {
+  const blob = await get(OWN + ownKey(p));
+  if (!(blob instanceof Blob)) throw new Error('Kein eigenes Bild');
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement('canvas'); c.width = c.height = PORTRAIT_SIZE;
+  const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+  const rgba: Uint8ClampedArray = g.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE).data;
+  return transparent ? blackToAlpha(rgba, PORTRAIT_SIZE, PORTRAIT_SIZE) : rgba;
+}
+
+/** Porträtplatz eines Spielers in portrait.cdf (undefined = kein 2K-Porträt) */
+export function slotOf(p: Player): number | undefined {
+  const pt = p.ext2k?.pt;
+  return pt !== undefined && pt >= 0 && index ? index.get(portraitKey(pt)) : undefined;
+}
+
+/** Eigene Bilder direkt in die portrait.cdf des Mod-Ordners schreiben (Original wird beim ersten Mal gesichert). */
 export async function exportPortraits(players: Player[], opts: { transparent: boolean }, onStep?: (t: string) => void): Promise<number> {
-  if (!index || !cdf) throw new Error('Erst den Mod-Ordner freigeben');
   const { ok } = await ownForExport(players);
   if (!ok.length) throw new Error('Keine eigenen Bilder mit passendem 2K-Porträt');
-  const dir = await get(DIR_KEY).catch(() => null);
-  const fh = await (window as any).showSaveFilePicker({ suggestedName: 'portrait_BM.cdf', startIn: dir ?? 'downloads', types: [{ description: '2K14-Porträts', accept: { 'application/octet-stream': ['.cdf'] } }] });
-  if (fh.name.toLowerCase() === 'portrait.cdf') throw new Error('Bitte unter neuem Namen speichern (z. B. portrait_BM.cdf), das Original bleibt so unverändert');
-  const w = await fh.createWritable();
-  try {
-    onStep?.('Kopiere Original …');
-    await w.write(cdf);
-    let n = 0;
-    for (const { p, slot } of ok) {
-      onStep?.(`Bild ${++n} von ${ok.length}: ${p.firstName} ${p.lastName}`);
-      const blob = await get(OWN + ownKey(p));
-      const bmp = await createImageBitmap(blob);
-      const c = document.createElement('canvas'); c.width = c.height = PORTRAIT_SIZE;
-      const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
-      let rgba: Uint8ClampedArray = g.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE).data;
-      if (opts.transparent) rgba = blackToAlpha(rgba, PORTRAIT_SIZE, PORTRAIT_SIZE);
-      await w.write({ type: 'write', position: slot * CDF_STRIDE + CDF_HEADER, data: encodePortrait(rgba) });
-    }
-    await w.close();
-    return ok.length;
-  } catch (e) { await w.abort?.(); throw e; }
+  const { fh } = await modWrite(onStep);
+  const parts: { slot: number; data: Uint8Array }[] = [];
+  let n = 0;
+  for (const { p, slot } of ok) { onStep?.(`Bild ${++n} von ${ok.length}: ${p.firstName} ${p.lastName}`); parts.push({ slot, data: encodePortrait(await ownRgba(p, opts.transparent)) }); }
+  onStep?.('Schreibe portrait.cdf …');
+  await patchCdf(fh, parts);
+  return ok.length;
+}
+
+/** Ein Spieler: eigenes Bild ins Spiel */
+export async function writePortrait2k(p: Player, transparent: boolean, onStep?: (t: string) => void) {
+  const slot = slotOf(p); if (slot === undefined) throw new Error('Dieser Spieler hat in 2K14 keinen Porträtplatz');
+  const { fh } = await modWrite(onStep);
+  onStep?.('Schreibe …');
+  await patchCdf(fh, [{ slot, data: encodePortrait(await ownRgba(p, transparent)) }]);
+}
+
+/** Ein Spieler (oder alle ohne p): 2K-Originalbild aus portrait_ORIGINAL.cdf zurückschreiben */
+export async function restorePortrait2k(p: Player | null, onStep?: (t: string) => void) {
+  const { fh, backup } = await modWrite(onStep);
+  if (!p) {
+    onStep?.('Stelle alle Originalbilder wieder her …');
+    let w: any; try { w = await fh.createWritable(); } catch { throw new Error('portrait.cdf ist gesperrt. Bitte 2K14 schließen.'); }
+    await w.write(backup); await w.close(); cdf = await fh.getFile(); return;
+  }
+  const slot = slotOf(p); if (slot === undefined) throw new Error('Kein Porträtplatz');
+  const from = slot * CDF_STRIDE + CDF_HEADER;
+  await patchCdf(fh, [{ slot, data: new Uint8Array(await backup.slice(from, from + CDF_PIXELS).arrayBuffer()) }]);
 }

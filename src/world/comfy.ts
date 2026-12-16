@@ -170,3 +170,11 @@ export async function comfyRun(c: ComfyCfg, wf: Workflow, onState?: (t: string) 
   }
   throw new Error('Zeitüberschreitung (10 Minuten)');
 }
+
+// ---------- Merkmale per lokaler Vision-KI (Luis' eigenes Modell beschreibt sein eigenes Referenzbild) ----------
+const KEYS = '"hair", "beard", "face", "extra"';
+export const DESCRIBE_PROMPT = `You help prepare prompts for an image generator that recreates the person in the attached reference photo as a studio headshot. Describe only what is visible about the person's head in the photo, in short precise English phrases for an image generator: hair (color, length, texture, style, hairline), facial hair (or "clean-shaven"), face (skin tone, face shape, eyebrows, eyes, nose, lips, notable expression lines) and extra (visible tattoos, accessories like headband or jewelry, glasses). Do not guess names or identities. Answer only with a JSON object with the keys ${KEYS}, each a string (empty string if not visible).`;
+export function comparePrompt(current: Record<string, string>): string {
+  return `Image 1 is the reference photo of a person. Image 2 is a generated headshot that should show the same person. The generator was given these traits: ${JSON.stringify(current)}. Compare the person's head in both images and find visible differences (hair, facial hair, skin tone, face shape, eyes, nose, lips, tattoos, accessories). Then write improved traits that would make the generator match image 1 more closely: keep what was right, fix what differs, be specific. Do not guess names or identities. Answer only with a JSON object with the keys ${KEYS}, "notes" (one short sentence in German about the main differences) and "score" (0-10, how well image 2 matches image 1).`;
+}
+
