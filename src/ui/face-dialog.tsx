@@ -225,6 +225,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
         <label class="btn small"><Icon n="upload" size={14} /> Workflow laden (API-JSON)<input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) importWf(f); }} /></label>
         <label class="small">Port <input style={{ width: 70 }} value={cfg.port} placeholder="auto" onChange={e => upd({ port: (e.target as HTMLInputElement).value.trim() || 'auto' })} /></label>
       </div>
+      {slots === 0 && ref1 && <div class="small" style={{ color: 'var(--warn, #e0b341)' }}>Dieser Workflow nutzt dein Foto nicht. Für ein Bild aus deinem Foto oben „Qwen Image 2.1 Edit (mit Referenzbild)“ wählen. <button class="btn small" onClick={() => upd({ preset: 'qwen-edit' })}>Jetzt umstellen</button></div>}
       {slots > 0 && <div class="row wrap" style={{ gap: 10 }}>
         <label class="btn small"><Icon n="image" size={14} /> {ref1 ? `Bild 1: ${ref1.name ?? 'Referenzfoto'}` : 'Referenzbild (Bild 1) wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
         {slots > 1 && <label class="btn small"><Icon n="image" size={14} /> {ref2 ? `Bild 2: ${ref2.name}` : 'Bild 2 (optional, z. B. Trikot)'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef2)} /></label>}

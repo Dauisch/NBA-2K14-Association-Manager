@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { connectModFolder, forgetModFolder, usePortraitStatus, importOwnImages, ownForExport, exportPortraits, restorePortrait2k } from './portraits';
 import { useEffect, useState } from 'preact/hooks';
 import { useGame } from './store';
+import { ComfyBatch } from './comfy-batch';
 import { toast } from './components';
 
 export function PortraitSetup() {
@@ -32,6 +33,7 @@ export function PortraitCard() {
       <label class="btn"><Icon n="upload" /> Eigene Bilder hochladen<input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={async e => { const fs = [...((e.target as HTMLInputElement).files ?? [])]; const n = await importOwnImages(fs, Object.values(s.players)); toast(`${n} von ${fs.length} Bildern zugeordnet`); }} /></label>
       <span class="small muted">Dateiname = Spielername (z. B. „Vorname Nachname.png“) oder Porträt-Nummer. Einzeln geht es im Spielerprofil über das Bild-Symbol am Gesicht. Die Bilder bleiben nur in deinem Browser.</span>
     </div>
+    <ComfyBatch />
     <PortraitExport />
   </Card>;
 }
