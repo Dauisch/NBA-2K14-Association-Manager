@@ -108,7 +108,12 @@ export function traitsText(t: Traits): string {
 const KEY = 'bm-comfy';
 export interface ComfyCfg { port: string; preset: string; custom?: Workflow; customName?: string }
 export function comfyCfg(): ComfyCfg {
-  try { return { port: 'auto', preset: 'qwen-edit', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { port: 'auto', preset: 'qwen-edit' }; }
+  try {
+    const c: ComfyCfg = { port: 'auto', preset: 'qwen-edit', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    // 16.12.: Standard ist wieder Qwen Edit (Foto + 2K-Vorlage); eigener Workflow nur noch bewusst unter „Erweitert“
+    if (!localStorage.getItem(KEY + '-v2')) { localStorage.setItem(KEY + '-v2', '1'); c.preset = 'qwen-edit'; localStorage.setItem(KEY, JSON.stringify(c)); }
+    return c;
+  } catch { return { port: 'auto', preset: 'qwen-edit' }; }
 }
 export const saveComfyCfg = (c: ComfyCfg) => localStorage.setItem(KEY, JSON.stringify(c));
 export function activeWorkflow(c: ComfyCfg): Workflow { return c.preset === 'custom' && c.custom ? c.custom : (PRESETS.find(p => p.id === c.preset) ?? PRESETS[0]).wf; }
@@ -178,3 +183,15 @@ export function comparePrompt(current: Record<string, string>): string {
   return `Image 1 is the reference photo of a person. Image 2 is a generated headshot that should show the same person. The generator was given these traits: ${JSON.stringify(current)}. Compare the person's head in both images and find visible differences (hair, facial hair, skin tone, face shape, eyes, nose, lips, tattoos, accessories). Then write improved traits that would make the generator match image 1 more closely: keep what was right, fix what differs, be specific. Do not guess names or identities. Answer only with a JSON object with the keys ${KEYS}, "notes" (one short sentence in German about the main differences) and "score" (0-10, how well image 2 matches image 1).`;
 }
 
+
+/** Kopf-Tausch in ein vorhandenes 2K-Porträt eines Mitspielers: Ausschnitt, Größe, Licht und Trikot kommen aus <image1>,
+ *  nur die Person aus dem Foto des Nutzers (<image2>). Keine Aussehensbeschreibung, nur Anweisungen zum Bildaufbau. */
+export function swapPrompt(jersey?: number | string): string {
+  return [
+    'Replace the person in <image1> with the person from <image2>.',
+    'Take the face, head shape, hairstyle, hair color, facial hair and skin tone only from <image2>.',
+    'Keep everything else exactly as in <image1>: the tight headshot framing, the size and position of the head, the camera angle, the shoulders, the jersey and its colors, the lighting, the photo style and the plain black background.',
+    jersey !== undefined && jersey !== '' ? `If a jersey number is visible, it is ${jersey}.` : '',
+    'Photorealistic, sharp, natural skin texture, neutral expression, looking into the camera.',
+  ].filter(Boolean).join(' ');
+}

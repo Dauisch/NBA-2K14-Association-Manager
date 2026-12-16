@@ -369,3 +369,36 @@ export async function writeOwnHead(num: number, bytes: Uint8Array | null) {
   await w.write(data); await w.close();
   files.set(name.toLowerCase(), h);
 }
+
+/** 2K-Porträt eines Mitspielers als Vorlage für Ausschnitt, Größe, Licht und echtes Trikot (aus der Sicherung, falls vorhanden).
+ *  Ergebnis: PNG 512² auf schwarzem Grund, oder null ohne Mod-Ordner. */
+export async function teamStyleRef(p: Player, players: Player[]): Promise<Blob | null> {
+  if (!index || !cdf) return null;
+  const own = new Set((await keys()).map(String).filter(k => k.startsWith(OWN)).map(k => k.slice(OWN.length)));
+  const mates = players.filter(q => q.id !== p.id && q.teamId && q.teamId === p.teamId && slotOf(q) !== undefined);
+  const pick = mates.find(q => !own.has(ownKey(q)) && q.pos === p.pos) ?? mates.find(q => !own.has(ownKey(q))) ?? mates[0];
+  if (!pick) return null;
+  const bh = files.get(BACKUP.toLowerCase());
+  const src: Blob = bh ? await bh.getFile() : cdf;
+  const rgba = await readPortraitRgba(src, slotOf(pick)!);
+  const c = document.createElement('canvas'); c.width = c.height = PORTRAIT_SIZE;
+  const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+  const t = document.createElement('canvas'); t.width = t.height = PORTRAIT_SIZE;
+  t.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), PORTRAIT_SIZE, PORTRAIT_SIZE), 0, 0);
+  g.drawImage(t, 0, 0);
+  return new Promise<Blob>((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Vorlage')), 'image/png'));
+}
+
+/** Erzeugtes Bild ins 2K-Format bringen: quadratisch 512², optional enger Kopf-Ausschnitt, schwarzer Hintergrund transparent */
+export async function normalizePortrait(blob: Blob, tight: boolean): Promise<Blob> {
+  const bmp = await createImageBitmap(blob);
+  // tight: Kopf groß wie bei den 2K-Porträts (oberer, mittlerer Ausschnitt)
+  const side = tight ? Math.min(bmp.width, bmp.height) * 0.66 : Math.min(bmp.width, bmp.height);
+  const sx = (bmp.width - side) / 2, sy = tight ? bmp.height * 0.02 : 0;
+  const c = document.createElement('canvas'); c.width = c.height = PORTRAIT_SIZE;
+  const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(bmp, sx, sy, side, side, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+  const d = g.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+  const a = blackToAlpha(d.data, PORTRAIT_SIZE, PORTRAIT_SIZE);
+  g.putImageData(new ImageData(new Uint8ClampedArray(a), PORTRAIT_SIZE, PORTRAIT_SIZE), 0, 0);
+  return new Promise<Blob>((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Bild')), 'image/png'));
+}

@@ -12,9 +12,9 @@ import { warpFace, type Pt } from '../world/headface';
 import { landmarks } from './landmarks';
 import { localConfig, localModels, localVision, localCanSee, parseJsonLoose } from '../world/chat';
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
-import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, DESCRIBE_PROMPT, comparePrompt, type ComfyCfg, type Traits } from '../world/comfy';
+import { PRESETS, analyze, activeWorkflow, comfyCfg, comfyPing, saveComfyCfg, TRAIT_FIELDS, DESCRIBE_PROMPT, comparePrompt, type ComfyCfg, type Traits } from '../world/comfy';
+import { generatePortrait, loadTraits, traitsKey } from './portrait-gen';
 
-const extraKey = (p: Player) => `bm-comfy-x-${ownKey(p)}`;
 
 /** Bild verkleinert als Base64-JPEG (für die lokale KI) */
 async function b64(blob: Blob, max = 768): Promise<string> {
@@ -23,26 +23,6 @@ async function b64(blob: Blob, max = 768): Promise<string> {
   const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.9).split(',')[1];
 }
-
-/** Bild direkt in 2K14 (portrait.cdf im Mod-Ordner) */
-function InGame({ p }: { p: Player }) {
-  const st = usePortraitStatus();
-  const [busy, setBusy] = useState('');
-  const [transparent, setTransparent] = useState(true);
-  if (st.status !== 'ready') return <div class="small muted">Ins Spiel übernehmen: erst unter Einstellungen → Spielerbilder den Mod-Ordner freigeben.</div>;
-  const slot = slotOf(p);
-  if (slot === undefined) return <div class="small muted">Dieser Spieler hat in 2K14 keinen eigenen Porträtplatz, das Bild bleibt nur im Manager.</div>;
-  const go = (f: () => Promise<void>, ok: string) => async () => { setBusy('…'); try { await f(); toast(ok); } catch (e: any) { toast(String(e?.message ?? e)); } setBusy(''); };
-  return <div class="grid" style={{ gap: 6 }}>
-    <div class="row wrap" style={{ gap: 8 }}>
-      <button class="btn" disabled={!!busy} onClick={go(() => writePortrait2k(p, transparent, setBusy), 'Bild im Spiel gespeichert')}><Icon n="download" /> {busy || 'Ins Spiel übernehmen'}</button>
-      <button class="btn ghost" disabled={!!busy} onClick={go(() => restorePortrait2k(p, setBusy), '2K-Originalbild wiederhergestellt')}>2K-Original zurück</button>
-      <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={transparent} onChange={e => setTransparent((e.target as HTMLInputElement).checked)} /> Schwarzer Hintergrund transparent</label>
-    </div>
-    <div class="small muted">Schreibt direkt in die portrait.cdf deines Mod-Ordners (2K14 vorher schließen). Das Original wird beim ersten Mal als portrait_ORIGINAL.cdf gesichert.</div>
-  </div>;
-}
-
 
 const toCanvas = (src: CanvasImageSource, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.drawImage(src, 0, 0, w, h); return c; };
 const rgbaCanvas = (px: Uint8ClampedArray, size: number) => { const c = document.createElement('canvas'); c.width = c.height = size; const o = new Uint8ClampedArray(px); for (let i = 3; i < o.length; i += 4) o[i] = 255; c.getContext('2d')!.putImageData(new ImageData(o, size, size), 0, 0); return c; };
@@ -110,160 +90,153 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   const team = p.teamId ? s.teams[p.teamId] : null;
   const colors = team ? team.colors : ['#444', '#888'];
   const name = `${p.firstName} ${p.lastName}`;
+  const st = usePortraitStatus();
+  const slot = st.status === 'ready' ? slotOf(p) : undefined;
   const [cfg, setCfg] = useState<ComfyCfg>(comfyCfg);
   const [conn, setConn] = useState<string | null>(null);
+  const [connErr, setConnErr] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
-  const [ref1, setRef1Raw] = useState<File | null>(null);
+  const [photo, setPhotoRaw] = useState<Blob | null>(null);
   const refKey = `bm-ref-${ownKey(p)}`;
-  /** Referenzfoto je Spieler merken: gilt für ComfyUI (Bild 1) und für die Merkmal-Erkennung */
-  const setRef1 = (f: File | null) => { setRef1Raw(f); (f ? idbSet(refKey, f) : idbDel(refKey)).catch(() => { /* egal */ }); };
-  useEffect(() => { idbGet(refKey).then(f => { if (f instanceof Blob) setRef1Raw(f as File); }).catch(() => { /* keins */ }); }, [refKey]);
-  const [ref2, setRef2] = useState<File | null>(null);
-  const [useTpl, setUseTpl] = useState(true);
-  const [traits, setTraits] = useState<Traits>(() => { const v = localStorage.getItem(extraKey(p)) ?? ''; try { const j = JSON.parse(v); if (j && typeof j === 'object') return j; } catch { /* alter Freitext */ } return v ? { free: v } : {}; });
-  const setTrait = (k: keyof Traits, v: string) => setTraits(t => ({ ...t, [k]: v }));
-  const extra = traitsText(traits);
-  const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null);
-  const [vModel, setVModel] = useState(() => localStorage.getItem('bm-vision-model') ?? '');
-  const [models, setModels] = useState<string[]>([]);
-  const [aiNote, setAiNote] = useState('');
-  const [canSee, setCanSee] = useState<boolean | null>(null);
-  const [aiBusy, setAiBusy] = useState('');
-  const [comfyOpen, setComfyOpen] = useState(() => !!localStorage.getItem('bm-comfy'));
-
-  const wf = activeWorkflow(cfg);
-  const info = useMemo(() => analyze(wf), [wf]);
-  const slots = info.images.length;
-  const tpl = styleTemplate({ team: team ? teamName(team) : undefined, colors, jersey: p.jersey, ref: slots > 0 && !!ref1, jerseyRef: slots > 1 && !!ref2, heightCm: p.heightCm, weightKg: p.weightKg, pos: p.pos });
-  const prompt = [useTpl ? tpl : '', extra].filter(Boolean).join(' ');
+  /** Foto je Spieler merken (für Dialog und Stapel) */
+  const setPhoto = (f: Blob | null) => { setPhotoRaw(f); (f ? idbSet(refKey, f) : idbDel(refKey)).catch(() => { /* egal */ }); };
+  useEffect(() => { idbGet(refKey).then(f => { if (f instanceof Blob) setPhotoRaw(f); }).catch(() => { /* keins */ }); }, [refKey]);
+  const photoUrl = useMemo(() => photo ? URL.createObjectURL(photo) : '', [photo]);
+  const [out, setOut] = useState<{ blob: Blob; url: string; mode: 'team' | 'text' } | null>(null);
+  const [traits, setTraits] = useState<Traits>(() => loadTraits(p));
+  const setTrait = (k: keyof Traits, v: string) => setTraits(t => { const n = { ...t, [k]: v }; localStorage.setItem(traitsKey(p), JSON.stringify(n)); return n; });
 
   const upd = (c: Partial<ComfyCfg>) => { const n = { ...cfg, ...c }; setCfg(n); saveComfyCfg(n); };
-  const ping = () => { setErr(''); setConn(null); comfyPing(cfg).then(setConn, e => setErr(String(e.message ?? e))); };
-  useEffect(() => { if (comfyOpen) ping(); }, [comfyOpen, cfg.port]);
+  const ping = () => { setConnErr(''); setConn(null); comfyPing(cfg).then(setConn, e => setConnErr(String(e.message ?? e))); };
+  useEffect(ping, [cfg.port]);
   useEffect(() => () => { if (out) URL.revokeObjectURL(out.url); }, [out]);
 
-  async function run() {
-    setErr(''); setBusy('Lade Bilder hoch …');
+  const wf = activeWorkflow(cfg);
+  const needsPhoto = analyze(wf).images.length > 0;
+  const why = !conn ? '' : needsPhoto && !photo ? 'Erst ein Foto des Spielers wählen.' : '';
+
+  async function generate() {
+    setErr(''); setBusy('Starte …');
+    try { const r = await generatePortrait(s, p, photo, { cfg, wf, traits, onStep: setBusy }); setOut({ ...r, url: URL.createObjectURL(r.blob) }); }
+    catch (e: any) { setErr(String(e?.message ?? e)); }
+    setBusy('');
+  }
+  async function accept(blob: Blob) {
+    setBusy('Speichere …');
     try {
-      localStorage.setItem(extraKey(p), JSON.stringify(traits));
-      const imgs: string[] = [];
-      if (slots > 0 && ref1) imgs.push(await comfyUpload(cfg, ref1, `bm_${ownKey(p)}_1.${(ref1.name ?? '').split('.').pop() || 'png'}`));
-      if (slots > 1 && ref2) imgs.push(await comfyUpload(cfg, ref2, `bm_${ownKey(p)}_2.${ref2.name.split('.').pop() || 'png'}`));
-      setBusy('Warte auf ComfyUI …');
-      const blob = await comfyRun(cfg, buildPrompt(wf, prompt, imgs), setBusy);
-      setOut({ blob, url: URL.createObjectURL(blob) });
-    } catch (e: any) { setErr(String(e?.message ?? e)); }
+      await setOwnImage(p, blob);
+      if (slot !== undefined) { await writePortrait2k(p, true, setBusy); toast('Gespeichert und ins Spiel übernommen'); }
+      else toast(st.status === 'ready' ? 'Gespeichert (dieser Spieler hat in 2K14 keinen Porträtplatz)' : 'Gespeichert. Für 2K14 unter Einstellungen → Spielerbilder den Mod-Ordner freigeben.');
+      setOut(null);
+    } catch (e: any) { toast(String(e?.message ?? e)); }
     setBusy('');
   }
 
+  // ---------- lokale KI (nur unter Erweitert) ----------
   const lc = localConfig(s);
-  useEffect(() => { if (comfyOpen) localModels(lc).then(setModels, () => setModels([])); }, [comfyOpen]);
+  const [adv, setAdv] = useState(false);
+  const [vModel, setVModel] = useState(() => localStorage.getItem('bm-vision-model') ?? '');
+  const [models, setModels] = useState<string[]>([]);
+  const [canSee, setCanSee] = useState<boolean | null>(null);
+  const [aiNote, setAiNote] = useState('');
+  const [aiBusy, setAiBusy] = useState('');
+  useEffect(() => { if (adv) localModels(lc).then(setModels, () => setModels([])); }, [adv]);
   useEffect(() => { setCanSee(null); if (vModel) localCanSee(lc, vModel).then(setCanSee); }, [vModel]);
-  const refUrl = useMemo(() => ref1 ? URL.createObjectURL(ref1) : '', [ref1]);
-  const aiWhy = !models.length ? 'Lokale KI nicht erreichbar (Einstellungen → KI-Spielerchat).' : !vModel ? 'Wähle ein Vision-Modell.' : !ref1 ? 'Lade zuerst ein Foto des Spielers hoch (oben „Bild hochladen“ oder hier „Referenzfoto wählen“).' : canSee === false ? `${vModel} kann laut Ollama keine Bilder lesen. Nimm ein Modell mit Bildverständnis, z. B. qwen2.5vl, gemma3 oder llava.` : '';
+  const aiWhy = !models.length ? 'Lokale KI nicht erreichbar (Einstellungen → KI-Spielerchat).' : !vModel ? 'Vision-Modell wählen.' : !photo ? 'Erst ein Foto wählen.' : canSee === false ? `${vModel} kann keine Bilder lesen (z. B. qwen2.5vl, gemma3, llava nehmen).` : '';
   async function askAi(compare: boolean) {
-    if (!vModel) { toast('Bitte ein Vision-Modell wählen'); return; }
-    if (!ref1) { toast('Erst ein Referenzbild (Bild 1) wählen'); return; }
     localStorage.setItem('bm-vision-model', vModel);
     setAiBusy(compare ? 'Vergleiche …' : 'Erkenne …'); setAiNote('');
     try {
-      const imgs = [await b64(ref1)]; if (compare && out) imgs.push(await b64(out.blob));
-      const { free, ...cur } = traits;
-      const txt = await localVision(lc, vModel, compare ? comparePrompt(cur as Record<string, string>) : DESCRIBE_PROMPT, imgs);
-      const j = parseJsonLoose(txt);
-      if (!j) throw new Error('Antwort war kein JSON: ' + txt.slice(0, 120));
-      setTraits(t => { const n: Traits = { ...t }; for (const f of TRAIT_FIELDS) if (typeof j[f.key] === 'string') n[f.key] = j[f.key]; return n; });
-      setAiNote([j.score !== undefined ? `Ähnlichkeit ${j.score}/10` : '', typeof j.notes === 'string' ? j.notes : ''].filter(Boolean).join(' · ') || 'Merkmale eingetragen. Bitte prüfen und bei Bedarf anpassen.');
+      const imgs = [await b64(photo!)]; if (compare && out) imgs.push(await b64(out.blob));
+      const { free, ...cur } = traits; void free;
+      const j = parseJsonLoose(await localVision(lc, vModel, compare ? comparePrompt(cur as Record<string, string>) : DESCRIBE_PROMPT, imgs));
+      if (!j) throw new Error('Antwort war kein JSON');
+      for (const f of TRAIT_FIELDS) if (typeof j[f.key] === 'string') setTrait(f.key, j[f.key]);
+      setAiNote([j.score !== undefined ? `Ähnlichkeit ${j.score}/10` : '', typeof j.notes === 'string' ? j.notes : ''].filter(Boolean).join(' · ') || 'Merkmale eingetragen.');
     } catch (e: any) { setAiNote('Fehler: ' + (e?.message ?? e)); }
     setAiBusy('');
   }
-
   async function importWf(f: File) {
     try {
       const j = JSON.parse(await f.text());
-      if (j.nodes && !Object.values(j).some((n: any) => n?.class_type)) throw new Error('Das ist das normale Workflow-Format. Bitte in ComfyUI „Exportieren (API)“ wählen.');
-      const a = analyze(j);
-      if (!a.prompt) throw new Error('Kein Text-Knoten (Prompt) gefunden');
-      upd({ preset: 'custom', custom: j, customName: f.name });
-      toast(`Workflow geladen: ${a.images.length} Bild-Eingänge`);
+      if (j.nodes && !Object.values(j).some((n: any) => n?.class_type)) throw new Error('Bitte in ComfyUI „Exportieren (API)“ wählen.');
+      if (!analyze(j).prompt) throw new Error('Kein Text-Knoten (Prompt) gefunden');
+      upd({ preset: 'custom', custom: j, customName: f.name }); toast('Workflow geladen');
     } catch (e: any) { toast('Workflow nicht lesbar: ' + (e?.message ?? e)); }
   }
 
   const q = encodeURIComponent(`${name} basketball`);
-  const pick = (set: (f: File | null) => void) => (e: Event) => set((e.target as HTMLInputElement).files?.[0] ?? null);
+  const fileBtn = (label: string, on: (f: File) => void, cls = 'btn') => <label class={cls}><Icon n="image" /> {label}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) on(f); (e.target as HTMLInputElement).value = ''; }} /></label>;
+  const big = 170;
 
   return <Modal onClose={onClose} wide>
     <h2 style={{ marginTop: 0 }}>Spielerbild: {name}</h2>
-    <div class="row wrap" style={{ gap: 16, alignItems: 'flex-start' }}>
-      <Face p={p} colors={colors} size={150} />
-      <div class="grid" style={{ gap: 8, flex: 1, minWidth: 240 }}>
-        <div class="row wrap" style={{ gap: 8 }}>
-          <label class="btn primary"><Icon n="upload" /> Bild hochladen<input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { await setOwnImage(p, f); setRef1(f); toast('Bild gespeichert, gilt auch als Referenzfoto'); } }} /></label>
-          <button class="btn" onClick={async () => { await setOwnImage(p, null); toast('Eigenes Bild entfernt'); }}><Icon n="trash" /> Entfernen</button>
+    <div class="row wrap" style={{ gap: 20, alignItems: 'flex-start' }}>
+      <div class="grid" style={{ gap: 6, justifyItems: 'center' }}><Face p={p} colors={colors} size={big} /><span class="small muted">Aktuell</span></div>
+      {out && <div class="grid" style={{ gap: 6, justifyItems: 'center' }}>
+        <div class="avatar face" style={{ width: big, height: big, borderColor: colors[1], borderWidth: 3, background: `linear-gradient(160deg, ${colors[0]}, var(--panel2))` }}><img src={out.url} alt="" /></div>
+        <span class="small muted">Neu</span>
+      </div>}
+      <div class="grid" style={{ gap: 12, flex: 1, minWidth: 260 }}>
+        <div class="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <b>1.</b>
+          {photoUrl && <img src={photoUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} />}
+          {fileBtn(photo ? 'Anderes Foto' : 'Foto des Spielers wählen', f => { setPhoto(f); setOut(null); }, photo ? 'btn' : 'btn primary')}
+          <a class="small" href={`https://www.google.com/search?tbm=isch&q=${q}`} target="_blank" rel="noopener noreferrer">Bildersuche</a>
+          <a class="small" href={`https://de.wikipedia.org/w/index.php?search=${q}`} target="_blank" rel="noopener noreferrer">Wikipedia</a>
         </div>
-        <div class="row wrap small" style={{ gap: 12 }}>
-          <a href={`https://de.wikipedia.org/w/index.php?search=${q}`} target="_blank" rel="noopener noreferrer"><Icon n="search" size={14} /> Wikipedia</a>
-          <a href={`https://www.google.com/search?tbm=isch&q=${q}`} target="_blank" rel="noopener noreferrer"><Icon n="search" size={14} /> Bildersuche</a>
+        <div class="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <b>2.</b>
+          <button class={photo && !out ? 'btn primary' : 'btn'} disabled={!!busy || !conn || !!why} onClick={generate}><Icon n="play" /> {busy && !out ? busy : out ? 'Nochmal erzeugen' : 'Bild erzeugen'}</button>
+          {!conn && <span class="small" style={{ color: connErr ? 'var(--bad)' : undefined }}>{connErr ? 'ComfyUI nicht erreichbar: „2K14-Sync starten“ öffnen und ComfyUI starten.' : 'Prüfe ComfyUI …'} {connErr && <button class="btn sm ghost" onClick={ping}>Neu prüfen</button>}</span>}
+          {why && <span class="small muted">{why}</span>}
         </div>
-        <div class="small muted">Bilder bleiben nur in deinem Browser. Das Bild wird quadratisch von oben zugeschnitten (512 px).</div>
+        {out && <div class="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <b>3.</b>
+          <button class="btn primary" disabled={!!busy} onClick={() => accept(out.blob)}><Icon n="ok" /> {busy && out ? busy : 'Übernehmen'}</button>
+          <span class="small muted">{slot !== undefined ? 'Speichert das Bild und schreibt es direkt ins Spiel.' : 'Speichert das Bild im Manager.'}</span>
+        </div>}
+        {out && <div class="small muted">{out.mode === 'team' ? `Ausschnitt, Licht und Trikot stammen vom 2K-Porträt eines Mitspielers (${team ? teamName(team) : 'Team'}).` : 'Ohne freigegebenen Mod-Ordner: allgemeine Vorlage, Trikot nur in Teamfarben.'}</div>}
+        {err && <div class="small" style={{ color: 'var(--bad)' }}>{err}</div>}
+        <div class="row wrap small" style={{ gap: 14, marginTop: 4 }}>
+          {photo && <a href="#" onClick={e => { e.preventDefault(); accept(photo); }}>Foto direkt als Bild verwenden</a>}
+          <a href="#" onClick={async e => { e.preventDefault(); await setOwnImage(p, null); toast('Eigenes Bild entfernt'); }}>Eigenes Bild entfernen</a>
+          {slot !== undefined && <a href="#" onClick={async e => { e.preventDefault(); try { await restorePortrait2k(p); toast('2K-Originalbild im Spiel wiederhergestellt'); } catch (x: any) { toast(String(x?.message ?? x)); } }}>2K-Original im Spiel zurück</a>}
+        </div>
       </div>
     </div>
 
-    <div style={{ marginTop: 12 }}><InGame p={p} /></div>
-    <hr style={{ margin: '16px 0', borderColor: 'var(--line)' }} />
-    <HeadFromImage p={p} />
-    <hr style={{ margin: '16px 0', borderColor: 'var(--line)' }} />
-    {!comfyOpen ? <button class="btn" onClick={() => setComfyOpen(true)}><Icon n="image" /> Mit ComfyUI erzeugen (lokal)</button> : <div class="grid" style={{ gap: 10 }}>
-      <h3 style={{ margin: 0 }}>Mit ComfyUI erzeugen</h3>
-      <div class="small muted">Läuft über BM-Sync auf deinem PC (Fenster „2K14-Sync starten“ offen lassen). Status: {err && !busy && !conn ? <span class="bad">{err}</span> : conn ? <span class="good">{conn}</span> : 'prüfe …'} <button class="btn small" onClick={ping}>Neu prüfen</button></div>
-      <div class="row wrap" style={{ gap: 10 }}>
-        <label class="small">Workflow <select value={cfg.preset} onChange={e => upd({ preset: (e.target as HTMLSelectElement).value })}>
-          {PRESETS.map(x => <option value={x.id}>{x.label}</option>)}
-          {cfg.custom && <option value="custom">Eigener: {cfg.customName ?? 'importiert'}</option>}
-        </select></label>
-        <label class="btn small"><Icon n="upload" size={14} /> Workflow laden (API-JSON)<input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) importWf(f); }} /></label>
-        <label class="small">Port <input style={{ width: 70 }} value={cfg.port} placeholder="auto" onChange={e => upd({ port: (e.target as HTMLInputElement).value.trim() || 'auto' })} /></label>
-      </div>
-      {slots === 0 && ref1 && <div class="small" style={{ color: 'var(--warn, #e0b341)' }}>Dieser Workflow nutzt dein Foto nicht. Für ein Bild aus deinem Foto oben „Qwen Image 2.1 Edit (mit Referenzbild)“ wählen. <button class="btn small" onClick={() => upd({ preset: 'qwen-edit' })}>Jetzt umstellen</button></div>}
-      {slots > 0 && <div class="row wrap" style={{ gap: 10 }}>
-        <label class="btn small"><Icon n="image" size={14} /> {ref1 ? `Bild 1: ${ref1.name ?? 'Referenzfoto'}` : 'Referenzbild (Bild 1) wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
-        {slots > 1 && <label class="btn small"><Icon n="image" size={14} /> {ref2 ? `Bild 2: ${ref2.name}` : 'Bild 2 (optional, z. B. Trikot)'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef2)} /></label>}
-        {(ref1 || ref2) && <button class="btn small" onClick={() => { setRef1(null); setRef2(null); }}>Bilder zurücksetzen</button>}
-      </div>}
-      <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={useTpl} onChange={e => setUseTpl((e.target as HTMLInputElement).checked)} /> Neutrale Vorlage verwenden (Brustbild, schwarzer Hintergrund, Trikot)</label>
-      {useTpl && <div class="small muted" style={{ background: 'var(--panel2)', padding: 8, borderRadius: 8 }}>{tpl}</div>}
-      <div class="grid" style={{ gap: 6 }}>
-        <div class="small"><b>Merkmale</b> <span class="muted">(von deiner lokalen KI aus dem Referenzbild erkannt oder selbst eingetragen; werden je Spieler gespeichert und an die Vorlage angehängt)</span></div>
-        <div class="row wrap" style={{ gap: 8 }}>
-          <label class="small">Vision-Modell <select value={vModel} onChange={e => setVModel((e.target as HTMLSelectElement).value)}>
-            <option value="">wählen …</option>{models.map(m => <option value={m}>{m}</option>)}{vModel && !models.includes(vModel) && <option value={vModel}>{vModel}</option>}
+    <details style={{ marginTop: 16 }} onToggle={e => setAdv((e.target as HTMLDetailsElement).open)}>
+      <summary class="small muted" style={{ cursor: 'pointer' }}>Erweitert</summary>
+      <div class="grid" style={{ gap: 12, marginTop: 10 }}>
+        <div class="row wrap" style={{ gap: 10 }}>
+          <label class="small">Workflow <select value={cfg.preset} onChange={e => upd({ preset: (e.target as HTMLSelectElement).value })}>
+            {PRESETS.map(x => <option value={x.id}>{x.label}</option>)}
+            {cfg.custom && <option value="custom">Eigener: {cfg.customName ?? 'importiert'}</option>}
           </select></label>
-          <label class="btn small">{refUrl ? <img src={refUrl} alt="" style={{ width: 22, height: 22, objectFit: 'cover', borderRadius: 4 }} /> : <Icon n="image" size={14} />} {ref1 ? 'Referenzfoto ändern' : 'Referenzfoto wählen'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick(setRef1)} /></label>
-          <button class="btn small primary" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(false)}><Icon n="eye" size={14} /> {aiBusy && !out ? aiBusy : 'Merkmale erkennen'}</button>
-          {out && <button class="btn small" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(true)}><Icon n="replay" size={14} /> {aiBusy || 'Ergebnis mit Referenz vergleichen'}</button>}
+          <label class="btn sm"><Icon n="upload" size={14} /> Workflow laden (API-JSON)<input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) importWf(f); }} /></label>
+          <label class="small">Port <input style={{ width: 70 }} value={cfg.port} placeholder="auto" onChange={e => upd({ port: (e.target as HTMLInputElement).value.trim() || 'auto' })} /></label>
+          {conn && <span class="small muted">{conn}</span>}
         </div>
-        {aiWhy && <div class="small" style={{ color: 'var(--warn, #e0b341)' }}>{aiWhy}</div>}
-        {aiNote && <div class="small">{aiNote}</div>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
-          {TRAIT_FIELDS.map(f => <label class="small">{f.label}<input style={{ width: '100%' }} value={traits[f.key] ?? ''} onInput={e => setTrait(f.key, (e.target as HTMLInputElement).value)} /></label>)}
+        <div class="grid" style={{ gap: 6 }}>
+          <div class="small"><b>Merkmale</b> <span class="muted">(optional, werden an den Auftrag angehängt; selbst eintragen oder von deiner lokalen KI aus dem Foto erkennen lassen)</span></div>
+          <div class="row wrap" style={{ gap: 8 }}>
+            <label class="small">Vision-Modell <select value={vModel} onChange={e => setVModel((e.target as HTMLSelectElement).value)}>
+              <option value="">wählen …</option>{models.map(m => <option value={m}>{m}</option>)}{vModel && !models.includes(vModel) && <option value={vModel}>{vModel}</option>}
+            </select></label>
+            <button class="btn sm" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(false)}><Icon n="eye" size={14} /> {aiBusy || 'Merkmale erkennen'}</button>
+            {out && <button class="btn sm" disabled={!!aiBusy || !!aiWhy} onClick={() => askAi(true)}>Mit Foto vergleichen</button>}
+            {aiWhy && <span class="small muted">{aiWhy}</span>}
+          </div>
+          {aiNote && <div class="small">{aiNote}</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
+            {TRAIT_FIELDS.map(f => <label class="small">{f.label}<input style={{ width: '100%' }} value={traits[f.key] ?? ''} onInput={e => setTrait(f.key, (e.target as HTMLInputElement).value)} /></label>)}
+            <label class="small">Freier Text<input style={{ width: '100%' }} value={traits.free ?? ''} onInput={e => setTrait('free', (e.target as HTMLInputElement).value)} /></label>
+          </div>
         </div>
-        <label class="small">Freier Text<textarea rows={3} style={{ width: '100%' }} value={traits.free ?? ''} onInput={e => setTrait('free', (e.target as HTMLTextAreaElement).value)} /></label>
+        {p.ext2k?.head !== undefined && <HeadFromImage p={p} />}
       </div>
-      {extra && <div class="small muted">Wird angehängt: {extra}</div>}
-      <div class="row wrap" style={{ gap: 10 }}>
-        <button class="btn primary" disabled={!!busy || !prompt || (slots > 0 && cfg.preset === 'qwen-edit' && !ref1)} onClick={run}><Icon n="play" /> {busy || 'Erzeugen'}</button>
-        {slots > 0 && cfg.preset === 'qwen-edit' && !ref1 && <span class="small muted">Dieser Workflow braucht ein Referenzbild.</span>}
-        {err && (busy || conn) && <span class="small bad">{err}</span>}
-      </div>
-      {out && <div class="row wrap" style={{ gap: 12, alignItems: 'flex-end' }}>
-        <img src={out.url} alt="Ergebnis" style={{ width: 220, height: 220, objectFit: 'cover', objectPosition: 'top', borderRadius: 12, border: '1px solid var(--line)' }} />
-        <div class="grid" style={{ gap: 8 }}>
-          <button class="btn primary" onClick={async () => { await setOwnImage(p, out.blob); toast('Als Spielerbild gespeichert'); }}><Icon n="ok" /> Als Spielerbild übernehmen</button>
-          {slotOf(p) !== undefined && <button class="btn" onClick={async () => { try { await setOwnImage(p, out.blob); await writePortrait2k(p, true); toast('Gespeichert und ins Spiel übernommen'); } catch (e: any) { toast(String(e?.message ?? e)); } }}><Icon n="download" /> Übernehmen + ins Spiel</button>}
-          <button class="btn" disabled={!!busy} onClick={run}><Icon n="replay" /> Neu erzeugen</button>
-        </div>
-      </div>}
-    </div>}
+    </details>
   </Modal>;
 }
