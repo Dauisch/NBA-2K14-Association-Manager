@@ -1,5 +1,6 @@
 import { Export2kDialog } from './export2k';
 import { Celebrate } from './celebrate';
+import { SyncDialog } from './syncdialog';
 import { Play2kPage } from './pages/play2k';
 import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
@@ -86,6 +87,7 @@ function Shell({ route }: { route: string[] }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [ovrOpen, setOvrOpen] = useState(false);
+  const [packOpen, setPackOpen] = useState(false);
   // ⋯-Menü schließt beim Tippen irgendwo anders und beim Seitenwechsel
   useEffect(() => { if (!menu) return; const f = () => setMenu(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [menu]);
   useEffect(() => setMenu(false), [route.join('/')]);
@@ -220,6 +222,7 @@ function Shell({ route }: { route: string[] }) {
           <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
           {s.ext2k && (() => { const ng = nextUserGame(s); return ng && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); go(`/play2k/${ng.id}`); }}><Icon n="ball" /> Nächstes Spiel in 2K14</button>; })()}
           {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setExportOpen(true); }}><Icon n="download" /> Nach 2K14 übertragen</button>}
+          <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setPackOpen(true); }}><Icon n="upload" /> Auf anderes Gerät (iPad)</button>
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/help" onClick={() => setMenu(false)}><Icon n="help" /> Hilfe</a>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/editor" onClick={() => setMenu(false)}><Icon n="tools" /> Editor</a>
@@ -243,6 +246,7 @@ function Shell({ route }: { route: string[] }) {
     </nav>
     {!result && <Celebrate />}
     {settingsOpen && <Modal wide onClose={() => setSettingsOpen(false)}><SettingsPage /></Modal>}
+    {packOpen && <Modal wide onClose={() => setPackOpen(false)}><SyncDialog s={s} /></Modal>}
     {ovrOpen && <OvrListDialog s={s} onClose={() => setOvrOpen(false)} />}
     {exportOpen && <Modal wide onClose={() => setExportOpen(false)}><Export2kDialog s={s} game={(() => { const ng = nextUserGame(s); return ng ? { home: ng.home, away: ng.away, day: ng.day } : undefined; })()} /></Modal>}
     {search && <SearchBox nav={NAV} onClose={() => setSearch(false)} />}

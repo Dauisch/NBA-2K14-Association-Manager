@@ -25,6 +25,8 @@ Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **A
 - G League: `glWeek`/`glLine` in `src/world/farm.ts` (`s.gleague`).
 - Englisch: `src/ui/i18n.ts` (localStorage `bm-lang`, `setLang` in `world/format.ts` für Dezimalpunkt und Datum). Neue feste Texte bei Bedarf ins Wörterbuch `EN` eintragen.
 - Test: `tests/backlog.test.ts`.
+- „Bis Saisonende“ (`runSim('season')` in `ui/runner.ts`) hält nicht mehr an; offene Entscheidungen trifft `autoDecide` (erste Option, die nicht in `AVOID` steht).
+- Sync-Paket fürs iPad (`ui/syncpack.ts`, `ui/syncdialog.tsx`): ⋯ → „Auf anderes Gerät (iPad)“ erzeugt `.bmsync` (MAGIC `BMSYNC1\n`, u32 Kopflänge, JSON-Kopf mit Einträgen, dann Daten): Spielstand gz, `bm-ros-src`, IndexedDB `bm-pt-/bm-own-/bm-logo-/bm-logoc-`, localStorage-Auswahl. Vorher werden alle Porträts/Logos aus dem Mod-Ordner in den Cache erzeugt. Startseite „Sync-Paket laden“. Bilder werden cache-first angezeigt, daher reicht auf dem iPad der Cache.
 
 ## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)
 1. Schritt 5 gebaut (13.12.): `src/world/write2k.ts` `exportTo2k(s, original)` schreibt Wechsel, Entlassungen, Verpflichtungen, Verträge, Ratings (Manager-Änderung anteilig zurück auf die 2K-Werte), Verletzungen (neue = Art 68) und Rückennummern; ohne Änderungen bytegleich. Original-.ROS liegt je Spielstand in IndexedDB (`bm-ros-src-<saveId>`), Dialog `src/ui/export2k.tsx` im ⋯-Menü. Offen: Spieltest durch Luis, eigene Draft-Picks (nicht in der Datei) werden noch übersprungen.

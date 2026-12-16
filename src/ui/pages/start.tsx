@@ -1,3 +1,4 @@
+import { LoadPackButton } from '../syncdialog';
 import { ov } from '../components';
 import { dec } from '../../world/format';
 import { STRICTNESS, type Strictness } from '../../world/board';
@@ -103,6 +104,11 @@ export function StartPage() {
         </div>)}
       </div>
     </section>}
+
+    <section class="card">
+      <div class="card-h"><h3>Karriere von einem anderen Gerät</h3></div>
+      <div class="row wrap" style={{ gap: 12, alignItems: 'center' }}><LoadPackButton /><span class="small muted">Sync-Paket (.bmsync) öffnen, das du am anderen Gerät über ⋯ → „Auf anderes Gerät (iPad)“ erstellt hast. Darin sind Spielstand, Roster, Draft-Klassen und Spielerbilder, eine .ROS oder einen Mod-Ordner brauchst du dann nicht.</span></div>
+    </section>
 
     <section class="card">
       <div class="card-h"><h3>Neue Association</h3><div class="spacer" />
