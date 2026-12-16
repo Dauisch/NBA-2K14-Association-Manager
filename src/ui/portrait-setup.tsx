@@ -1,7 +1,8 @@
 // Einrichtung der Spielerbilder (Mod-Ordner freigeben) für Startseite und Einstellungen
 import { Card } from './components';
 import { Icon } from './icons';
-import { connectModFolder, forgetModFolder, usePortraitStatus, importOwnImages } from './portraits';
+import { connectModFolder, forgetModFolder, usePortraitStatus, importOwnImages, ownForExport, exportPortraits } from './portraits';
+import { useEffect, useState } from 'preact/hooks';
 import { useGame } from './store';
 import { toast } from './components';
 
@@ -31,5 +32,33 @@ export function PortraitCard() {
       <label class="btn"><Icon n="upload" /> Eigene Bilder hochladen<input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={async e => { const fs = [...((e.target as HTMLInputElement).files ?? [])]; const n = await importOwnImages(fs, Object.values(s.players)); toast(`${n} von ${fs.length} Bildern zugeordnet`); }} /></label>
       <span class="small muted">Dateiname = Spielername (z. B. „Vorname Nachname.png“) oder Porträt-Nummer. Einzeln geht es im Spielerprofil über das Bild-Symbol am Gesicht. Die Bilder bleiben nur in deinem Browser.</span>
     </div>
+    <PortraitExport />
   </Card>;
+}
+
+/** Eigene Bilder als 2K14-Porträts in eine neue portrait.cdf schreiben */
+function PortraitExport() {
+  const s = useGame();
+  const i = usePortraitStatus();
+  const [cnt, setCnt] = useState<{ ok: number; no: string[] } | null>(null);
+  const [transparent, setTransparent] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [done, setDone] = useState(0);
+  useEffect(() => { if (i.status === 'ready') ownForExport(Object.values(s.players)).then(r => setCnt({ ok: r.ok.length, no: r.noSlot.map(p => `${p.firstName} ${p.lastName}`) })); }, [i.status, busy]);
+  if (i.status !== 'ready') return <div class="small muted" style={{ marginTop: 14 }}>Eigene Bilder nach 2K14 übertragen: erst den Mod-Ordner freigeben.</div>;
+  async function run() {
+    setBusy('Starte …'); setDone(0);
+    try { setDone(await exportPortraits(Object.values(s.players), { transparent }, setBusy)); toast('Porträts gespeichert'); }
+    catch (e: any) { if (e?.name !== 'AbortError') toast('Nicht gespeichert: ' + (e?.message ?? e)); }
+    setBusy('');
+  }
+  return <div style={{ marginTop: 16, borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+    <div class="row wrap" style={{ gap: 12 }}>
+      <button class="btn" disabled={!!busy || !cnt?.ok} onClick={run}><Icon n="download" /> {busy || `Eigene Bilder nach 2K14 übertragen (${cnt?.ok ?? 0})`}</button>
+      <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={transparent} onChange={e => setTransparent((e.target as HTMLInputElement).checked)} /> Schwarzen Hintergrund transparent machen</label>
+    </div>
+    <div class="small muted" style={{ marginTop: 6 }}>Schreibt eine neue Datei <code>portrait_BM.cdf</code>: eine Kopie deiner <code>portrait.cdf</code>, in der die Bilder der Spieler mit eigenem Bild ersetzt sind. Das Original bleibt unverändert. Zum Spielen die alte <code>portrait.cdf</code> sichern und die neue Datei in <code>portrait.cdf</code> umbenennen (an der Stelle, von der 2K14 die Mod-Porträts lädt).</div>
+    {!!cnt?.no.length && <div class="small muted" style={{ marginTop: 4 }}>Ohne 2K-Porträtplatz, daher nicht übertragbar: {cnt.no.slice(0, 8).join(', ')}{cnt.no.length > 8 ? ` und ${cnt.no.length - 8} weitere` : ''}.</div>}
+    {done > 0 && <div class="small good" style={{ marginTop: 4 }}>{done} Porträts geschrieben.</div>}
+  </div>;
 }

@@ -2,7 +2,7 @@
 // fertige Bilder liegen als kleine WebP im IndexedDB-Cache. Nichts davon verlässt den Rechner.
 import { get, set, del, keys } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
-import { parsePortraitIndex, portraitKey, readPortraitRgba, PORTRAIT_SIZE } from '../ros/portraits';
+import { parsePortraitIndex, portraitKey, readPortraitRgba, PORTRAIT_SIZE, CDF_STRIDE, CDF_HEADER, encodePortrait, blackToAlpha } from '../ros/portraits';
 import type { Player } from '../engine/types';
 import { decodeLogo, logoFileName } from '../ros/logos';
 
@@ -218,4 +218,44 @@ export async function logoColors(abbrs: string[]): Promise<Record<string, [strin
     if (Array.isArray(c) && c.length === 2) out[a] = c as [string, string];
   }
   return out;
+}
+
+/** Spieler mit eigenem Bild, deren Porträt-Nummer in portrait.iff steht (nur diese lassen sich in 2K14 ersetzen) */
+export async function ownForExport(players: Player[]): Promise<{ ok: { p: Player; slot: number }[]; noSlot: Player[] }> {
+  const ok: { p: Player; slot: number }[] = [], noSlot: Player[] = [];
+  const own = new Set((await keys()).map(String).filter(k => k.startsWith(OWN)).map(k => k.slice(OWN.length)));
+  for (const p of players) {
+    if (!own.has(ownKey(p))) continue;
+    const pt = p.ext2k?.pt, slot = pt !== undefined && pt >= 0 && index ? index.get(portraitKey(pt)) : undefined;
+    if (slot === undefined) noSlot.push(p); else ok.push({ p, slot });
+  }
+  return { ok, noSlot };
+}
+
+/** Neue portrait.cdf schreiben: Kopie des Originals, eigene Bilder an den Plätzen der Spieler ersetzt. Original bleibt. */
+export async function exportPortraits(players: Player[], opts: { transparent: boolean }, onStep?: (t: string) => void): Promise<number> {
+  if (!index || !cdf) throw new Error('Erst den Mod-Ordner freigeben');
+  const { ok } = await ownForExport(players);
+  if (!ok.length) throw new Error('Keine eigenen Bilder mit passendem 2K-Porträt');
+  const dir = await get(DIR_KEY).catch(() => null);
+  const fh = await (window as any).showSaveFilePicker({ suggestedName: 'portrait_BM.cdf', startIn: dir ?? 'downloads', types: [{ description: '2K14-Porträts', accept: { 'application/octet-stream': ['.cdf'] } }] });
+  if (fh.name.toLowerCase() === 'portrait.cdf') throw new Error('Bitte unter neuem Namen speichern (z. B. portrait_BM.cdf), das Original bleibt so unverändert');
+  const w = await fh.createWritable();
+  try {
+    onStep?.('Kopiere Original …');
+    await w.write(cdf);
+    let n = 0;
+    for (const { p, slot } of ok) {
+      onStep?.(`Bild ${++n} von ${ok.length}: ${p.firstName} ${p.lastName}`);
+      const blob = await get(OWN + ownKey(p));
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement('canvas'); c.width = c.height = PORTRAIT_SIZE;
+      const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+      let rgba: Uint8ClampedArray = g.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE).data;
+      if (opts.transparent) rgba = blackToAlpha(rgba, PORTRAIT_SIZE, PORTRAIT_SIZE);
+      await w.write({ type: 'write', position: slot * CDF_STRIDE + CDF_HEADER, data: encodePortrait(rgba) });
+    }
+    await w.close();
+    return ok.length;
+  } catch (e) { await w.abort?.(); throw e; }
 }
