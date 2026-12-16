@@ -14,8 +14,8 @@ Reihenfolge = Priorität. ✓ = erledigt.
 7. (16.12. gebaut, Spieltest offen: BMTEST6_DRAFT.ROS) Draft-System mit echten Draft-Klassen: KMTS-Klassen 2027–2030 (.FDC im Mod-Ordner) lesen, Draft im Manager, Gedraftete in freie .ROS-Plätze schreiben (mit gültigem Gesichtsblock, damit sie im Spiel nicht unsichtbar sind). Ab 2031 eigene Klassen erzeugen, gleiches Schreiben.
 8. Rückschreiben in die .ROS (Plan Schritt 5) und Ablauf „eigenes Spiel in 2K14 spielen → Box-Score per Screenshot importieren“.
 9. OVR wie in 2K: Formel aus ~30 im Spiel abgelesenen Gesamtwerten (Luis), 2K-Originalwerte im Profil zeigen.
-10. G-League: Spieler runterschicken (Kaderplatz frei, Gehalt läuft weiter, wie in der NBA); Two-Way gibt es schon.
-11. Trade-Suche wie in 2K: eigene Spieler wählen → Angebote aller Teams; Hilfe durch die lokale KI (Ollama).
+✓ 10. G-League (gab es schon: Kader → G League): Spieler runterschicken (Kaderplatz frei, Gehalt läuft weiter, wie in der NBA); Two-Way gibt es schon.
+✓ 11. (16.12.) Trade-Suche wie in 2K (Trades → Trade-Suche, ohne KI): eigene Spieler wählen → Angebote aller Teams; Hilfe durch die lokale KI (Ollama).
 12. „Weiter“ simuliert Tage mit Ereignissen (Disziplin, Presse, Verletzungen, Wünsche), die Entscheidungen verlangen.
 
 ## C. Groß
@@ -83,3 +83,12 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
   - Nächste Runde (neues Spiel reicht, Adressen vorher prüfen): kurze Pausen direkt vor/nach je einem Rebound (offensiv/defensiv), Steal, Block, gern von verschiedenen Spielern; dabei Zeigerblock folgen, um die Zeilen aller Spieler zu finden.
 
 - 16.12.: BM-Sync gebaut (tools/bm-sync, Seite: Karte „Automatisch aus 2K14“ + Hinweis „Neues 2K-Spiel erkannt“). Spieltest mit Luis steht aus. Danach: OVR aus dem Speicher lesen.
+
+## Nacht 16.12. (Claude, Luis schlief)
+- ✓ Trade-Suche: eigene Spieler antippen (max. 3), optional Position, alle Teams machen ihr bestes Angebot, „Übernehmen“ lädt es in den Trade-Reiter.
+- ✓ Trade-Bildschirm: je Seite feste, abgerundete Plätze (Spieler mit Rating, Position, Alter, Gehalt oder Pick), Partnerteam rechts oben, Antwort des Partner-GMs als Sprechblase. Offen: 3–4-Team-Trades.
+- ✓ Gespräche: eigener Menüpunkt, beliebige Spieler suchen; fremde Spieler reden über Wechselgedanken (ohne Moralwirkung), Gespräch im Profil als Pop-up.
+- ✓ Campus (Management → Campus): Schrägansicht aller Einrichtungen, neu Rekrutierungszentrum (genauere Potenzial-Einschätzung), Fanzone (Fanartikel, Stimmung), Spielerunterkunft (Moral, Free Agents).
+- ✓ Aufräumen: Hilfe ohne EuroLeague/BBL/Nationalteams, Ligafilter und Nationalteam-Reiter nur bei mehreren Ligen. Wurfkarte: Gast links.
+- ✓ BM-Sync: Verlängerung wird übernommen, wenn der fünfte Abschnitt die Punkte genau ergänzt (ungeprüft, braucht ein Spiel mit OT).
+- Offen: OVR aus dem Speicher (braucht eine Live-Runde mit Luis), Adressen nach 2K-Neustart (zeigt sich beim nächsten Spiel), Englisch, 3–4-Team-Trades.
