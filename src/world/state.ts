@@ -1,3 +1,4 @@
+import { locale } from './format';
 import { dec } from './format';
 import type { Coach, LeagueId, Player, Ruleset, Team } from '../engine/types';
 import type { LeagueContext } from '../engine/skills';
@@ -143,6 +144,10 @@ export interface GameState {
   workouts?: (import('./workout').WorkoutNote & { season: number })[];
   rumors?: import('./rumors').Rumor[];
   restNext?: string[]; // vom Nutzer fürs nächste Spiel geschont
+  celebrate?: import('./trophy').Celebration | null; // offene Feier (Serie, Conference, Titel)
+  seriesSeen?: string[]; confTitles?: { season: number; team: string; conf: string }[];
+  daily?: import('./daily').DailyState;
+  gleague?: Record<string, import('./farm').GLine>; // simulierte G-League-Statistik // Tagesereignisse (Abstände, Disziplin)
   achievements?: Record<string, number>;
   shortlist?: string[];
   jobOffers?: { teamId: string; reason: string }[];
@@ -170,7 +175,7 @@ export function dateOf(s: Pick<GameState, 'startDate'>, day: number): Date {
   return new Date(new Date(s.startDate + 'T12:00:00Z').getTime() + day * DAY_MS);
 }
 export function fmtDate(s: Pick<GameState, 'startDate'>, day: number, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) {
-  return dateOf(s, day).toLocaleDateString('de-DE', { ...opts, timeZone: 'UTC' });
+  return dateOf(s, day).toLocaleDateString(locale(), { ...opts, timeZone: 'UTC' });
 }
 export function dayOfDate(s: Pick<GameState, 'startDate'>, y: number, m: number, d: number): number {
   return Math.round((Date.UTC(y, m - 1, d, 12) - new Date(s.startDate + 'T12:00:00Z').getTime()) / DAY_MS);

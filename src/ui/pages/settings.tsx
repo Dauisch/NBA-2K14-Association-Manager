@@ -1,3 +1,4 @@
+import { getLang, switchLang } from '../i18n';
 import { PortraitCard } from '../portrait-setup';
 import { DIFF_LABEL, DIFF_DESC, type Difficulty } from '../../world/difficulty';
 import { useGame, commit, saveGame, exportSave, setState, go } from '../store';
@@ -14,6 +15,8 @@ export function SettingsPage() {
   const set = (f: () => void) => { f(); commit(); };
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Einstellungen</h1></div>
+    <Card title="Sprache"><Seg value={getLang()} onChange={v => switchLang(v)} options={[['de', 'Deutsch'], ['en', 'English']]} />
+      <div class="small dim" style={{ marginTop: 6 }}>{getLang() === 'en' ? 'English (beta): menus, buttons, tables and page titles are translated; long help texts and messages are still in German.' : 'Englisch (Beta): Menüs, Knöpfe, Tabellen und Seitentitel sind übersetzt, lange Hilfetexte und Nachrichten noch deutsch. Die Seite lädt dabei neu.'}</div></Card>
     <Card title="Spielstand">
       <div class="row wrap">
         <button class="btn primary" onClick={async () => { await saveGame(); toast('Gespeichert'); }}><Icon e="💾" /> Jetzt speichern</button>

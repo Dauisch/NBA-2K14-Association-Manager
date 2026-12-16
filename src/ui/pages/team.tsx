@@ -1,3 +1,4 @@
+import { Trophy } from '../celebrate';
 import { CoachLink } from '../coach';
 import { teamName } from '../../world/state';
 import { dec } from '../../world/format';
@@ -54,7 +55,9 @@ function ClubHistory({ id }: { id: string }) {
   const s = useGame(); const t = s.teams[id];
   const titles = Object.values(s.leagues).flatMap(l => l.champions.filter(c => c.team === id).map(c => ({ season: c.season, what: `${l.name}-Meister` })));
   const cups = [...(s.cupHistory ?? []).filter(c => c.winner === id).map(c => ({ season: c.season, what: 'BBL-Pokal' })), ...(s.natCupHistory ?? []).filter(c => c.winner === id).map(c => ({ season: c.season, what: 'Nationaler Pokal' }))];
-  const all = [...titles, ...cups].sort((a, b) => b.season - a.season);
+  const confs = (s.confTitles ?? []).filter(c => c.team === id).map(c => ({ season: c.season, what: `${c.conf === 'East' ? 'Eastern' : 'Western'} Conference Champion` }));
+  const fmvp = (s.awards ?? []).filter(a => a.teamId === id && a.award === 'Finals MVP').map(a => ({ season: a.season, what: `Finals-MVP: ${a.name}` }));
+  const all = [...titles, ...confs, ...fmvp, ...cups].sort((a, b) => b.season - a.season);
   const hof = (s.records?.legends ?? []).filter(l => l.hof && l.teams.includes(t.abbr)).sort((a, b) => b.peak - a.peak);
   const cr = s.records?.club?.[id];
   if (!all.length && !hof.length && !cr) return null;
@@ -69,7 +72,7 @@ function ClubHistory({ id }: { id: string }) {
       <table class="tbl"><thead><tr><th>#</th><th>Spieler</th><th class="r">Spiele</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r hide-s">Zeitraum</th></tr></thead>
         <tbody>{lead.map(([pid, x], i) => <tr><td class="num dim">{i + 1}</td><td>{s.players[pid] ? <a href={`#/player/${pid}`}>{x.name}</a> : x.name}</td><td class="r num">{x.gp}</td><td class="r num"><b>{x.pts}</b></td><td class="r num">{x.reb}</td><td class="r num">{x.ast}</td><td class="r num small dim hide-s">{x.first === x.last ? ss(x.first) : `${ss(x.first)} bis ${ss(x.last)}`}</td></tr>)}</tbody></table>
     </Card>}
-    <Card title={`Titel seit Spielbeginn · ${all.length}`}>{all.length === 0 ? <div class="muted">Noch kein Titel.</div> : all.map(x => <div class="list-item"><span class="num dim" style={{ width: 64 }}>{ss(x.season)}</span><span>{x.what}</span></div>)}</Card>
+    <Card title={`Titel seit Spielbeginn · ${titles.length + confs.length + cups.length}`}>{titles.length > 0 && <div class="row" style={{ gap: 4, marginBottom: 8, flexWrap: 'wrap' }}>{titles.map(x => <span title={`${x.what} ${ss(x.season)}`}><Trophy size={30} /></span>)}</div>}{all.length === 0 ? <div class="muted">Noch kein Titel.</div> : all.map(x => <div class="list-item"><span class="num dim" style={{ width: 64 }}>{ss(x.season)}</span><span>{x.what}</span></div>)}</Card>
     <Card title={`Hall-of-Famer des Klubs · ${hof.length}`}>{hof.length === 0 ? <div class="muted">Noch kein ehemaliger Spieler in der Hall of Fame.</div> : hof.slice(0, 10).map(l => <div class="list-item"><span class="pos">{l.pos}</span><span>{l.name}</span><div class="spacer" /><span class="small muted num">Peak {l.peak} · {l.titles} Titel</span></div>)}
       {hof.length > 0 && <a class="more small" href="#/history/hof">Zur Hall of Fame →</a>}</Card>
   </div>;

@@ -8,6 +8,7 @@ import { stars } from '../../data/generate';
 import { addMessage } from '../../world/season';
 import { CoachLink } from '../coach';
 import { coachSalary } from '../../world/manage';
+import { staffEffects } from '../../world/load';
 
 const ROLE: Record<Coach['role'], string> = { head: 'Head Coach', assistant: 'Co-Trainer', dev: 'Development-Coach', scout: 'Chefscout', medical: 'Physio / Arzt' };
 const ROLE_INFO: Record<Coach['role'], string> = {
@@ -45,6 +46,12 @@ export function StaffPage() {
     <div class="page-h"><h1>Staff</h1></div>
     <Card title="Dein Staff">
       {(['head', 'assistant', 'dev', 'scout', 'medical'] as Coach['role'][]).map(r => { const c = mine.find(x => x.role === r); return c ? row(c, <><span class="small num muted" title="Gehalt pro Saison und Vertragsende">{fmtMoney(c.salary, cur)} · bis {staffUntil(s, c) - 1}/{String(staffUntil(s, c)).slice(2)}</span>{staffExpiring(s, c) && <><span class="pill small warn">läuft aus</span><button class="btn sm team" title="Verlängerung um 2 Jahre" onClick={() => { toast(extendStaff(s, c)); commit(); }}>Verlängern ({fmtMoney(staffAsk(s, c), cur)})</button></>}</>) : <div class="list-item"><b>{ROLE[r]}</b><span class="muted small">– unbesetzt –</span></div>; })}
+      {(() => { const e = staffEffects(s); return <div class="row small" style={{ gap: '6px 18px', flexWrap: 'wrap', marginTop: 10 }}>
+        <span class="muted">Wirkung heute (mit Einrichtungen):</span>
+        <span>Entwicklung <b class={e.dev >= 0 ? 'good' : 'bad'}>{e.dev >= 0 ? '+' : ''}{e.dev} %</b></span>
+        <span>Verletzungsrisiko im Training <b class={e.med <= 0 ? 'good' : 'bad'}>{e.med > 0 ? '+' : ''}{e.med} %</b></span>
+        <span>Heilung und Erholung <b class={e.heal >= 0 ? 'good' : 'bad'}>{e.heal >= 0 ? '+' : ''}{e.heal} %</b></span>
+      </div>; })()}
       <div class="small dim" style={{ marginTop: 8 }}>Neue Leute unterschreiben für 2 Spielzeiten. Auslaufende Verträge musst du bis zur Free Agency verlängern, sonst geht der Trainer.</div>
       <div class="small dim" style={{ marginTop: 8 }}>{Object.entries(ROLE_INFO).map(([k, v]) => <div><b>{ROLE[k as Coach['role']]}:</b> {v}</div>)}</div>
     </Card>

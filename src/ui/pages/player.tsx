@@ -1,3 +1,4 @@
+import { glLine } from '../../world/farm';
 import { ChatBox } from './chat';
 import { teamName } from '../../world/state';
 import { Ratings2kCard } from '../ratings2k';
@@ -190,6 +191,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         {p.mood && <div class="small" style={{ marginTop: 6 }}>Zuletzt: {p.mood}</div>}
       </Card>
     </div>}
+    {t === 'stats' && (() => { const l = glLine(s, p); return l && <Card title={`G League ${s.season - 1}/${String(s.season).slice(2)}`}><div class="row small" style={{ gap: '6px 18px', flexWrap: 'wrap' }}><span>{l.gp} Spiele</span><span><b class="num">{dec(l.min / l.gp, 1)}</b> Min</span><span><b class="num">{dec(l.pts / l.gp, 1)}</b> Pkt</span><span><b class="num">{dec(l.reb / l.gp, 1)}</b> Reb</span><span><b class="num">{dec(l.ast / l.gp, 1)}</b> Ast</span><span class="muted">Bestwert {l.best} Punkte</span></div></Card>; })()}
     {t === 'stats' && <Card title="Karriere-Statistik">
       {seasons.length === 0 ? <div class="muted">Noch keine Spiele.</div> : <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Saison</th><th>Team</th><th>Liga</th><th class="r">Sp</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">FG%</th><th class="r">3P%</th><th class="r">FT%</th></tr></thead>

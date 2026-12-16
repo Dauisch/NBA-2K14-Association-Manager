@@ -1,4 +1,5 @@
 import { Export2kDialog } from './export2k';
+import { Celebrate } from './celebrate';
 import { Play2kPage } from './pages/play2k';
 import { restorePortraits, usePortraitStatus, logoColors } from './portraits';
 import { teamName } from '../world/state';
@@ -241,6 +242,7 @@ function Shell({ route }: { route: string[] }) {
       {([['', '🏠', 'Home'], ['inbox', '✉️', 'Post'], ['roster', '👥', 'Kader'], ['standings', '🏆', 'Tabelle'], ['market', '🔄', 'Trades'], ['more', '☰', 'Mehr']] as const).map(([p, i, l]) =>
         <a href={p === 'more' ? '#/menu' : `#/${p}`} class={page === (p === 'more' ? 'menu' : p) ? 'on' : ''}><Icon e={i} size={20} class="ico" />{l}</a>)}
     </nav>
+    {!result && <Celebrate />}
     {settingsOpen && <Modal wide onClose={() => setSettingsOpen(false)}><SettingsPage /></Modal>}
     {ovrOpen && <OvrListDialog s={s} onClose={() => setOvrOpen(false)} />}
     {exportOpen && <Modal wide onClose={() => setExportOpen(false)}><Export2kDialog s={s} game={(() => { const ng = nextUserGame(s); return ng ? { home: ng.home, away: ng.away } : undefined; })()} /></Modal>}

@@ -1,7 +1,7 @@
 import { ov, potShown } from '../components';
 import { Face } from '../portraits';
 import { dec } from '../../world/format';
-import { farmName, farmBlock, toggleFarm } from '../../world/farm';
+import { farmName, farmBlock, toggleFarm, glLine } from '../../world/farm';
 import { foreignStatus } from '../../world/foreign';
 import { convertTenDay } from '../../world/tenday';
 import { loanedOut } from '../../world/loan';
@@ -108,11 +108,12 @@ function FarmCard() {
     <div class="card">
       {list.map(p => <div class="list-item wrap"><span class="pos">{p.pos}</span><a href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a><span class="small muted">{s.season - p.born} J.</span>
         {p.farm && <span class="pill small good">{nba ? 'G League' : 'ProA + BBL'}</span>}
+        {(() => { const l = nba ? glLine(s, p) : undefined; return l && <span class="small muted num" title={`G League ${l.gp} Spiele, Bestwert ${l.best} Punkte`}>{dec(l.pts / l.gp, 1)} Pkt · {dec(l.reb / l.gp, 1)} Reb · {dec(l.ast / l.gp, 1)} Ast · {dec(l.min / l.gp, 0)} Min ({l.gp} Sp.)</span>; })()}
         {!p.farm && <span class={`pill small ${roleOf(s, p) === 'starter' || roleOf(s, p) === 'star' ? 'warn' : ''}`} title={roleOf(s, p) === 'starter' || roleOf(s, p) === 'star' ? 'Stammspieler: fehlt dann bei deinen Spielen' : ''}>{ROLE_NAMES[roleOf(s, p)]}</span>}
         <div class="spacer" /><RB v={ov(p)} size="sm" />
         <button class={`btn sm ${p.farm ? '' : 'team'}`} onClick={() => { toast(toggleFarm(s, p)); commit(); }}>{p.farm ? 'Zurückholen' : nba ? 'In die G League' : 'Doppellizenz'}</button>
       </div>)}
-      <div class="small dim" style={{ marginTop: 6 }}>{nba ? 'Spieler unter 26 mit höchstens 3 NBA-Jahren sammeln in der G League Spielzeit und entwickeln sich, fehlen aber bei NBA-Spielen.' : 'Spieler bis 22 spielen mit Doppellizenz zusätzlich in der ProA: mehr Spielzeit für die Entwicklung, dafür etwas weniger Frische. Für die BBL bleiben sie verfügbar.'}</div>
+      <div class="small dim" style={{ marginTop: 6 }}>{nba ? 'Spieler unter 26 mit höchstens 3 NBA-Jahren sammeln in der G League Spielzeit (zwei Spiele pro Woche) und entwickeln sich, fehlen aber bei NBA-Spielen. Wie in der NBA läuft das Gehalt weiter und sie zählen weiter zum 15er-Kader; zurückholen geht jederzeit.' : 'Spieler bis 22 spielen mit Doppellizenz zusätzlich in der ProA: mehr Spielzeit für die Entwicklung, dafür etwas weniger Frische. Für die BBL bleiben sie verfügbar.'}</div>
     </div>
   </>;
 }

@@ -605,3 +605,16 @@ a.date-chip { color: #ffffffd9; }
 .capbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #7c4dff99; }
 .capbar i.after { background: transparent; border: 2px solid #fff; }
 .capmark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ffd25a; }
+
+/* Feier: Playoff-Serie, Conference-Titel, Meisterschaft */
+.celebrate { position: relative; text-align: center; padding: 6px 4px 2px; overflow: hidden; }
+.celebrate svg { filter: drop-shadow(0 6px 18px rgba(255, 200, 80, .28)); animation: trophy-in .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.celebrate.series svg { filter: drop-shadow(0 4px 12px rgba(200, 210, 230, .2)); }
+.celebrate h2 { font-size: 24px; }
+.celebrate-mvp { gap: 12px; justify-content: center; align-items: center; margin: 14px auto 0; padding: 10px 14px; border-radius: 12px; background: var(--panel2); color: inherit; width: fit-content; max-width: 100%; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -10px; width: 7px; height: 12px; border-radius: 2px; opacity: .9; animation: confetti-fall 2.6s linear infinite; }
+@keyframes confetti-fall { to { transform: translateY(520px) rotate(540deg); opacity: 0; } }
+@keyframes trophy-in { from { transform: scale(.4) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .celebrate svg { animation: none; } }
+.celebrate > :not(.confetti) { position: relative; z-index: 1; }

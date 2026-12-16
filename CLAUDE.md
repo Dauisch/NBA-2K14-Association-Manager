@@ -18,6 +18,14 @@ Eigene, öffentliche Seite für die NBA-2K14-Association (Auftraggeber Luis, **A
 - Teamlogos: `src/ros/logos.ts` liest `logoNNN_wm.iff` (512×512 Primärlogo; Nummer über Teamkürzel `LOGO_FILE`, nicht der 2K-Team-Index). .iff: Magic 0xFF3BEF94, Blockanzahl @0x10, Tabelle @0x14 + u32 − 1, je Block 32 Byte (+20 Offset, +24 Länge), Block „ZLIB“ + 12 Byte Kopf + zlib. Block 0 = Texturkopf (Format @8 „DXT5“ oder 21 = BGRA, Breite/Höhe @0x68/0x6A), Block 1 = Pixel mit Mips. Ecken 4×4 haben Farbflecken (= Teamfarben, `colors`), werden transparent gesetzt. `TeamBadge` zeigt das Logo, sonst das Schild (Cache `bm-logo-<Kürzel>`).
 - Testdateien BMTEST*.ROS liegen in den Projektdateien (`/mnt/project-files/2k14/`), nicht im Repo.
 
+## Neu 16.12. abends (Backlog ohne Luis)
+- Tagesereignisse `src/world/daily.ts` (`dailyEvents` in `advanceDay`, Antworten `d:<art>|<option>|<spieler>` über `resolveEvent` → `resolveDaily`).
+- Trainingsbelastung `src/world/load.ts` (`INTENSITY` mit Wachstum/Erholung/Risiko/Frische-Obergrenze, `trainInjuryChance`, `staffEffects`), wirkt in `weeklyTraining` und `dailyUpdate`.
+- Playoff-Feier `src/world/trophy.ts` + `src/ui/celebrate.tsx` (`s.celebrate`, `s.confTitles`, Award „Finals MVP“).
+- G League: `glWeek`/`glLine` in `src/world/farm.ts` (`s.gleague`).
+- Englisch: `src/ui/i18n.ts` (localStorage `bm-lang`, `setLang` in `world/format.ts` für Dezimalpunkt und Datum). Neue feste Texte bei Bedarf ins Wörterbuch `EN` eintragen.
+- Test: `tests/backlog.test.ts`.
+
 ## Nächste Schritte (Plan: https://claude.ai/artifact/TH5XwhTNWwWwwg3uerWEmk)
 1. Schritt 5 gebaut (13.12.): `src/world/write2k.ts` `exportTo2k(s, original)` schreibt Wechsel, Entlassungen, Verpflichtungen, Verträge, Ratings (Manager-Änderung anteilig zurück auf die 2K-Werte), Verletzungen (neue = Art 68) und Rückennummern; ohne Änderungen bytegleich. Original-.ROS liegt je Spielstand in IndexedDB (`bm-ros-src-<saveId>`), Dialog `src/ui/export2k.tsx` im ⋯-Menü. Offen: Spieltest durch Luis, eigene Draft-Picks (nicht in der Datei) werden noch übersprungen.
 2. „In 2K14 spielen“ gebaut (13.12.): Seite `src/ui/pages/play2k.tsx` (`#/play2k/<Spiel>`, ⋯-Menü „Nächstes Spiel in 2K14“ und Spielabfrage), Logik `src/world/play2k.ts` (Hochrechnen 12/Viertellänge, `buildResult` → `liveResults` + `advanceDay`, Texterkennung mit tesseract.js im Browser, `parseBoxText` mit einstellbarer Spaltenreihenfolge `settings.cols2k`, mehrere Screenshots werden zusammengeführt). Eingaben je Spiel im localStorage `bm-2k-<Spiel>`. Fremde Spiele speichern einen kompakten Box Score (`Game.mini`, `Game.qs`). Testschritte: `Development/Test_In_2K14_spielen.md`. Offen: echte 2K14-Spaltenreihenfolge (Luis), Viertelstände (aktuell gleichmäßig verteilt), Mod zum automatischen Auslesen.

@@ -14,6 +14,7 @@ import { addMessage, addNews, headCoach } from './season';
 import { teamPlayers } from './state';
 import { promiseBase } from './chat';
 import { refreshPlayer } from '../engine/ratings';
+import { resolveDaily } from './daily';
 
 export interface Choice { label: string; hint: string; effect: string }
 export type EventKind = 'injuryTreat' | 'minutesComplaint' | 'wantsExtension' | 'homesick' | 'returnEarly' | 'press' | 'sponsor' | 'camp' | 'transferRequest' | 'jersey' | 'bigLeap' | 'teamOption' | 'conflict' | 'poach';
@@ -239,6 +240,7 @@ export function resolveEvent(s: GameState, m: Message, idx: number): string {
     addNews(s, { league: team.leagueId, icon: '👕', text: `${teamName(team)} zieht die Nummer ${no} von ${name} zurück.` });
     ev.result = `Die Nummer ${no} hängt jetzt unter dem Hallendach. Die Fans feiern.`; return ev.result;
   }
+  if (c.effect.startsWith('d:')) { ev.result = resolveDaily(s, m, c.effect); return ev.result; }
   if (c.effect.startsWith('poach|')) { ev.result = resolvePoach(s, c.effect); return ev.result; }
   if (c.effect.startsWith('cf')) {
     const [kind, ida, idb] = c.effect.split('|');

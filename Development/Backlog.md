@@ -16,13 +16,13 @@ Reihenfolge = Priorität. ✓ = erledigt.
 9. OVR wie in 2K: Formel aus ~30 im Spiel abgelesenen Gesamtwerten (Luis), 2K-Originalwerte im Profil zeigen.
 ✓ 10. G-League (gab es schon: Kader → G League): Spieler runterschicken (Kaderplatz frei, Gehalt läuft weiter, wie in der NBA); Two-Way gibt es schon.
 ✓ 11. (16.12.) Trade-Suche wie in 2K (Trades → Trade-Suche, ohne KI): eigene Spieler wählen → Angebote aller Teams; Hilfe durch die lokale KI (Ollama).
-12. „Weiter“ simuliert Tage mit Ereignissen (Disziplin, Presse, Verletzungen, Wünsche), die Entscheidungen verlangen.
+✓ 12. (16.12., `world/daily.ts`: Zuspätkommen, Nachtleben, kritischer Post, Startplatz-Wunsch, Pause für Veteranen, Charity, Interview, Extraschichten, Überlastung, „Team ist platt“; etwa eins pro Woche, hält „Weiter“ an) „Weiter“ simuliert Tage mit Ereignissen (Disziplin, Presse, Verletzungen, Wünsche), die Entscheidungen verlangen.
 
 ## C. Groß
 13. Faktendatenbank ohne Namen: Herkunft, Auszeichnungen (MVP, DPOY …), Spannweite, Werdegang je Spieler. Im Repo nur unter einem Schlüssel aus der .ROS (z. B. Hash von Name + Geburtsdatum), Namen kommen nur aus der Datei. Ohne .ROS: fiktive Namen.
-14. Training mit Gewicht: Intensität ↔ Verletzungsrisiko, Trainer- und Ärztequalität wirken spürbar, Entscheidungen statt Klicks.
+✓ 14. (16.12., `world/load.ts`: Intensität begrenzt die Frische (Hart 92 %, Sehr hart 84 %), Entwicklung ±15–30 %, Trainingsverletzungen nach Arzt + Medizin-Einrichtung, Frische und Risiko je Spieler auf der Trainingsseite, Staff-Wirkung in Prozent auf Training und Staff) Training mit Gewicht: Intensität ↔ Verletzungsrisiko, Trainer- und Ärztequalität wirken spürbar, Entscheidungen statt Klicks.
 15. Einrichtungen wie in Dream League Soccer: Fanzone (Rabattaktionen), Rekrutierungszentrum (Scouts), Trainingszentrum, Medizin, Unterkunft; mit Geld ausbauen; schräge 3D- oder Pixel-Ansicht (Vorlage: 3D-Vorschau aus Luis' Wirtschaftssimulator). Luis' Screenshots (13.12.) dienen nur als Anregung, eigenes Design: Campus mit Halle (Kapazität), Trainingszentrum, Medizin (weniger Verletzungen), Scouting/Rekrutierung, Fanzone, Kommerz, Unterkunft; je 1–5 Sterne mit konkreten Boni und Ausbaukosten.
-16. Englische Oberfläche (Sprachumschalter).
+✓ 16. Englische Oberfläche (Sprachumschalter). Stufe 1 (16.12.): Einstellungen → Sprache, `ui/i18n.ts` übersetzt Menüs, Knöpfe, Tabellen, Seitentitel per Wörterbuch auf dem DOM; Zahlen mit Punkt, englisches Datum. Offen: lange Hilfetexte, Nachrichten, Ereignisse.
 17. Trikots anpassen: schwierig, da im Spiel selbst; zurückgestellt.
 
 ## Nachträge 13.12. (Luis)
@@ -92,3 +92,6 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
 - ✓ Aufräumen: Hilfe ohne EuroLeague/BBL/Nationalteams, Ligafilter und Nationalteam-Reiter nur bei mehreren Ligen. Wurfkarte: Gast links.
 - ✓ BM-Sync: Verlängerung wird übernommen, wenn der fünfte Abschnitt die Punkte genau ergänzt (ungeprüft, braucht ein Spiel mit OT).
 - Offen: OVR aus dem Speicher (braucht eine Live-Runde mit Luis), Adressen nach 2K-Neustart (zeigt sich beim nächsten Spiel), Englisch, 3–4-Team-Trades.
+
+## Playoffs und Finals (16.12.)
+✓ Feier mit eigenem Pokal (SVG, kein Liga-Logo) nach jeder gewonnenen Serie (klein), Conference-Titel und Meisterschaft (Konfetti, Finals-MVP mit Bild). Finals-MVP als Auszeichnung für jeden Meister, Conference-Titel werden für alle Teams gemerkt und stehen mit dem Pokalschrank in der Vereinsgeschichte. `world/trophy.ts`, `ui/celebrate.tsx`. Pokal/Feier direkt in 2K14 per Mod: nicht umgesetzt (keine Schnittstelle).

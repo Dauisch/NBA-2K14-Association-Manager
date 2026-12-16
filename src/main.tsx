@@ -5,7 +5,9 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './style.css';
 import { App } from './ui/app';
+import { initLang } from './ui/i18n';
 
+initLang();
 render(<App />, document.getElementById('app')!);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -25,7 +27,7 @@ if (import.meta.env.PROD) {
       if (live && cur && live !== cur) {
         shown = true;
         const b = document.createElement('button');
-        b.className = 'update-banner'; b.textContent = 'Neue Version verfügbar – tippen zum Neuladen';
+        b.className = 'update-banner'; b.textContent = document.documentElement.lang === 'en' ? 'New version available – tap to reload' : 'Neue Version verfügbar – tippen zum Neuladen';
         b.onclick = () => location.reload();
         document.body.appendChild(b);
       }

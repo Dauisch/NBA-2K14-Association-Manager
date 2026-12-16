@@ -8,6 +8,7 @@ import { autoPick } from './bigboard';
 import { maxSalary } from './maxdeal';
 import { namingMonth, namingExpiry } from './naming';
 import { farmMinShare } from './farm';
+import { INTENSITY, trainInjuryChance } from './load';
 import { processStaffExpiry } from './staffdeal';
 import { foreignLimit, ensureHomegrown } from './foreign';
 import { applyProtections } from './protect';
@@ -73,7 +74,7 @@ export function annualGrowth(p: Player, season: number, coachDev = 50, minutesSh
     g *= 0.65 + p.ratings.workEthic / 200 + p.hidden.professionalism / 400;
     g *= 0.85 + coachDev / 330;
     g *= 0.8 + minutesShare * 0.4;
-    g *= 0.85 + intensity * 0.075;
+    g *= INTENSITY[intensity]?.growth ?? 1;
     if (t === 'late' && season - p.born < 24) g *= 0.6;
   } else {
     if (t === 'durable') g *= 0.5;
@@ -113,9 +114,10 @@ export function weeklyTraining(s: GameState, rng: Rng) {
     }
     for (const k of MENTAL) if (age < 33) p.ratings[k] = Math.round(clamp(p.ratings[k] + 0.04 + (focusKey === 'tactics' ? 0.04 : 0), 15, 99) * 1000) / 1000;
     // Training kostet Fitness, hohe Intensität erhöht Verletzungsrisiko leicht
-    if (inSeason && intensity >= 3 && rng.chance(0.004 * (intensity - 2) * (0.5 + p.hidden.injuryProne / 100))) {
-      p.injury = { name: 'Trainingsverletzung (Zerrung)', severity: 1, daysOut: rng.int(3, 10), gamesOut: 0 };
-      if (isUser) addMessage(s, { from: 'Medizinische Abteilung', subject: `${p.lastName} im Training verletzt`, body: `${p.firstName} ${p.lastName} hat sich bei hoher Trainingsintensität eine Zerrung zugezogen.`, kind: 'injury', playerId: p.id });
+    if (inSeason && rng.chance(trainInjuryChance(s, p, intensity))) {
+      const heavy = intensity >= 4 && rng.chance(0.3);
+      p.injury = heavy ? { name: 'Muskelfaserriss (Training)', severity: 2, daysOut: rng.int(14, 28), gamesOut: 0 } : { name: 'Trainingsverletzung (Zerrung)', severity: 1, daysOut: rng.int(3, 10), gamesOut: 0 };
+      if (isUser) addMessage(s, { from: 'Medizinische Abteilung', subject: `${p.lastName} im Training verletzt`, body: `${p.firstName} ${p.lastName} hat sich im Training verletzt (${p.injury.name}, etwa ${p.injury.daysOut} Tage). Intensität: ${INTENSITY[intensity]?.name ?? 'Normal'}, Frische vorher ${Math.round(p.fitness)} %.`, kind: 'injury', playerId: p.id });
     }
     const before = p.ovr;
     refreshPlayer(p);

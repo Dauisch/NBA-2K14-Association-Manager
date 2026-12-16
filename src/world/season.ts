@@ -18,6 +18,9 @@ import { facBonus } from './facilities';
 import { roleOf, ROLE_MIN } from './roles';
 import { processScouting } from './scouting';
 import { injuryDecision, weeklyEvents } from './events';
+import { dailyEvents } from './daily';
+import { trainingDrain, fitnessCap } from './load';
+import { checkSeriesWins, finalsWon } from './trophy';
 import { updateGameRecords, career } from './records';
 import { pickKeyPlay } from './keyplay';
 import { ultimatumAfterGame } from './board';
@@ -489,6 +492,7 @@ function advancePlayoffs(s: GameState, lg: LeagueState, rng: Rng) {
     return;
   }
   if (po.stage !== 'series') return;
+  checkSeriesWins(s, lg, roundBestOf(lg.id).length);
   const maxRound = Math.max(...po.series.map(x => x.round));
   const cur = po.series.filter(x => x.round === maxRound);
   if (!cur.every(seriesDone)) return;
@@ -499,6 +503,7 @@ function advancePlayoffs(s: GameState, lg: LeagueState, rng: Rng) {
     const champ = s.teams[fin.winner!];
     lg.champions.push({ season: s.season, team: champ.id, name: `${teamName(champ)}` });
     addNews(s, { league: lg.id, icon: '🏆', text: `${teamName(champ)} gewinnt die ${lg.name}!`, teamId: champ.id });
+    finalsWon(s, lg, fin);
     if (!quietLeague(s, lg.id)) {
       const u = s.userTeamId, mine = s.teams[u].leagueId === lg.id || s.teams[u].domestic === lg.id;
       let own = '';
@@ -651,6 +656,7 @@ export function advanceDay(s: GameState): DayReport {
   tenDayTick(s);
   if (s.leagues[s.teams[s.userTeamId].leagueId].phase === 'regular') aiOffers(s, rng);
   socialDaily(s);
+  dailyEvents(s, rng);
   if (s.day % 7 === 0) { weeklyTraining(s, rng); weeklyFarm(s); weeklyPoach(s, rng); weeklyMentoring(s); contractYearTick(s); checkPromises(s); minutesMorale(s); weeklyEvents(s, rng); socialWeekly(s, rng); weeklyRumors(s, rng); checkAchievements(s); checkShortlist(s); }
   processScouting(s, (subject, body, pid) => addMessage(s, { from: 'Scouting', subject, body, kind: 'scout', playerId: pid }));
   missionTick(s);
@@ -696,10 +702,11 @@ function domesticLoad(s: GameState, rng: Rng) {
 }
 
 function dailyUpdate(s: GameState) {
+  const inSeasonNow = s.phase !== 'offseason' && Object.values(s.leagues).some(l => l.phase === 'regular' || l.phase === 'playoffs');
   const medical = Object.values(s.coaches).find(c => c.teamId === s.userTeamId && c.role === 'medical');
   for (const p of Object.values(s.players)) {
     const med = (p.teamId === s.userTeamId && medical ? 1 + (medical.rating - 50) / 250 : 1) + facBonus(p.teamId ? s.teams[p.teamId] : undefined, 'medical') * 0.04;
-    p.fitness = clamp(p.fitness + 6.5 * med, 0, 100);
+    p.fitness = clamp(p.fitness + 6.5 * med - (inSeasonNow ? trainingDrain(s, p) : 0), 0, inSeasonNow ? Math.max(p.fitness, fitnessCap(s, p)) : 100);
     if (p.injury?.protocol) {
       // Gehirnerschütterungs-Protokoll: stufenweise Rückkehr, Rückschläge möglich, Freigabe erst nach Stufe 5
       const st = p.injury.protocol;
