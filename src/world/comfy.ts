@@ -187,11 +187,12 @@ export function comparePrompt(current: Record<string, string>): string {
 /** Kopf-Tausch in ein vorhandenes 2K-Porträt eines Mitspielers: Ausschnitt, Größe, Licht und Trikot kommen aus <image1>,
  *  nur die Person aus dem Foto des Nutzers (<image2>). Keine Aussehensbeschreibung, nur Anweisungen zum Bildaufbau. */
 export function swapPrompt(jersey?: number | string): string {
+  // Im Test 16.12. (Luis' ComfyUI) bewährt: „Head swap“ mit Bild 1 = 2K-Vorlage, sonst übernimmt Qwen das Trikot aus dem Foto
   return [
-    'Replace the person in <image1> with the person from <image2>.',
-    'Take the face, head shape, hairstyle, hair color, facial hair and skin tone only from <image2>.',
-    'Keep everything else exactly as in <image1>: the tight headshot framing, the size and position of the head, the camera angle, the shoulders, the jersey and its colors, the lighting, the photo style and the plain black background.',
+    'Head swap. In <image1>, replace only the head and face with the head and face of the person in <image2> (face, hair, facial hair, skin tone from <image2>).',
+    'Everything below the neck stays exactly as in <image1>: the same jersey with the same trim, logos, lettering and colors, the same shoulders and body, the same framing, head size and position, lighting and plain black background.',
+    'Do not use any clothing from <image2>.',
     jersey !== undefined && jersey !== '' ? `If a jersey number is visible, it is ${jersey}.` : '',
-    'Photorealistic, sharp, natural skin texture, neutral expression, looking into the camera.',
+    'Photorealistic.',
   ].filter(Boolean).join(' ');
 }
