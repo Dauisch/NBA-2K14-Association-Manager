@@ -248,3 +248,30 @@ export async function localChat(c: LocalAI, messages: { role: string; content: s
     throw e;
   } finally { clearTimeout(to); }
 }
+
+/** Bildfrage an ein lokales Vision-Modell (z. B. qwen2.5vl, gemma3, llava). images = Base64 ohne data:-Präfix. */
+export async function localVision(c: LocalAI, model: string, prompt: string, images: string[]): Promise<string> {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 180000);
+  try {
+    if (c.kind === 'ollama') {
+      const r = await fetch(`${base(c.url)}/api/chat`, { method: 'POST', headers: localHeaders(c), signal: ctl.signal, body: JSON.stringify({ model, stream: false, format: 'json', messages: [{ role: 'user', content: prompt, images }], options: { temperature: 0.2, num_predict: 600 } }) });
+      if (!r.ok) throw new Error(`Ollama ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      return stripThink((await r.json()).message?.content ?? '');
+    }
+    const content = [{ type: 'text', text: prompt }, ...images.map(b => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${b}` } }))];
+    const r = await fetch(`${base(c.url)}/api/chat/completions`, { method: 'POST', headers: localHeaders(c), signal: ctl.signal, body: JSON.stringify({ model, messages: [{ role: 'user', content }], stream: false, temperature: 0.2, max_tokens: 600 }) });
+    if (!r.ok) throw new Error(`Open WebUI ${r.status}: ${(await r.text()).slice(0, 160)}`);
+    return stripThink((await r.json()).choices?.[0]?.message?.content ?? '');
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw new Error('Zeitüberschreitung (3 Minuten)');
+    if (e instanceof TypeError) throw new Error('Keine Verbindung zur lokalen KI (Einstellungen → KI-Spielerchat, OLLAMA_ORIGINS gesetzt?)');
+    throw e;
+  } finally { clearTimeout(to); }
+}
+
+/** Erstes JSON-Objekt aus einer Modellantwort */
+export function parseJsonLoose(t: string): Record<string, any> | null {
+  const m = /\{[\s\S]*\}/.exec(t.replace(/```(json)?/g, ''));
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch { return null; }
+}
