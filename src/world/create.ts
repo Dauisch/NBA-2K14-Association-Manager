@@ -170,7 +170,7 @@ export function newGame(o: NewGameOpts): GameState {
   }
   if (db.ros2k) {
     const all = Object.values(db.ros2k.teams).flat();
-    s.ext2k = { file: db.ros2k.fileName, teamMap: db.ros2k.teamMap, salaryScale: db.ros2k.salaryScale, map: buildMap(all), start: season };
+    s.ext2k = { file: db.ros2k.fileName, teamMap: db.ros2k.teamMap, salaryScale: db.ros2k.salaryScale, map: buildMap(all), start: season, fdc: db.ros2k.fdc };
   }
   for (const t of db.teams) {
     const { team, hc } = buildTeam(s, t, rng, season, t.id === o.teamId, db);
@@ -192,7 +192,7 @@ export function newGame(o: NewGameOpts): GameState {
       s.players[p.id] = p;
     }
   }
-  if (db.ros2k) { const ps = Object.values(s.players); calibrateOvr(ps.filter(p => p.teamId), ps.filter(p => !p.teamId), season); }
+  if (db.ros2k) { const ps = Object.values(s.players); const cal = calibrateOvr(ps.filter(p => p.teamId), ps.filter(p => !p.teamId), season); if (s.ext2k?.fdc) s.ext2k.cal = cal; }
   for (const lid of (db.ros2k ? [] : Object.keys(s.leagues)) as LeagueId[]) {
     const n = lid === 'NBA' ? 40 : 25;
     for (let i = 0; i < n; i++) {

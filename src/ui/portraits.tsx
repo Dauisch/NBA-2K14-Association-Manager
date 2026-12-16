@@ -111,7 +111,7 @@ export function usePortraitStatus() {
 }
 
 /** Schlüssel für eigene Bilder: Porträt-Nummer aus der .ROS (bleibt über Spielstände gleich), sonst Spieler-ID */
-export const ownKey = (p: Player) => p.ext2k ? `r${p.ext2k.idx}` : `p${p.id}`;
+export const ownKey = (p: Player) => p.ext2k && p.ext2k.idx >= 0 ? `r${p.ext2k.idx}` : `p${p.id}`;
 
 function ownUrl(key: string): Promise<string | null> {
   let u = ownUrls.get(key);
