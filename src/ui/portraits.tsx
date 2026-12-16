@@ -119,14 +119,14 @@ function ownUrl(key: string): Promise<string | null> {
   return u;
 }
 
-/** Eigenes Bild speichern (quadratisch zugeschnitten, 256 px, nur lokal) */
-export async function setOwnImage(p: Player, file: File | null) {
+/** Eigenes Bild speichern (quadratisch zugeschnitten, 512 px, nur lokal) */
+export async function setOwnImage(p: Player, file: Blob | null) {
   const key = ownKey(p);
   if (!file) await del(OWN + key);
   else {
     const img = await createImageBitmap(file);
-    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 256;
-    c.getContext('2d')!.drawImage(img, (img.width - n) / 2, 0, n, n, 0, 0, 256, 256);
+    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 512;
+    c.getContext('2d')!.drawImage(img, (img.width - n) / 2, 0, n, n, 0, 0, 512, 512);
     const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/webp', 0.88));
     if (blob) await set(OWN + key, blob);
   }

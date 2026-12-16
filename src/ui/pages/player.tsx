@@ -3,7 +3,8 @@ import { Ratings2kCard } from '../ratings2k';
 import { ov, potShown, dayShown } from '../components';
 import { ExtendModal } from './contracts';
 import { OvrFixModal } from '../ovrfix';
-import { Face, setOwnImage } from '../portraits';
+import { Face } from '../portraits';
+import { FaceDialog } from '../face-dialog';
 import { dec } from '../../world/format';
 import { combineRank } from '../../world/combine';
 import { canLoan, loanOffers, loanOut, loanText } from '../../world/loan';
@@ -103,6 +104,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const [loanOpen, setLoanOpen] = useState(false);
   const [extOpen, setExtOpen] = useState(false);
   const [fixOpen, setFixOpen] = useState(false);
+  const [faceOpen, setFaceOpen] = useState(false);
   const stash = s.teams[s.userTeamId]?.leagueId === 'NBA';
   if (!p) return <div class="empty">Spieler nicht gefunden.</div>;
   const team = p.teamId ? s.teams[p.teamId] : null;
@@ -114,13 +116,12 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const cur = s.leagues[lgId].currency;
   const age = s.season - p.born;
   const colors = team ? team.colors : ['#444', '#888'];
-  const [imgOpen, setImgOpen] = useState(false);
   const seasons = [...p.stats].sort((a, b) => a.season - b.season || Number(a.playoffs) - Number(b.playoffs));
 
   return <div class="grid" style={{ gap: 14 }}>
-    {imgOpen && <ImageDialog p={p} colors={colors} onClose={() => setImgOpen(false)} />}
     <div class="ph" style={{ ['--pc' as any]: colors[0] }}>
-      <button class="face-edit" title="Bild ändern" onClick={() => setImgOpen(true)}><Face p={p} colors={colors} size={150} /><span class="face-edit-btn"><Icon n="image" size={16} /></span></button>
+      <button class="face-edit" style={{ background: 'none', border: 0, padding: 0 }} title="Spielerbild: hochladen oder mit ComfyUI erzeugen" onClick={() => setFaceOpen(true)}><Face p={p} colors={colors} size={150} /><span class="face-edit-btn"><Icon n="image" size={16} /></span></button>
+      {faceOpen && <FaceDialog s={s} p={p} onClose={() => setFaceOpen(false)} />}
       <div style={{ minWidth: 0 }}>
         <div class="row wrap" style={{ gap: 8 }}><h1 style={{ margin: 0, fontSize: 26 }}>{p.firstName} {p.lastName}</h1><span class="pos">{p.pos}</span>{p.youth && <span class="pill good">Jugend</span>}{p.injury && p.injury.daysOut > 0 && <span class="pill bad"><Icon e="✚" /> {injuryLabel(p.injury)}</span>}{p.transferListed && <span class="pill warn">Trade-Block</span>}{p.loan && <span class="pill" title={loanText(s, p)}>{p.loan.stash ? 'Rechte bei' : 'Leihe von'} {s.teams[p.loan.from]?.abbr}</span>}{p.teamId && captainOf(s, p.teamId)?.id === p.id && <span class="pill">Kapitän</span>}{avgGrade(p, s.season) !== null && <span class="pill" title="Durchschnittliche Spielnote dieser Saison">Ø Note {dec(avgGrade(p, s.season)!, 1)}</span>}</div>
         <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} /> {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}</div>
@@ -265,32 +266,4 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </>}
     </Card>}
   </div>;
-}
-
-/** Bild-Dialog: Grunddaten als Vorlage, Links zu Wikipedia und zur Bildersuche, eigenes Bild wählen oder entfernen. */
-function ImageDialog({ p, colors, onClose }: { p: Player; colors: string[]; onClose: () => void }) {
-  const s = useGame();
-  const name = `${p.firstName} ${p.lastName}`;
-  const q = encodeURIComponent(`${name} Basketball`);
-  const team = p.teamId ? s.teams[p.teamId] : null;
-  const facts: [string, string][] = [['Name', name], ['Position', p.pos], ['Alter', `${s.season - p.born} Jahre`], ['Größe', heightStr(p.heightCm)], ['Gewicht', `${p.weightKg} kg`], ['Team', team ? teamName(team) : 'Free Agent']];
-  const pick = async (e: Event) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { await setOwnImage(p, f); toast('Bild gespeichert'); onClose(); } };
-  return <Modal onClose={onClose}>
-    <h3 style={{ marginTop: 0 }}>Bild für {name}</h3>
-    <div class="row" style={{ gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <Face p={p} colors={colors} size={120} />
-      <table class="tbl" style={{ flex: 1, minWidth: 220 }}><tbody>{facts.map(([k, v]) => <tr><td class="muted">{k}</td><td><b>{v}</b></td></tr>)}</tbody></table>
-    </div>
-    <div class="row wrap" style={{ marginTop: 14, gap: 8 }}>
-      <a class="btn" href={`https://de.wikipedia.org/w/index.php?search=${q}`} target="_blank" rel="noopener noreferrer"><Icon n="search" size={16} /> Wikipedia</a>
-      <a class="btn" href={`https://www.google.com/search?tbm=isch&q=${q}`} target="_blank" rel="noopener noreferrer"><Icon n="image" size={16} /> Bildersuche</a>
-      <button class="btn ghost" onClick={() => { navigator.clipboard?.writeText(facts.map(([k, v]) => `${k}: ${v}`).join('\n')); toast('Daten kopiert'); }}>Daten kopieren</button>
-    </div>
-    <div class="small muted" style={{ marginTop: 10 }}>Das Bild bleibt nur in deinem Browser. Es wird quadratisch zugeschnitten.</div>
-    <div class="row" style={{ marginTop: 14 }}>
-      <button class="btn ghost" onClick={async () => { await setOwnImage(p, null); toast('Eigenes Bild entfernt'); onClose(); }}>Eigenes Bild entfernen</button>
-      <div class="spacer" />
-      <label class="btn primary"><Icon n="upload" size={16} /> Bild wählen<input type="file" accept="image/*" style={{ display: 'none' }} onChange={pick} /></label>
-    </div>
-  </Modal>;
 }

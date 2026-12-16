@@ -5,6 +5,8 @@
     /status  kurzer Stand (Spiel erkannt, Spielstand, Kennung)
     /box     voller Box Score als JSON
     /debug   Adressen und Rohbytes (zur Fehlersuche)
+    /comfy/<port|auto>/...  Durchreiche zu ComfyUI auf 127.0.0.1 (nur von der Manager-Seite; ComfyUI Desktop hat keine
+             CORS-Einstellung). Erlaubt: system_stats, upload/image, prompt, history, view, queue, interrupt. auto = 8000, dann 8188.
     POST /roster?name=X_BM.ROS  Roster von der Seite in den Saves-Ordner schreiben (nur von der Manager-Seite,
              nur Namen auf _BM.ROS, alte Datei gleichen Namens wird zu .bak)
   Start: Doppelklick auf "2K14-Sync starten.cmd". Beenden: Fenster schliessen.
@@ -191,9 +193,49 @@ public static class BmSync {
   }
 
   // ---------- kleiner HTTP-Server nur fuer 127.0.0.1 ----------
+  static string Reason(int code) { return code == 200 ? " OK" : code == 204 ? " No Content" : code == 400 ? " Bad Request" : code == 403 ? " Forbidden" : code == 404 ? " Not Found" : code == 502 ? " Bad Gateway" : " Error"; }
+  static void SendRaw(NetworkStream ns, int code, string ctype, byte[] data) {
+    string head = "HTTP/1.1 " + code + Reason(code) + "\r\nContent-Type: " + ctype + "\r\nCache-Control: no-store\r\n" +
+      "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\n" +
+      "Access-Control-Allow-Private-Network: true\r\nContent-Length: " + data.Length + "\r\nConnection: close\r\n\r\n";
+    var hb = Encoding.ASCII.GetBytes(head); ns.Write(hb, 0, hb.Length); ns.Write(data, 0, data.Length);
+  }
+  // ---------- ComfyUI-Durchreiche (Spielerbilder) ----------
+  static int comfyPort = 0;
+  static bool ComfyAlive(int port) {
+    try { var r = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/system_stats"); r.Timeout = 1500; r.Proxy = null;
+      using (var res = (HttpWebResponse)r.GetResponse()) return res.StatusCode == HttpStatusCode.OK; } catch { return false; }
+  }
+  static int FindComfy() {
+    if (comfyPort != 0 && ComfyAlive(comfyPort)) return comfyPort;
+    foreach (int p in new[] { 8000, 8188 }) if (ComfyAlive(p)) { comfyPort = p; return p; }
+    comfyPort = 0; return 0;
+  }
+  static readonly string[] COMFY_OK = { "system_stats", "upload/image", "prompt", "history", "view", "queue", "interrupt" };
+  static void Comfy(NetworkStream ns, string method, string path, string query, string origin, string ctype, byte[] body) {
+    if (!OriginOk(origin)) { Send(ns, 403, "{\"error\":\"Herkunft nicht erlaubt\"}"); return; }
+    string[] parts = path.Substring(7).Split(new[] { '/' }, 2);
+    string rest = parts.Length > 1 ? parts[1] : "";
+    bool ok = false; foreach (var a in COMFY_OK) if (rest == a || rest.StartsWith(a + "/")) ok = true;
+    if (!ok || rest.Contains("..")) { Send(ns, 404, "{\"error\":\"nicht erlaubt\"}"); return; }
+    int port;
+    if (parts[0] == "auto") { port = FindComfy(); if (port == 0) { Send(ns, 502, "{\"error\":\"ComfyUI nicht gefunden (8000, 8188)\"}"); return; } }
+    else if (!int.TryParse(parts[0], out port) || port < 1024 || port > 65535) { Send(ns, 400, "{\"error\":\"Port\"}"); return; }
+    var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/" + rest + (query.Length > 0 ? "?" + query : ""));
+    req.Method = method == "POST" ? "POST" : "GET"; req.Timeout = 60000; req.Proxy = null;
+    HttpWebResponse res;
+    try {
+      if (req.Method == "POST") { req.ContentType = ctype.Length > 0 ? ctype : "application/json"; var b = body ?? new byte[0]; req.ContentLength = b.Length; using (var s = req.GetRequestStream()) s.Write(b, 0, b.Length); }
+      res = (HttpWebResponse)req.GetResponse();
+    } catch (WebException we) {
+      res = we.Response as HttpWebResponse;
+      if (res == null) { Send(ns, 502, "{\"error\":" + J("ComfyUI auf Port " + port + " nicht erreichbar: " + we.Message) + "}"); return; }
+    }
+    using (res) { var ms = new MemoryStream(); res.GetResponseStream().CopyTo(ms); SendRaw(ns, (int)res.StatusCode, res.ContentType ?? "application/octet-stream", ms.ToArray()); }
+  }
   static void Send(NetworkStream ns, int code, string body) {
     var data = Encoding.UTF8.GetBytes(body);
-    string head = "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 204 ? " No Content" : code == 400 ? " Bad Request" : code == 403 ? " Forbidden" : code == 500 ? " Error" : " Not Found") + "\r\n" +
+    string head = "HTTP/1.1 " + code + Reason(code) + "\r\n" +
       "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n" +
       "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\n" +
       "Access-Control-Allow-Private-Network: true\r\nContent-Length: " + data.Length + "\r\nConnection: close\r\n\r\n";
@@ -228,18 +270,22 @@ public static class BmSync {
       string req = Encoding.ASCII.GetString(head.ToArray()); string[] lines = req.Split('\n'); string[] first = lines[0].Split(' ');
       if (first.Length < 2) return;
       string[] url = first[1].Split(new[] { '?' }, 2); string path = url[0], query = url.Length > 1 ? url[1] : "";
-      int len = 0; string origin = "";
+      int len = 0; string origin = "", ctype = "";
       foreach (var ln in lines) { int k = ln.IndexOf(':'); if (k < 0) continue; string hn = ln.Substring(0, k).Trim().ToLowerInvariant(), hv = ln.Substring(k + 1).Trim();
-        if (hn == "content-length") int.TryParse(hv, out len); else if (hn == "origin") origin = hv; }
+        if (hn == "content-length") int.TryParse(hv, out len); else if (hn == "origin") origin = hv; else if (hn == "content-type") ctype = hv; }
       if (first[0] == "OPTIONS") { Send(ns, 204, ""); return; }
+      byte[] body = null;
+      if (first[0] == "POST" && len > 0 && len <= 32 << 20) { body = new byte[len]; int got = 0; try { while (got < len) { int r = ns.Read(body, got, len - got); if (r <= 0) break; got += r; } } catch { } if (got < len) body = null; }
       if (first[0] == "POST" && path == "/roster") {
-        byte[] body = null;
-        if (len > 0 && len <= 8 << 20) { body = new byte[len]; int got = 0; try { while (got < len) { int r = ns.Read(body, got, len - got); if (r <= 0) break; got += r; } } catch { } if (got < len) body = null; }
         try { SaveRoster(ns, query, origin, body); } catch (Exception ex) { Send(ns, 500, "{\"error\":" + J(ex.Message) + "}"); }
         return;
       }
+      if (path.StartsWith("/comfy/")) {
+        try { Comfy(ns, first[0], path, query, origin, ctype, body); } catch (Exception ex) { Send(ns, 500, "{\"error\":" + J(ex.Message) + "}"); }
+        return;
+      }
       if (path == "/status" || path == "/") {
-        Send(ns, 200, "{\"ok\":true,\"tool\":\"bm-sync\",\"v\":2,\"pid\":" + pid + ",\"state\":" + J(state) + ",\"fp\":" + J(lastFp) + ",\"at\":" + J(lastAt) +
+        Send(ns, 200, "{\"ok\":true,\"tool\":\"bm-sync\",\"v\":3,\"comfy\":true,\"pid\":" + pid + ",\"state\":" + J(state) + ",\"fp\":" + J(lastFp) + ",\"at\":" + J(lastAt) +
           ",\"game\":" + (lastJson != null ? "true" : "false") + ",\"saves\":" + (Directory.Exists(SavesDir()) ? "true" : "false") + "}");
       } else if (path == "/box") Send(ns, lastJson != null ? 200 : 404, lastJson ?? "{\"error\":\"noch kein Spiel\"}");
       else if (path == "/debug") Send(ns, 200, Debug());
