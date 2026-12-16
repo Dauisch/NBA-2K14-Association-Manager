@@ -7,7 +7,7 @@ import { dayRating } from '../engine/ratings';
 import type { GameState } from './state';
 import {
   parseRos, serializeRos, readPlayer, readTeams, readFreeAgents, validateRos, RATING_KEYS,
-  movePlayer, releasePlayer, signFreeAgent, setRating, setContract, setInjury, setNumber,
+  movePlayer, releasePlayer, readBits, writeBits, recordBit, playerCount, SEC, PF, signFreeAgent, setRating, setContract, setInjury, setNumber,
   type RatingKey as Key2k, partieHeute } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
 import { ovr2k } from '../ros/ovr2k';
@@ -21,12 +21,17 @@ export interface Export2k {
   moves: string[];
   /** Spieler, die es in der Datei nicht gibt (z. B. eigene Draft-Picks) */
   skipped: string[];
+  /** Eigene Köpfe der Gedrafteten: Nummer der neuen png-Datei und Kopf des Platzes als Vorlage.
+   *  copy = Datei fehlt noch im Mod-Ordner und muss vor dem Laden der .ROS angelegt werden. */
+  heads: { id: string; name: string; num: number; from: number; copy: boolean }[];
   /** Neue Regelverstöße gegenüber dem Original; nicht leer = Datei nicht verwenden */
   errors: string[];
 }
 
 const KI = Object.fromEntries(RATING_KEYS.map((k, i) => [k, i])) as Record<Key2k, number>;
 const MAX_SALARY = 2 ** 26 - 1;
+/** Erste Nummer für eigene Rookie-Köpfe (png15000.iff …): im KMTS-Mod, im Originalspiel und im Roster frei (16.12.) */
+export const HEAD_FIRST = 15000;
 /** Verletzungsart, wenn der Manager eine neue Verletzung erzeugt: 68 = Wadenzerrung (im Spiel bestätigt) */
 const DEFAULT_INJURY = 68;
 
@@ -54,13 +59,16 @@ const nameOf = (p: Player) => `${p.firstName} ${p.lastName}`.trim();
 
 /** dayForm: Tagesform (Moral, Form, Fitness) in die Ratings einrechnen, wie das Tagesrating „Heute“ im Manager */
 /** game: Partie in den 2K-Spielplan für heute schreiben, dann wählt das Schnellspiel sie vor (Luis 16.12.) */
-export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, game?: { home: string; away: string }): Export2k {
+/** headFiles: png-Nummern, die im Mod-Ordner als Datei liegen. Nur dann bekommt jeder Gedraftete einen eigenen Kopf
+ *  (neue Nummer, Kopie des Platzkopfs; BMTEST10 im Spiel bestätigt). Ohne Mod-Ordner bleibt der Kopf des Platzes. */
+export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, game?: { home: string; away: string }, headFiles?: Set<number>): Export2k {
   if (!s.ext2k) throw new Error('Dieser Spielstand ist keine 2K14-Association');
   const ext = s.ext2k;
   const base = parseRos(original);
   const ros = parseRos(new Uint8Array(original));
   const counts = { moves: 0, released: 0, signed: 0, contracts: 0, ratings: 0, injuries: 0, numbers: 0, drafted: 0 };
   const moves: string[] = [], skipped: string[] = [];
+  const heads: Export2k['heads'] = [];
   const teamName = (id?: string | null) => (id && s.teams[id]?.name) || 'Free Agents';
   const fileTeamOf = () => {
     const m = new Map<number, number>();
@@ -79,6 +87,14 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
     let retiredSlots = players.filter(p => p.retired && p.ext2k && p.ext2k.idx >= 0 && usableSlot(ros, p.ext2k.idx)).map(p => p.ext2k!.idx).sort((a, b) => a - b);
     let slots = freeSlots(ros, new Set(players.filter(p => p.ext2k && p.ext2k.idx >= 0).map(p => p.ext2k!.idx)));
     const files = new Map<number, { b: Uint8Array; ps: Map<number, FdcProspect> }>();
+    // Kopfnummern, die schon vergeben sind: im Roster, bei anderen Spielern des Spielstands, als Datei im Mod-Ordner
+    const usedHeads = new Set<number>(headFiles ?? []);
+    if (headFiles) {
+      for (let k = 0; k < playerCount(ros); k++) usedHeads.add(readBits(ros.buf, recordBit(ros, SEC.players, k) + PF.face2[0], 16));
+      for (const q of players) if (q.ext2k?.head !== undefined) usedHeads.add(q.ext2k.head);
+    }
+    let headAt = HEAD_FIRST;
+    const nextHead = () => { while (usedHeads.has(headAt)) headAt++; if (headAt >= 65535) throw new Error('Keine freie Kopfnummer'); usedHeads.add(headAt); return headAt; };
     for (const p of draftees) {
       const { y, i } = p.ext2k!.fdc!;
       if (!files.has(y)) { const b = fromB64(ext.fdc?.[y] ?? ''); files.set(y, { b, ps: new Map(parseFdc(b).map(x => [x.index, x])) }); }
@@ -87,7 +103,16 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
       const at = pickSlot(ros, retiredSlots.length ? retiredSlots : slots, fp);
       if (retiredSlots.includes(at)) { detachPlayer(ros, at); reused.add(at); }
       retiredSlots = retiredSlots.filter(x => x !== at); slots = slots.filter(x => x !== at);
+      const slotFace = readBits(ros.buf, recordBit(ros, SEC.players, at) + PF.face2[0], 16);
       writeProspect(ros, at, f.b, fp, p.born, p.ext2k!.r);
+      if (headFiles) {
+        const num = p.ext2k!.head ?? nextHead();
+        const copy = !headFiles.has(num);
+        if (!copy || headFiles.has(slotFace)) {
+          writeBits(ros.buf, recordBit(ros, SEC.players, at) + PF.face2[0], 16, num);
+          heads.push({ id: p.id, name: nameOf(p), num, from: slotFace, copy });
+        }
+      }
       slot.set(p, at); counts.drafted++;
       moves.push(`${nameOf(p)}: neu in der Datei (Draft ${y}, Platz ${at})`);
     }
@@ -157,7 +182,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
 
   if (game && ext.teamMap[game.home] !== undefined && ext.teamMap[game.away] !== undefined) partieHeute(ros, ext.teamMap[game.home], ext.teamMap[game.away]);
   const errors = validateRos(ros, base);
-  return { bytes: serializeRos(ros), counts, moves, skipped, errors };
+  return { bytes: serializeRos(ros), counts, moves, skipped, heads, errors };
 }
 
 /** Gesamtwertung, die 2K14 nach dem Export anzeigen würde (dayForm: mit Tagesform wie beim Export) */

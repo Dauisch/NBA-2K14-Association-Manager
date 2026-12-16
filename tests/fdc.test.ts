@@ -74,4 +74,26 @@ describe.skipIf(!existsSync(ROS) || !existsSync(FDC))('Draft-Klassen', () => {
     expect(e.moves.join(' ')).toContain(`Platz ${freed}`);
     expect(readTeams(r).slice(0, 30).some(t => t.roster.includes(freed))).toBe(true);
   });
+  it('eigene Köpfe: neue png-Nummer je Gedraftetem, nur mit Mod-Ordner, beim zweiten Export dieselbe', () => {
+    // Mod-Ordner mit allen Köpfen der Datei, die Gedrafteten haben noch keinen eigenen
+    const base = parseRos(bytes), files = new Set<number>();
+    for (let k = 0; k < base.sections.get(SEC.players)!.count; k++) files.add(readBits(base.buf, recordBit(base, SEC.players, k) + PF.face2[0], 16));
+    files.add(15000);
+    const e = exportTo2k(s, bytes, false, undefined, files);
+    expect(e.errors).toEqual([]);
+    expect(e.heads.length).toBe(2);
+    expect(e.heads.map(h => h.num)).toEqual([15001, 15002]);
+    expect(e.heads.every(h => h.copy && files.has(h.from))).toBe(true);
+    const r = parseRos(e.bytes);
+    const faces = new Set<number>();
+    for (let k = 0; k < r.sections.get(SEC.players)!.count; k++) faces.add(readBits(r.buf, recordBit(r, SEC.players, k) + PF.face2[0], 16));
+    expect(faces.has(15001) && faces.has(15002)).toBe(true);
+    // Dialog merkt die Nummern; danach liegen die Dateien im Ordner
+    for (const h of e.heads) { s.players[h.id].ext2k!.head = h.num; files.add(h.num); }
+    const e2 = exportTo2k(s, bytes, false, undefined, files);
+    expect(e2.heads.map(h => [h.num, h.copy])).toEqual([[15001, false], [15002, false]]);
+    expect(Buffer.from(e2.bytes).equals(Buffer.from(e.bytes))).toBe(true);
+    // Ohne Mod-Ordner: Kopf des Platzes wie bisher
+    expect(exportTo2k(s, bytes).heads).toEqual([]);
+  });
 });

@@ -309,3 +309,36 @@ export async function restorePortrait2k(p: Player | null, onStep?: (t: string) =
   const from = slot * CDF_STRIDE + CDF_HEADER;
   await patchCdf(fh, [{ slot, data: new Uint8Array(await backup.slice(from, from + CDF_PIXELS).arrayBuffer()) }]);
 }
+
+/** png-Nummern der Kopfdateien (png<Nr>.iff) im freigegebenen Mod-Ordner; null = Ordner nicht freigegeben */
+export function headFileNumbers(): Set<number> | null {
+  if (status !== 'ready') return null;
+  const out = new Set<number>();
+  for (const n of files.keys()) { const m = /^png(\d+)\.iff$/.exec(n); if (m) out.add(+m[1]); }
+  return out;
+}
+
+const headName = (n: number) => `png${String(n).padStart(4, '0')}.iff`;
+
+/**
+ * Eigene Köpfe anlegen: png<from>.iff als neue Datei png<num>.iff in den Mod-Ordner kopieren. Vorhandene Dateien werden
+ * nie überschrieben. Braucht Schreibrecht auf den Ordner (fragt der Browser einmal nach, muss aus einem Klick kommen).
+ */
+export async function copyHeads(list: { num: number; from: number }[]): Promise<number> {
+  const dir = await get(DIR_KEY).catch(() => null);
+  if (!dir) throw new Error('Erst den Mod-Ordner freigeben (Einstellungen → Spielerbilder)');
+  if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted')
+    throw new Error('Ohne Schreibrecht auf den Mod-Ordner lassen sich keine Köpfe anlegen');
+  let n = 0;
+  for (const { num, from } of list) {
+    const name = headName(num);
+    if (files.has(name.toLowerCase())) continue;
+    const src = await fileIn(headName(from)) ?? await fileIn(`png${from}.iff`);
+    if (!src) throw new Error(`Vorlage ${headName(from)} fehlt im Mod-Ordner`);
+    const h = await dir.getFileHandle(name, { create: true });
+    const w = await h.createWritable();
+    try { await w.write(src); await w.close(); } catch (e) { await w.abort?.(); throw e; }
+    files.set(name.toLowerCase(), h); n++;
+  }
+  return n;
+}

@@ -7,6 +7,8 @@ import { Icon } from './icons';
 import { toast } from './components';
 import { syncStatus, saveRosterVia } from '../world/sync2k';
 import { useEffect } from 'preact/hooks';
+import { headFileNumbers, copyHeads } from './portraits';
+import { commit } from './store';
 
 const srcKey = (s: GameState) => `bm-ros-src-${s.saveId}`;
 
@@ -35,7 +37,19 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
       const src = bytes ?? await get<Uint8Array>(srcKey(s));
       if (!src) { setNeedFile(true); return; }
       if (bytes) await set(srcKey(s), bytes);
-      setRes(exportTo2k(s, src, dayForm, game && front ? game : undefined)); setNeedFile(false);
+      const g = game && front ? game : undefined;
+      // Eigene Rookie-Köpfe: nur mit freigegebenem Mod-Ordner, und nur wenn die Dateien vor dem Laden wirklich da sind
+      const have = headFileNumbers();
+      let r = exportTo2k(s, src, dayForm, g, have ?? undefined);
+      const todo = r.heads.filter(h => h.copy);
+      if (todo.length) {
+        try { await copyHeads(todo); }
+        catch (e) { toast('Eigene Köpfe nicht angelegt: ' + (e as Error).message); r = exportTo2k(s, src, dayForm, g); }
+      }
+      let changed = false;
+      for (const h of r.heads) { const p = s.players[h.id]; if (p?.ext2k && p.ext2k.head !== h.num) { p.ext2k.head = h.num; changed = true; } }
+      if (changed) commit(true);
+      setRes(r); setNeedFile(false);
     } catch (e) { toast('Übertragen fehlgeschlagen: ' + (e as Error).message); }
     finally { setBusy(false); }
   }
@@ -82,6 +96,8 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
           <div class="card" style={{ padding: 10 }}><div class="muted small">{l}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{n}</div></div>)}
       </div>
       {res.moves.length > 0 && <details><summary>Kaderbewegungen ({res.moves.length})</summary><ul class="small">{res.moves.map(m => <li>{m}</li>)}</ul></details>}
+      {res.heads.length > 0 && <p class="small">Eigene Köpfe: {res.heads.length} Rookies haben eine eigene Kopfdatei im Mod-Ordner ({res.heads.map(h => `png${h.num}.iff`).join(', ')}). Sie sieht zuerst aus wie der Kopf des freien Platzes und lässt sich später ändern.</p>}
+      {res.counts.drafted > 0 && !res.heads.length && <p class="small muted">Rookies tragen den Kopf ihres freien Platzes. Gib in den Einstellungen unter Spielerbilder den Mod-Ordner frei, dann bekommt jeder Rookie eine eigene Kopfdatei.</p>}
       {res.skipped.length > 0 && <p class="small muted">Nicht übertragen, weil es sie in der Datei noch nicht gibt (z. B. eigene Draft-Picks): {res.skipped.join(', ')}. Das kommt mit dem Draft-Schreiben.</p>}
       {res.errors.length > 0
         ? <div class="card" style={{ borderColor: 'var(--bad)' }}><b>Prüfung fehlgeschlagen, Datei nicht verwenden:</b><ul class="small">{res.errors.slice(0, 10).map(e => <li>{e}</li>)}</ul></div>

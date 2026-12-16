@@ -129,7 +129,7 @@ export interface Player {
   combine?: import('../world/combine').CombineRes; // Draft-Combine-Werte
   custom?: boolean; // vom Nutzer erstellt
   /** 2K14-Karriere: Platz in der .ROS, ASA_ID und die 42 2K-Ratings (ganze Zahlen 25–99, Reihenfolge ros/codec RATING_KEYS) */
-  ext2k?: { idx: number; asa: number; r: number[]; /** Werte, mit denen 2K14 rechnet (Rohwert/3 gerundet statt abgeschnitten), nur wo sie von r abweichen */ g?: number[]; /** Größe in cm wie in der Datei (für die OVR) */ h?: number; d?: number; pt?: number; /** aus einer Draft-Klasse (.FDC): Jahrgang und Datensatz; idx = -1, bis der Export einen Platz in der .ROS vergibt */ fdc?: { y: number; i: number }; /** im Spiel abgelesene OVR: v = 2K-Wert, c = Formelwert zu dem Zeitpunkt */ fix?: { v: number; c: number } }; // pt = Porträt-Nummer (PortrID) // d = OVR-Angleichung (world/ext2k calibrateOvr)
+  ext2k?: { idx: number; asa: number; r: number[]; /** Werte, mit denen 2K14 rechnet (Rohwert/3 gerundet statt abgeschnitten), nur wo sie von r abweichen */ g?: number[]; /** Größe in cm wie in der Datei (für die OVR) */ h?: number; d?: number; pt?: number; /** aus einer Draft-Klasse (.FDC): Jahrgang und Datensatz; idx = -1, bis der Export einen Platz in der .ROS vergibt */ fdc?: { y: number; i: number }; /** eigene Kopfdatei png<head>.iff im Mod-Ordner (Kopie des Platzkopfs, vom Export vergeben) */ head?: number; /** im Spiel abgelesene OVR: v = 2K-Wert, c = Formelwert zu dem Zeitpunkt */ fix?: { v: number; c: number } }; // pt = Porträt-Nummer (PortrID) // d = OVR-Angleichung (world/ext2k calibrateOvr)
   retired?: boolean;
   lastGames: number[]; // Game-Score der letzten Spiele (für Form)
   grades?: { season: number; sum: number; n: number }; // Spielnoten der laufenden Saison
