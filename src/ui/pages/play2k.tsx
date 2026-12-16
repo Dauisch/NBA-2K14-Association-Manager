@@ -162,7 +162,7 @@ export function Play2kPage({ id }: { id: string }) {
         : <div class="row" style={{ gap: 12, flexWrap: 'wrap' }}>
           <span class={st.game && !syncedFps().includes(st.fp) ? 'good' : 'small muted'}>{st.game ? (syncedFps().includes(st.fp) ? 'Letztes 2K-Spiel ist schon übernommen. ' : 'Neues 2K-Spiel erkannt. ') : ''}<span class="small muted">{st.state}</span></span>
           <div class="spacer" />
-          <button class="btn primary" disabled={!st.game || !!busy} onClick={doSync}><Icon n="download" /> Synchronisieren</button>
+          <button class="btn primary" disabled={!st.game || !!busy || syncedFps().includes(st.fp)} onClick={doSync}><Icon n="download" /> Synchronisieren</button>
         </div>}
       <div class="small dim" style={{ marginTop: 6 }}>Erst nach dem Schlusspfiff synchronisieren. Die Viertellänge oben muss stimmen.</div>
     </Card>
