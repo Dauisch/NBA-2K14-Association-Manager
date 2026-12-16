@@ -342,3 +342,30 @@ export async function copyHeads(list: { num: number; from: number }[]): Promise<
   }
   return n;
 }
+
+const HEAD_ORIG = 'bm-head-orig-';
+
+/** Eigene Kopfdatei lesen (nur eigene Nummern ab 15000, KMTS-Köpfe werden nie geändert). orig = Stand vor der ersten Änderung */
+export async function readOwnHead(num: number): Promise<{ now: Uint8Array; orig: Uint8Array }> {
+  if (num < 15000) throw new Error('Nur eigene Köpfe (ab Nummer 15000) lassen sich ändern');
+  const f = await fileIn(headName(num));
+  if (!f) throw new Error(`${headName(num)} fehlt im Mod-Ordner. Erst nach 2K14 übertragen (mit freigegebenem Mod-Ordner).`);
+  const now = new Uint8Array(await f.arrayBuffer());
+  const orig = (await get(HEAD_ORIG + num).catch(() => null)) as Uint8Array | null;
+  return { now, orig: orig ?? now };
+}
+
+/** Eigene Kopfdatei überschreiben; beim ersten Mal wird der Ausgangsstand im Browser gemerkt (zum Zurücksetzen) */
+export async function writeOwnHead(num: number, bytes: Uint8Array | null) {
+  if (num < 15000) throw new Error('Nur eigene Köpfe (ab Nummer 15000) lassen sich ändern');
+  const dir = await get(DIR_KEY).catch(() => null);
+  if (!dir || (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('Schreibzugriff auf den Mod-Ordner wurde nicht erlaubt');
+  const name = headName(num);
+  const h = files.get(name.toLowerCase()) ?? await dir.getFileHandle(name, { create: true });
+  const cur = new Uint8Array(await (await h.getFile()).arrayBuffer());
+  if (!(await get(HEAD_ORIG + num).catch(() => null))) await set(HEAD_ORIG + num, cur);
+  const data = bytes ?? (await get(HEAD_ORIG + num)) as Uint8Array;
+  let w: any; try { w = await h.createWritable(); } catch { throw new Error(`${name} ist gesperrt. Bitte 2K14 schließen.`); }
+  await w.write(data); await w.close();
+  files.set(name.toLowerCase(), h);
+}

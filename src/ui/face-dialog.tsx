@@ -6,7 +6,10 @@ import type { GameState } from '../world/state';
 import { teamName } from '../world/state';
 import { Modal, toast } from './components';
 import { Icon } from './icons';
-import { Face, setOwnImage, ownKey, usePortraitStatus, slotOf, writePortrait2k, restorePortrait2k } from './portraits';
+import { Face, setOwnImage, ownKey, usePortraitStatus, slotOf, writePortrait2k, restorePortrait2k, readOwnHead, writeOwnHead } from './portraits';
+import { readHeadFace, writeHeadFace, FACE_SIZE } from '../ros/heads';
+import { warpFace, type Pt } from '../world/headface';
+import { landmarks } from './landmarks';
 import { localConfig, localModels, localVision, parseJsonLoose } from '../world/chat';
 import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, DESCRIBE_PROMPT, comparePrompt, type ComfyCfg, type Traits } from '../world/comfy';
 
@@ -36,6 +39,69 @@ function InGame({ p }: { p: Player }) {
       <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={transparent} onChange={e => setTransparent((e.target as HTMLInputElement).checked)} /> Schwarzer Hintergrund transparent</label>
     </div>
     <div class="small muted">Schreibt direkt in die portrait.cdf deines Mod-Ordners (2K14 vorher schließen). Das Original wird beim ersten Mal als portrait_ORIGINAL.cdf gesichert.</div>
+  </div>;
+}
+
+
+const toCanvas = (src: CanvasImageSource, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.drawImage(src, 0, 0, w, h); return c; };
+const rgbaCanvas = (px: Uint8ClampedArray, size: number) => { const c = document.createElement('canvas'); c.width = c.height = size; const o = new Uint8ClampedArray(px); for (let i = 3; i < o.length; i += 4) o[i] = 255; c.getContext('2d')!.putImageData(new ImageData(o, size, size), 0, 0); return c; };
+const texPts = new Map<number, Pt[]>();
+
+/** Gesicht aus Bild: Bild auf die Gesichtstextur des eigenen Kopfes (png<Nr>.iff) legen */
+function HeadFromImage({ p }: { p: Player }) {
+  const st = usePortraitStatus();
+  const num = p.ext2k?.head;
+  const [photo, setPhoto] = useState<{ c: HTMLCanvasElement; pts: Pt[] } | null>(null);
+  const [tone, setTone] = useState(1);
+  const [edge, setEdge] = useState(12);
+  const [prev, setPrev] = useState<{ before: string; after: string; px: Uint8ClampedArray; orig: Uint8Array } | null>(null);
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  if (num === undefined) return <div class="small muted">Eigener Kopf im Spiel: Dieser Spieler hat noch keine eigene Kopfdatei. Die bekommen Rookies beim Übertragen nach 2K14, wenn der Mod-Ordner freigegeben ist.</div>;
+  if (st.status !== 'ready') return <div class="small muted">Eigener Kopf im Spiel: erst unter Einstellungen → Spielerbilder den Mod-Ordner freigeben.</div>;
+  const run = async (f: () => Promise<void>) => { setErr(''); try { await f(); } catch (e: any) { setErr(String(e?.message ?? e)); } setBusy(''); };
+  async function pickPhoto(file: File) {
+    setBusy('Suche Gesicht im Bild …');
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+    const c = toCanvas(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k));
+    const pts = await landmarks(c);
+    if (!pts) throw new Error('Im Bild wurde kein Gesicht gefunden. Am besten ein Bild von vorn, neutraler Ausdruck, gut ausgeleuchtet.');
+    setPhoto({ c, pts }); await build({ c, pts }, tone, edge);
+  }
+  async function build(ph: { c: HTMLCanvasElement; pts: Pt[] }, t: number, e: number) {
+    setBusy('Lege das Gesicht auf den Kopf …');
+    const { orig } = await readOwnHead(num!);
+    const tex = await readHeadFace(orig);
+    let tp = texPts.get(num!);
+    if (!tp) { const found = await landmarks(rgbaCanvas(tex, FACE_SIZE)); if (!found) throw new Error('In der Kopftextur wurde kein Gesicht gefunden'); tp = found; texPts.set(num!, tp); }
+    const g = ph.c.getContext('2d')!.getImageData(0, 0, ph.c.width, ph.c.height);
+    const px = warpFace({ data: tex, w: FACE_SIZE, h: FACE_SIZE }, tp, { data: g.data, w: ph.c.width, h: ph.c.height }, ph.pts, { tone: t, edge: e });
+    setPrev({ before: rgbaCanvas(tex, FACE_SIZE).toDataURL(), after: rgbaCanvas(px, FACE_SIZE).toDataURL(), px, orig });
+  }
+  return <div class="grid" style={{ gap: 8 }}>
+    <h3 style={{ margin: 0 }}>Eigener Kopf im Spiel</h3>
+    <div class="small muted">Legt ein Bild, das du auswählst, auf die Gesichtstextur von png{num}.iff. Die Kopfform bleibt, nur das Gesicht ändert sich. Am besten ein Bild von vorn mit neutralem Ausdruck.</div>
+    <div class="row wrap" style={{ gap: 8 }}>
+      <label class="btn"><Icon n="upload" /> Bild wählen<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) run(() => pickPhoto(f)); }} /></label>
+      <button class="btn ghost" disabled={!!busy} onClick={() => run(async () => { setBusy('Setze zurück …'); await writeOwnHead(num, null); setPrev(null); toast('Kopf zurückgesetzt'); })}>Kopf zurücksetzen</button>
+    </div>
+    {photo && <div class="row wrap small" style={{ gap: 16 }}>
+      <label class="row" style={{ gap: 6 }}>Hautton angleichen <input type="range" min={0} max={1} step={0.1} value={tone} onChange={e => { const v = +(e.target as HTMLInputElement).value; setTone(v); run(() => build(photo, v, edge)); }} /></label>
+      <label class="row" style={{ gap: 6 }}>Weicher Rand <input type="range" min={4} max={32} step={2} value={edge} onChange={e => { const v = +(e.target as HTMLInputElement).value; setEdge(v); run(() => build(photo, tone, v)); }} /></label>
+    </div>}
+    {busy && <div class="small">{busy}</div>}
+    {err && <div class="small" style={{ color: 'var(--bad)' }}>{err}</div>}
+    {prev && <div class="grid" style={{ gap: 8 }}>
+      <div class="row wrap" style={{ gap: 12 }}>
+        <div class="small muted" style={{ textAlign: 'center' }}><img src={prev.before} width={200} height={200} style={{ borderRadius: 8, display: 'block' }} />Vorher</div>
+        <div class="small muted" style={{ textAlign: 'center' }}><img src={prev.after} width={200} height={200} style={{ borderRadius: 8, display: 'block' }} />Nachher</div>
+      </div>
+      <div class="row wrap" style={{ gap: 8 }}>
+        <button class="btn primary" disabled={!!busy} onClick={() => run(async () => { setBusy('Schreibe Kopfdatei …'); await writeOwnHead(num, await writeHeadFace(prev.orig, prev.px)); toast('Kopf im Spiel gespeichert'); })}><Icon n="download" /> In den Kopf übernehmen</button>
+      </div>
+      <div class="small muted">Schreibt direkt in png{num}.iff im Mod-Ordner (2K14 vorher schließen). Der Ausgangsstand bleibt im Browser gemerkt, „Kopf zurücksetzen“ holt ihn zurück.</div>
+    </div>}
   </div>;
 }
 
@@ -136,6 +202,8 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
     </div>
 
     <div style={{ marginTop: 12 }}><InGame p={p} /></div>
+    <hr style={{ margin: '16px 0', borderColor: 'var(--line)' }} />
+    <HeadFromImage p={p} />
     <hr style={{ margin: '16px 0', borderColor: 'var(--line)' }} />
     {!comfyOpen ? <button class="btn" onClick={() => setComfyOpen(true)}><Icon n="image" /> Mit ComfyUI erzeugen (lokal)</button> : <div class="grid" style={{ gap: 10 }}>
       <h3 style={{ margin: 0 }}>Mit ComfyUI erzeugen</h3>
