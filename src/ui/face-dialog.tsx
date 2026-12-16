@@ -7,7 +7,7 @@ import { teamName } from '../world/state';
 import { Modal, toast } from './components';
 import { Icon } from './icons';
 import { Face, setOwnImage, ownKey } from './portraits';
-import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, type ComfyCfg } from '../world/comfy';
+import { PRESETS, analyze, activeWorkflow, buildPrompt, comfyCfg, comfyPing, comfyRun, comfyUpload, saveComfyCfg, styleTemplate, traitsText, TRAIT_FIELDS, type ComfyCfg, type Traits } from '../world/comfy';
 
 const extraKey = (p: Player) => `bm-comfy-x-${ownKey(p)}`;
 
@@ -22,15 +22,17 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   const [ref1, setRef1] = useState<File | null>(null);
   const [ref2, setRef2] = useState<File | null>(null);
   const [useTpl, setUseTpl] = useState(true);
-  const [extra, setExtra] = useState(() => localStorage.getItem(extraKey(p)) ?? '');
+  const [traits, setTraits] = useState<Traits>(() => { const v = localStorage.getItem(extraKey(p)) ?? ''; try { const j = JSON.parse(v); if (j && typeof j === 'object') return j; } catch { /* alter Freitext */ } return v ? { free: v } : {}; });
+  const setTrait = (k: keyof Traits, v: string) => setTraits(t => ({ ...t, [k]: v }));
+  const extra = traitsText(traits);
   const [out, setOut] = useState<{ blob: Blob; url: string } | null>(null);
   const [comfyOpen, setComfyOpen] = useState(() => !!localStorage.getItem('bm-comfy'));
 
   const wf = activeWorkflow(cfg);
   const info = useMemo(() => analyze(wf), [wf]);
   const slots = info.images.length;
-  const tpl = styleTemplate({ team: team ? teamName(team) : undefined, colors, jersey: p.jersey, ref: slots > 0 && !!ref1, jerseyRef: slots > 1 && !!ref2 });
-  const prompt = [useTpl ? tpl : '', extra.trim()].filter(Boolean).join(' ');
+  const tpl = styleTemplate({ team: team ? teamName(team) : undefined, colors, jersey: p.jersey, ref: slots > 0 && !!ref1, jerseyRef: slots > 1 && !!ref2, heightCm: p.heightCm, weightKg: p.weightKg, pos: p.pos });
+  const prompt = [useTpl ? tpl : '', extra].filter(Boolean).join(' ');
 
   const upd = (c: Partial<ComfyCfg>) => { const n = { ...cfg, ...c }; setCfg(n); saveComfyCfg(n); };
   const ping = () => { setErr(''); setConn(null); comfyPing(cfg).then(setConn, e => setErr(String(e.message ?? e))); };
@@ -40,7 +42,7 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
   async function run() {
     setErr(''); setBusy('Lade Bilder hoch …');
     try {
-      localStorage.setItem(extraKey(p), extra);
+      localStorage.setItem(extraKey(p), JSON.stringify(traits));
       const imgs: string[] = [];
       if (slots > 0 && ref1) imgs.push(await comfyUpload(cfg, ref1, `bm_${ownKey(p)}_1.${ref1.name.split('.').pop() || 'png'}`));
       if (slots > 1 && ref2) imgs.push(await comfyUpload(cfg, ref2, `bm_${ownKey(p)}_2.${ref2.name.split('.').pop() || 'png'}`));
@@ -101,9 +103,14 @@ export function FaceDialog({ s, p, onClose }: { s: GameState; p: Player; onClose
       </div>}
       <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={useTpl} onChange={e => setUseTpl((e.target as HTMLInputElement).checked)} /> Neutrale Vorlage verwenden (Brustbild, schwarzer Hintergrund, Trikot)</label>
       {useTpl && <div class="small muted" style={{ background: 'var(--panel2)', padding: 8, borderRadius: 8 }}>{tpl}</div>}
-      <label class="small">Eigener Text (wird angehängt, bleibt für diesen Spieler gespeichert)
-        <textarea rows={3} style={{ width: '100%' }} value={extra} onInput={e => setExtra((e.target as HTMLTextAreaElement).value)} />
-      </label>
+      <div class="grid" style={{ gap: 6 }}>
+        <div class="small"><b>Merkmale</b> <span class="muted">(trägst du selbst ein, am besten auf Englisch; werden je Spieler gespeichert und an die Vorlage angehängt)</span></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
+          {TRAIT_FIELDS.map(f => <label class="small">{f.label}<input style={{ width: '100%' }} value={traits[f.key] ?? ''} onInput={e => setTrait(f.key, (e.target as HTMLInputElement).value)} /></label>)}
+        </div>
+        <label class="small">Freier Text<textarea rows={3} style={{ width: '100%' }} value={traits.free ?? ''} onInput={e => setTrait('free', (e.target as HTMLTextAreaElement).value)} /></label>
+      </div>
+      {extra && <div class="small muted">Wird angehängt: {extra}</div>}
       <div class="row wrap" style={{ gap: 10 }}>
         <button class="btn primary" disabled={!!busy || !prompt || (slots > 0 && cfg.preset === 'qwen-edit' && !ref1)} onClick={run}><Icon n="play" /> {busy || 'Erzeugen'}</button>
         {slots > 0 && cfg.preset === 'qwen-edit' && !ref1 && <span class="small muted">Dieser Workflow braucht ein Referenzbild.</span>}

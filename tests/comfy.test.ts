@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PRESETS, analyze, buildPrompt, styleTemplate, colorName } from '../src/world/comfy';
+import { PRESETS, analyze, buildPrompt, styleTemplate, colorName, traitsText } from '../src/world/comfy';
 
 describe('ComfyUI-Workflows', () => {
   it('erkennt Eingänge der mitgelieferten Workflows', () => {
@@ -23,6 +23,8 @@ describe('ComfyUI-Workflows', () => {
   it('Vorlage nur mit Bildaufbau und Trikot', () => {
     expect(colorName('#552583')).toBe('purple');
     const t = styleTemplate({ team: 'Testers', colors: ['#552583', '#FDB927'], jersey: 23, ref: true });
-    expect(t).toContain('<image1>'); expect(t).toContain('"Testers"'); expect(t).toContain('number 23'); expect(t).toContain('black background');
+    expect(t).toContain('<image1>'); expect(t).toContain('"Testers"'); expect(t).toContain('number 23'); expect(t).toContain('solid pure black');
+    expect(traitsText({ hair: 'short', free: 'x' })).toBe('Hair: short. x');
+    expect(styleTemplate({ heightCm: 203, weightKg: 100, pos: 'SF' })).toContain(`6'8"`);
   });
 });

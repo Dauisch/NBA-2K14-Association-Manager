@@ -66,17 +66,41 @@ export function colorName(hex: string): string {
   return best[0];
 }
 
-export interface StyleOpts { team?: string; colors?: string[]; jersey?: number | string; ref?: boolean; jerseyRef?: boolean }
-/** Nur Bildaufbau und Trikot, nie Aussehen einer Person */
+export interface StyleOpts { team?: string; colors?: string[]; jersey?: number | string; ref?: boolean; jerseyRef?: boolean; heightCm?: number; weightKg?: number; pos?: string }
+const POS_EN: Record<string, string> = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' };
+/** Bildaufbau, Fotografie, Trikot und Körperbau aus Spieldaten. Nie Gesicht, Haut, Haare o. Ä. einer Person:
+ *  das kommt nur aus den Feldern, die der Nutzer selbst ausfüllt (`traitsText`). */
 export function styleTemplate(o: StyleOpts): string {
-  const cols = [...new Set((o.colors ?? []).slice(0, 2).map(colorName))].join(' and ');
+  const names = [...new Set((o.colors ?? []).slice(0, 2).map(colorName))];
+  const ft = o.heightCm ? `${Math.floor(o.heightCm / 30.48)}'${Math.round((o.heightCm / 2.54) % 12)}"` : '';
+  const build = [o.heightCm ? `${ft} (${Math.round(o.heightCm)} cm)` : '', o.weightKg ? `${Math.round(o.weightKg * 2.2046)} lb` : ''].filter(Boolean).join(', ');
+  const role = POS_EN[o.pos ?? ''] ?? 'basketball player';
   const parts = [
-    o.ref ? 'Studio portrait photo of the person shown in <image1>, keep the person exactly as in <image1>.' : 'Studio portrait photo of a basketball player.',
-    'Cropped from the chest up, head and shoulders centered, facing the camera, neutral expression.',
-    o.jerseyRef ? 'Wearing the basketball jersey shown in <image2>' : `Wearing a basketball jersey${cols ? ` in ${cols}` : ''}`,
+    o.ref ? 'Official NBA-style media day headshot of the person shown in <image1>. Keep the identity, face and head of the person in <image1> exactly unchanged; only change clothing, framing, lighting and background.'
+      : `Official NBA-style media day headshot of a professional ${role}.`,
+    build ? `Athletic professional ${role} build, ${build}, broad shoulders and toned arms in proportion to that size.` : '',
+    'Framing: head and shoulders down to mid-chest, head centered in the upper third with a little space above the hair, shoulders square to the camera, looking straight into the lens, relaxed confident expression, mouth closed or a slight smile.',
+    o.jerseyRef ? 'Wearing exactly the basketball jersey shown in <image2>, sleeveless tank top.'
+      : `Wearing a sleeveless basketball game jersey (tank top)${names.length ? ` in ${names[0]}` : ''}${names[1] ? ` with ${names[1]} trim on the collar and armholes` : ''}, breathable mesh fabric with fine perforation texture, natural fabric folds.`,
+    o.team || (o.jersey !== undefined && o.jersey !== '') ? `${o.team ? `The wordmark "${o.team}" is printed across the chest` : 'Printed on the chest'}${o.jersey !== undefined && o.jersey !== '' ? `${o.team ? ' above' : ''} the large number ${o.jersey} in athletic block font${names[1] ? ` with ${names[1]} outline` : ''}` : ''}, crisp and legible.` : '',
+    'Photography: shot on a full-frame DSLR with an 85 mm portrait lens at f/8, large softbox key light from the front left, soft fill light, subtle rim light separating the shoulders from the background, true-to-life colors, natural realistic skin texture with fine pores and a light natural sheen, no retouching look, tack-sharp focus on the eyes, high detail, 8k.',
+    'Background: solid pure black (#000000), completely even, no gradient, no shadows, no studio equipment visible, nothing else in the frame.',
+    'Photorealistic, not a drawing, not a 3D render, no text other than the jersey print, no watermark, no logos of real brands.',
   ];
-  parts[2] += `${o.team ? ` with "${o.team}" across the chest` : ''}${o.jersey !== undefined && o.jersey !== '' ? ` and the number ${o.jersey}` : ''}.`;
-  parts.push('Solid pure black background, soft even studio lighting, sharp focus, photorealistic, square format.');
+  return parts.filter(Boolean).join(' ');
+}
+
+/** Merkmale, die der Nutzer selbst einträgt (die Seite füllt hier nie etwas vor) */
+export const TRAIT_FIELDS = [
+  { key: 'hair', label: 'Haare', en: 'Hair' },
+  { key: 'beard', label: 'Bart', en: 'Facial hair' },
+  { key: 'face', label: 'Gesicht', en: 'Face' },
+  { key: 'extra', label: 'Besonderheiten (Tattoos, Stirnband, Schmuck …)', en: 'Details' },
+] as const;
+export type Traits = Partial<Record<(typeof TRAIT_FIELDS)[number]['key'] | 'free', string>>;
+export function traitsText(t: Traits): string {
+  const parts = TRAIT_FIELDS.map(f => t[f.key]?.trim() ? `${f.en}: ${t[f.key]!.trim().replace(/\.$/, '')}.` : '').filter(Boolean);
+  if (t.free?.trim()) parts.push(t.free.trim());
   return parts.join(' ');
 }
 
