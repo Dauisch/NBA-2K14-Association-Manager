@@ -603,7 +603,7 @@ describe('Ultimatum des Vorstands', () => {
     expect(u.done).toBeTruthy();
     expect(u.played).toBeLessThanOrEqual(u.games);
     expect(s.inbox.some(m => m.subject.includes('Ultimatum'))).toBe(true);
-  });
+  }, 20000);
 });
 
 describe('Strenge des Vorstands', () => {

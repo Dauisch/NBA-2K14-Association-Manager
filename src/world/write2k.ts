@@ -7,7 +7,7 @@ import { dayRating } from '../engine/ratings';
 import type { GameState } from './state';
 import {
   parseRos, serializeRos, readPlayer, readTeams, readFreeAgents, validateRos, RATING_KEYS,
-  movePlayer, releasePlayer, signFreeAgent, setRatings, setContract, setInjury, setNumber,
+  movePlayer, releasePlayer, signFreeAgent, setRating, setContract, setInjury, setNumber,
   type RatingKey as Key2k, partieHeute } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
 import { ovr2k } from '../ros/ovr2k';
@@ -130,7 +130,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
     if (r.some((v, k) => v !== rp.ratings[k])) {
       // Nur geänderte Werte wirklich neu schreiben: unveränderte behalten ihre exakten Dateiwerte (z. B. 86,7)
       const changed = r.map((v, k) => v !== p.ext2k!.r[k]);
-      if (changed.some(Boolean)) { setRatings(ros, i, r.map((v, k) => changed[k] ? v : rp.ratings[k])); counts.ratings++; }
+      if (changed.some(Boolean)) { r.forEach((v, k) => { if (changed[k]) setRating(ros, i, k, v); }); counts.ratings++; }
     }
     // Vertrag
     if (target(p) >= 0 && p.contract) {
@@ -163,17 +163,17 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
 /** Gesamtwertung, die 2K14 nach dem Export anzeigen würde (dayForm: mit Tagesform wie beim Export) */
 export function ovrIn2k(s: GameState, p: Player, dayForm = false): number | null {
   if (!s.ext2k || !p.ext2k) return null;
-  const calc = ovrFormula(s, p, dayForm);
-  const f = p.ext2k.fix;
-  if (!f) return calc;
-  // Abgelesener 2K-Wert ist maßgeblich; spätere Entwicklung verschiebt ihn um die Formeldifferenz.
-  return Math.max(25, Math.min(99, f.v + calc - f.c));
+  // Seit 16.12. exakt (Formel aus dem Spielcode), abgelesene Werte (fix) werden nicht mehr gebraucht.
+  return ovrFormula(s, p, dayForm);
 }
 
 /** Reiner Formelwert (ohne abgelesene Korrektur). */
 export function ovrFormula(s: GameState, p: Player, dayForm = false): number {
   const pos = ['PG', 'SG', 'SF', 'PF', 'C'].indexOf(p.pos);
-  return ovr2k(ratingsTo2k(p, s.ext2k!.map, dayForm ? dayRating(p) - p.ovr : 0), pos < 0 ? 2 : pos);
+  const x = p.ext2k!, v = ratingsTo2k(p, s.ext2k!.map, dayForm ? dayRating(p) - p.ovr : 0);
+  // Unveränderte Werte bleiben in der Datei mit ihrem Rohwert stehen; 2K rundet ihn (86,7 → 87).
+  const vals = x.g ? v.map((r, j) => (r === x.r[j] ? x.g![j] : r)) : v;
+  return ovr2k(vals, pos < 0 ? 2 : pos, x.h ?? p.heightCm);
 }
 
 /** Im Spiel abgelesene OVR für einen Spieler festhalten (null = Korrektur löschen). */
