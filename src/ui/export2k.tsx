@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { get, set } from 'idb-keyval';
 import type { GameState } from '../world/state';
+import { teamShort } from '../world/state';
 import { exportTo2k, type Export2k } from '../world/write2k';
 import { Icon } from './icons';
 import { toast } from './components';
@@ -12,10 +13,19 @@ import { commit } from './store';
 
 const srcKey = (s: GameState) => `bm-ros-src-${s.saveId}`;
 
+/** Kurzer Dateiname (Luis 16.12.): „Gast - Heim TT.MM.JJJJ_BM.ROS“ mit dem Spieldatum der Association, sonst „Association TT.MM.JJJJ_BM.ROS“. */
+export function rosterName(s: GameState, game?: { home: string; away: string; day?: number }): string {
+  const d = new Date(new Date(s.startDate).getTime() + (game?.day ?? s.day) * 864e5);
+  const date = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  const clean = (x: string) => x.replace(/[^\p{L}\p{N} ._()-]/gu, '').replace(/\s+/g, ' ').trim();
+  const head = game ? `${clean(teamShort(s.teams[game.away]))} - ${clean(teamShort(s.teams[game.home]))}` : 'Association';
+  return `${head} ${date}_BM.ROS`;
+}
+
 /** Original-.ROS zum Spielstand merken (beim Anlegen der Association). */
 export const rememberRos = (s: GameState, bytes: Uint8Array) => set(srcKey(s), bytes);
 
-export function Export2kDialog({ s, game }: { s: GameState; game?: { home: string; away: string } }) {
+export function Export2kDialog({ s, game }: { s: GameState; game?: { home: string; away: string; day?: number } }) {
   const [res, setRes] = useState<Export2k | null>(null);
   const [needFile, setNeedFile] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +39,7 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
     if (r.ok) toast('In den Saves-Ordner gespeichert. Jetzt in 2K14 laden.');
     else toast('Speichern fehlgeschlagen: ' + (r.error ?? 'unbekannt'));
   }
-  const outName = (s.ext2k?.file ?? 'Roster.ROS').replace(/\.ros$/i, '') + '_BM.ROS';
+  const outName = rosterName(s, game && front ? game : undefined);
 
   async function build(bytes?: Uint8Array) {
     setBusy(true);
