@@ -136,7 +136,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
       <div class="row" style={{ gap: 14, textAlign: 'center' }}>
-        <div style={{ cursor: s.ext2k && p.ext2k ? 'pointer' : undefined }} title={s.ext2k && p.ext2k ? (p.ext2k.fix ? 'Wert aus 2K14 (abgelesen). Klicken zum Ändern' : 'Geschätzt aus den Ratings. Klicken, um den Wert aus 2K14 einzutragen') : undefined} onClick={() => s.ext2k && p.ext2k && setFixOpen(true)}><RB v={ov(p)} size="lg" /><div class="small muted">OVR{s.ext2k && p.ext2k && !p.ext2k.fix ? ' ~' : ''}</div></div>
+        <div title={s.ext2k && p.ext2k ? 'Gesamtwertung genau wie in NBA 2K14' : undefined}><RB v={ov(p)} size="lg" /><div class="small muted">OVR</div></div>
         <div><div class="rb lg" style={{ background: 'var(--panel3)', color: 'var(--text)', fontSize: 22 }}>{pot[0] === pot[1] ? pot[0] : `${pot[0]}-${pot[1]}`}</div><div class="small muted">POT</div></div>
         {own && <div><RB v={dayShown(p)} size="lg" /><div class="small muted">Heute</div></div>}
       </div>

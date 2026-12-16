@@ -220,7 +220,6 @@ function Shell({ route }: { route: string[] }) {
           <div style={{ borderTop: '1px solid var(--line)', margin: '6px 0' }} />
           {s.ext2k && (() => { const ng = nextUserGame(s); return ng && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); go(`/play2k/${ng.id}`); }}><Icon n="ball" /> Nächstes Spiel in 2K14</button>; })()}
           {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setExportOpen(true); }}><Icon n="download" /> Nach 2K14 übertragen</button>}
-          {s.ext2k && <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setOvrOpen(true); }}><Icon n="upload" /> OVR-Werte aus 2K14 einlesen</button>}
           <button class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} onClick={() => { setMenu(false); setSettingsOpen(true); }}><Icon n="settings" /> Einstellungen</button>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/help" onClick={() => setMenu(false)}><Icon n="help" /> Hilfe</a>
           <a class="btn ghost" style={{ width: '100%', justifyContent: 'flex-start' }} href="#/editor" onClick={() => setMenu(false)}><Icon n="tools" /> Editor</a>
