@@ -1,0 +1,63 @@
+// @ts-nocheck: Node-APIs (fs, Buffer) ohne @types/node
+// Draft-Klassen (.FDC): Lesen, Draft im Manager, Schreiben in die .ROS. Braucht echte Dateien (nicht im Repo).
+import { describe, it, expect } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { read2k, dbFrom2k } from '../src/world/ext2k';
+import { newGame } from '../src/world/create';
+import { exportTo2k } from '../src/world/write2k';
+import { draftProspects } from '../src/world/manage';
+import { parseFdc, toB64, fdcYear } from '../src/ros/fdc';
+import { parseRos, readPlayer, readTeams, recordBit, readBits, PF, SEC } from '../src/ros/codec';
+
+const ROS = process.env.ROS_TEST ?? '/mnt/project-files/2k14/KMTS2K 26v9 ASSOC EX-Ratings.ROS';
+const FDC = '/mnt/project-files/2k14/draft-klassen/KMTS2K Draft 2027.FDC';
+describe.skipIf(!existsSync(ROS) || !existsSync(FDC))('Draft-Klassen', () => {
+  const fdc = new Uint8Array(readFileSync(FDC));
+  const list = parseFdc(fdc);
+  it('liest 80 Talente mit Namen, Position, Ratings', () => {
+    expect(fdcYear('KMTS2K Draft 2027.FDC')).toBe(2027);
+    expect(list.length).toBe(80);
+    for (const p of list) {
+      expect(p.lastName.length).toBeGreaterThan(1);
+      expect(p.pos).toBeLessThanOrEqual(4);
+      expect(p.heightCm).toBeGreaterThan(170); expect(p.heightCm).toBeLessThan(230);
+      expect(p.age).toBeGreaterThanOrEqual(18); expect(p.age).toBeLessThanOrEqual(23);
+      expect(p.ratings.every(v => v >= 25 && v <= 99)).toBe(true);
+    }
+  });
+  const bytes = new Uint8Array(readFileSync(ROS));
+  const imp = read2k(bytes, 'T.ROS');
+  imp.fdc = { 2027: toB64(fdc) };
+  const s = newGame({ teamId: Object.keys(imp.teamMap)[0], gmName: 'GM', db: dbFrom2k(imp), seed: 1 });
+  it('Draft 2027 nutzt die Datei', () => {
+    const pool = draftProspects(s);
+    expect(pool.length).toBe(80);
+    expect(new Set(pool.map(p => p.lastName))).toEqual(new Set(list.map(p => p.lastName)));
+    expect(pool.every(p => p.ext2k?.fdc?.y === 2027 && p.ext2k.idx === -1)).toBe(true);
+  });
+  it('ohne Gedraftete bytegleich, mit zwei Gedrafteten gültig', () => {
+    expect(Buffer.from(exportTo2k(s, bytes).bytes).equals(Buffer.from(bytes))).toBe(true);
+    const pool = draftProspects(s).sort((a, b) => b.ovr - a.ovr);
+    const [ta, tb] = Object.keys(imp.teamMap);
+    const A = pool[0], B = pool[1];
+    A.teamId = ta; A.contract = { salary: 10_000_000, expires: s.season + 3, rookie: true }; A.draftYear = undefined;
+    B.teamId = tb; B.contract = { salary: 8_000_000, expires: s.season + 3, rookie: true }; B.draftYear = undefined;
+    const e = exportTo2k(s, bytes);
+    expect(e.errors).toEqual([]);
+    expect(e.counts.drafted).toBe(2);
+    const r = parseRos(e.bytes), T = readTeams(r);
+    for (const [P, t] of [[A, ta], [B, tb]] as const) {
+      const slot = T[imp.teamMap[t]].roster.find(i => readPlayer(r, i).lastName === P.lastName);
+      expect(slot).toBeDefined();
+      const rp = readPlayer(r, slot);
+      expect(rp.firstName).toBe(P.firstName);
+      expect(rp.teamRef).toBe(imp.teamMap[t]);
+      expect(rp.contract.length).toBe(4);
+      expect(rp.birth.year).toBe(P.born);
+      const rec = recordBit(r, SEC.players, slot);
+      expect(readBits(r.buf, rec + PF.face[0], 28) >>> 16).toBe(0x11b);
+    }
+    // Zweiter Export aus demselben Original vergibt dieselben Plätze
+    expect(Buffer.from(exportTo2k(s, bytes).bytes).equals(Buffer.from(e.bytes))).toBe(true);
+  });
+});

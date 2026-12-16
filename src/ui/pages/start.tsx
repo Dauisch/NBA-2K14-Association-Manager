@@ -12,6 +12,7 @@ import { Icon } from '../icons';
 import { PortraitSetup } from '../portrait-setup';
 import { read2k, dbFrom2k } from '../../world/ext2k';
 import { rememberRos } from '../export2k';
+import { parseFdc, fdcYear, toB64 } from '../../ros/fdc';
 
 export function StartPage() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
@@ -23,6 +24,7 @@ export function StartPage() {
   const [ros, setRos] = useState<{ name: string; players: number; fa: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [rosBytes, setRosBytes] = useState<Uint8Array | null>(null);
+  const [fdc, setFdc] = useState<Record<number, { name: string; n: number; b64: string }>>({});
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [preview, setPreview] = useState<GameState | null>(null);
   // Vorschau-Welt (gleicher Seed wie das spätere Spiel): Stärke, Ziel und Stars des gewählten Teams
@@ -43,11 +45,28 @@ export function StartPage() {
     } catch (err) { toast('Keine gültige NBA-2K14-Kaderdatei: ' + (err as Error).message); }
   }
 
+  async function importFdc(e: Event) {
+    const files = Array.from((e.target as HTMLInputElement).files ?? []);
+    const next = { ...fdc };
+    for (const f of files) {
+      try {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const list = parseFdc(bytes);
+        let y = fdcYear(f.name) ?? 2027;
+        if (!fdcYear(f.name)) while (next[y]) y++;
+        next[y] = { name: f.name, n: list.length, b64: toB64(bytes) };
+      } catch (err) { toast(`${f.name}: ${(err as Error).message}`); }
+    }
+    setFdc(next);
+    (e.target as HTMLInputElement).value = '';
+  }
+
   async function start() {
     if (!team || !db) return;
     setBusy(true);
     await new Promise(r => setTimeout(r, 30));
-    const s = newGame({ teamId: team, gmName: gm.trim() || 'GM', db, seed, strict });
+    const years = Object.keys(fdc);
+    const s = newGame({ teamId: team, gmName: gm.trim() || 'GM', db: years.length && db.ros2k ? { ...db, ros2k: { ...db.ros2k, fdc: Object.fromEntries(years.map(y => [y, fdc[+y].b64])) } } : db, seed, strict });
     s.settings.tutorial = tutorial;
     setState(s);
     await saveGame();
@@ -94,6 +113,12 @@ export function StartPage() {
         <label class="btn primary"><Icon n="upload" /> .ROS-Datei wählen<input type="file" accept=".ROS,.ros" style={{ display: 'none' }} onChange={importRos} /></label>
         {ros ? <span class="small"><b>{ros.name}</b> · 30 Teams · {ros.players} Spieler im Kader · {ros.fa} Free Agents</span>
           : <span class="small muted">Kader, Verträge, Verletzungen und die 42 Ratings kommen aus deiner eigenen Datei, z. B. einer Association-Kaderdatei aus dem Saves-Ordner (%APPDATA%\2K Sports\NBA 2K14\Saves). Die Datei bleibt auf deinem Rechner und wird nur gelesen.</span>}
+      </div>
+      <div class="muted small" style={{ marginBottom: 6 }}>Optional: Draft-Klassen (.FDC), z. B. von KMTS</div>
+      <div class="row wrap" style={{ marginBottom: 18, gap: 12 }}>
+        <label class="btn"><Icon n="upload" /> Draft-Klassen wählen<input type="file" accept=".FDC,.fdc" multiple style={{ display: 'none' }} onChange={importFdc} /></label>
+        {Object.keys(fdc).length ? <span class="small">{Object.keys(fdc).sort().map(y => <span style={{ marginRight: 12 }}><b>Draft {y}</b> · {fdc[+y].n} Talente <button class="btn sm ghost" title="Entfernen" onClick={() => { const n = { ...fdc }; delete n[+y]; setFdc(n); }}>×</button></span>)}</span>
+          : <span class="small muted">Dann wählt der Manager im Draft die echten Talente aus deinen Dateien, sonst erzeugt er eigene. Mehrere Dateien auf einmal möglich, das Jahr kommt aus dem Dateinamen (z. B. „Draft 2027“). Gedraftete schreibt der Export auf freie Plätze der .ROS.</span>}
       </div>
       <div class="muted small" style={{ marginBottom: 6 }}>Optional: Spielerbilder aus deinem Mod-Ordner</div>
       <div style={{ marginBottom: 18 }}><PortraitSetup /></div>

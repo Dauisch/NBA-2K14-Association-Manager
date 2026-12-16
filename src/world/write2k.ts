@@ -11,11 +11,12 @@ import {
   type RatingKey as Key2k, partieHeute } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
 import { ovr2k } from '../ros/ovr2k';
+import { parseFdc, fromB64, freeSlots, pickSlot, writeProspect, syncTeam2, type FdcProspect } from '../ros/fdc';
 
 export interface Export2k {
   bytes: Uint8Array;
   /** Zählung je Art der Änderung */
-  counts: { moves: number; released: number; signed: number; contracts: number; ratings: number; injuries: number; numbers: number };
+  counts: { moves: number; released: number; signed: number; contracts: number; ratings: number; injuries: number; numbers: number; drafted: number };
   /** Lesbare Liste der Kaderbewegungen (Namen nur zur Anzeige, kommen aus dem Spielstand) */
   moves: string[];
   /** Spieler, die es in der Datei nicht gibt (z. B. eigene Draft-Picks) */
@@ -58,7 +59,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
   const ext = s.ext2k;
   const base = parseRos(original);
   const ros = parseRos(new Uint8Array(original));
-  const counts = { moves: 0, released: 0, signed: 0, contracts: 0, ratings: 0, injuries: 0, numbers: 0 };
+  const counts = { moves: 0, released: 0, signed: 0, contracts: 0, ratings: 0, injuries: 0, numbers: 0, drafted: 0 };
   const moves: string[] = [], skipped: string[] = [];
   const teamName = (id?: string | null) => (id && s.teams[id]?.name) || 'Free Agents';
   const fileTeamOf = () => {
@@ -68,23 +69,43 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
   };
 
   const players = Object.values(s.players);
-  for (const p of players) {
-    if (!p.ext2k && p.teamId && ext.teamMap[p.teamId] !== undefined && !p.retired) skipped.push(`${nameOf(p)} (${teamName(p.teamId)})`);
-  }
-  const mine = players.filter(p => p.ext2k);
   const target = (p: Player) => (!p.retired && p.teamId && ext.teamMap[p.teamId] !== undefined ? ext.teamMap[p.teamId] : -1);
+  // Gedraftete aus einer Draft-Klasse (.FDC): bekommen einen freien Platz in der Datei (nur wer in einem NBA-Kader steht)
+  const slot = new Map<Player, number>();
+  const draftees = players.filter(p => p.ext2k && p.ext2k.idx < 0 && p.ext2k.fdc && target(p) >= 0)
+    .sort((a, b) => a.ext2k!.fdc!.y - b.ext2k!.fdc!.y || a.ext2k!.fdc!.i - b.ext2k!.fdc!.i);
+  if (draftees.length) {
+    let slots = freeSlots(ros, new Set(players.filter(p => p.ext2k && p.ext2k.idx >= 0).map(p => p.ext2k!.idx)));
+    const files = new Map<number, { b: Uint8Array; ps: Map<number, FdcProspect> }>();
+    for (const p of draftees) {
+      const { y, i } = p.ext2k!.fdc!;
+      if (!files.has(y)) { const b = fromB64(ext.fdc?.[y] ?? ''); files.set(y, { b, ps: new Map(parseFdc(b).map(x => [x.index, x])) }); }
+      const f = files.get(y)!, fp = f.ps.get(i);
+      if (!fp) { skipped.push(`${nameOf(p)} (Draft-Klasse ${y} fehlt)`); continue; }
+      const at = pickSlot(ros, slots, fp);
+      slots = slots.filter(x => x !== at);
+      writeProspect(ros, at, f.b, fp, p.born, p.ext2k!.r);
+      slot.set(p, at); counts.drafted++;
+      moves.push(`${nameOf(p)}: neu in der Datei (Draft ${y}, Platz ${at})`);
+    }
+  }
+  const idx = (p: Player) => slot.get(p) ?? p.ext2k!.idx;
+  for (const p of players) {
+    if ((!p.ext2k || (p.ext2k.idx < 0 && !slot.has(p))) && p.teamId && ext.teamMap[p.teamId] !== undefined && !p.retired) skipped.push(`${nameOf(p)} (${teamName(p.teamId)})`);
+  }
+  const mine = players.filter(p => p.ext2k && idx(p) >= 0);
 
   // 1. Abgänge zuerst (schafft Platz in den Kadern)
   let cur = fileTeamOf();
   for (const p of mine) {
-    const i = p.ext2k!.idx, now = cur.get(i) ?? -1;
+    const i = idx(p), now = cur.get(i) ?? -1;
     if (now >= 0 && target(p) < 0) { releasePlayer(ros, i); counts.released++; moves.push(`${nameOf(p)}: entlassen`); }
   }
   // 2. Wechsel und Verpflichtungen
   cur = fileTeamOf();
   const fa = new Set(readFreeAgents(ros));
   for (const p of mine) {
-    const i = p.ext2k!.idx, now = cur.get(i) ?? -1, to = target(p);
+    const i = idx(p), now = cur.get(i) ?? -1, to = target(p);
     if (to < 0 || now === to) continue;
     if (now < 0) {
       if (fa.has(i)) signFreeAgent(ros, i, to); else movePlayer(ros, i, to);
@@ -99,7 +120,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
   const start = ext.start ?? s.season;
   const passed = Math.max(0, s.season - start);
   for (const p of mine) {
-    const i = p.ext2k!.idx;
+    const i = idx(p);
     const rp = readPlayer(ros, i);
     // Ratings
     const r = ratingsTo2k(p, ext.map, dayForm && !p.retired ? dayRating(p) - p.ovr : 0);

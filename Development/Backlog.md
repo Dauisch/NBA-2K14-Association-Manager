@@ -11,7 +11,7 @@ Reihenfolge = Priorität. ✓ = erledigt.
 ✓ 6. Einstellungen (inkl. Verhandlungs-Schwierigkeit) als Pop-up statt verstreut im Spiel.
 
 ## B. Mittel
-7. Draft-System mit echten Draft-Klassen: KMTS-Klassen 2027–2030 (.FDC im Mod-Ordner) lesen, Draft im Manager, Gedraftete in freie .ROS-Plätze schreiben (mit gültigem Gesichtsblock, damit sie im Spiel nicht unsichtbar sind). Ab 2031 eigene Klassen erzeugen, gleiches Schreiben.
+7. (16.12. gebaut, Spieltest offen: BMTEST6_DRAFT.ROS) Draft-System mit echten Draft-Klassen: KMTS-Klassen 2027–2030 (.FDC im Mod-Ordner) lesen, Draft im Manager, Gedraftete in freie .ROS-Plätze schreiben (mit gültigem Gesichtsblock, damit sie im Spiel nicht unsichtbar sind). Ab 2031 eigene Klassen erzeugen, gleiches Schreiben.
 8. Rückschreiben in die .ROS (Plan Schritt 5) und Ablauf „eigenes Spiel in 2K14 spielen → Box-Score per Screenshot importieren“.
 9. OVR wie in 2K: Formel aus ~30 im Spiel abgelesenen Gesamtwerten (Luis), 2K-Originalwerte im Profil zeigen.
 10. G-League: Spieler runterschicken (Kaderplatz frei, Gehalt läuft weiter, wie in der NBA); Two-Way gibt es schon.

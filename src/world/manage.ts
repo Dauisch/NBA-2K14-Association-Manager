@@ -1,4 +1,6 @@
 import { teamName } from './state';
+import { prospectsFrom2k } from './ext2k';
+import { parseFdc, fromB64 } from '../ros/fdc';
 import { makeForecast } from './forecast';
 import { scenarioTick } from './scenario';
 import { saveRecap } from './recap';
@@ -418,6 +420,15 @@ export function enterOffseason(s: GameState) {
 export function generateDraftClass(s: GameState, rng: Rng) {
   const year = s.season;
   if (Object.values(s.players).some(p => p.draftYear === year)) return;
+  const fdc = s.ext2k?.fdc?.[year];
+  if (fdc && s.ext2k) { // echte Draft-Klasse aus der Datei des Nutzers
+    for (const p of prospectsFrom2k(parseFdc(fromB64(fdc)), year, s.ext2k.map, s.ext2k.cal, rng)) {
+      p.draftYear = year;
+      p.history.push({ season: year, ovr: p.ovr, pot: p.hidden.potential, teamId: null });
+      s.players[p.id] = p;
+    }
+    return;
+  }
   const idx = nameIndex(s);
   for (let i = 0; i < 70; i++) {
     const tier = i < 5 ? 10 : i < 14 ? 6 : i < 30 ? 3 : 0;

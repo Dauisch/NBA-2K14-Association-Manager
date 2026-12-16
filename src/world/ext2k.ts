@@ -9,6 +9,7 @@ import {
   parseRos, readPlayers, readTeams, readFreeAgents, RATING_KEYS, type RosPlayer, type RatingKey as Key2k,
 } from '../ros/codec';
 import type { DbFile } from './create';
+import type { FdcProspect } from '../ros/fdc';
 import nbaBase from '../data/nba-base.json';
 
 /** 2K-Kürzel, die von der Datenbank abweichen */
@@ -16,6 +17,8 @@ const ABBR_ALIAS: Record<string, string> = { WSH: 'WAS', SA: 'SAS', NO: 'NOP', G
 
 export interface Import2k {
   fileName: string;
+  /** Draft-Klassen (.FDC) je Draft-Jahr als Base64, optional beim Anlegen gewählt */
+  fdc?: Record<number, string>;
   /** Manager-Team-ID → Spieler aus der Datei, in Kaderreihenfolge (Starter zuerst) */
   teams: Record<string, RosPlayer[]>;
   /** Manager-Team-ID → 2K-Team-Nummer */
@@ -135,20 +138,27 @@ function shiftRatings(p: Player, d: number) {
  * OVR-Spreizung an die normale Karriere angleichen: Rang in der Liga → OVR derselben Perzentile.
  * Die Reihenfolge aus 2K bleibt, nur die Skala passt (Stars 90+, Liga-Mittel ~70). Die Verschiebung merkt sich p.ext2k.d.
  */
-export function calibrateOvr(rostered: Player[], others: Player[], season: number) {
-  const sorted0 = rostered.map(p => p.ovr).sort((a, b) => a - b);
-  const pots = rostered.map(p => p.ext2k?.r[KI.SPOT] ?? 0).sort((a, b) => a - b);
-  let sorted = sorted0;
+export function calibrateOvr(rostered: Player[], others: Player[], season: number): Cal2k {
+  const cal: Cal2k = { o: rostered.map(p => p.ovr).sort((a, b) => a - b), s: rostered.map(p => p.ext2k?.r[KI.SPOT] ?? 0).sort((a, b) => a - b) };
+  calibrateWith(cal, [...rostered, ...others], season);
+  return cal;
+}
+
+/** Verteilung der Kaderspieler beim Anlegen (OVR und 2K-Potenzial, sortiert): Grundlage für spätere Jahrgänge */
+export type Cal2k = { o: number[]; s: number[] };
+
+export function calibrateWith(cal: Cal2k, players: Player[], season: number) {
+  let sorted = cal.o;
   const pct = (o: number) => { let lo = 0; while (lo < sorted.length && sorted[lo] < o) lo++; let hi = lo; while (hi < sorted.length && sorted[hi] === o) hi++; return ((lo + hi) / 2) / sorted.length; };
-  for (const p of [...rostered, ...others]) {
+  for (const p of players) {
     const target = interp(OVR_Q, pct(p.ovr));
     let d = 0;
     for (let it = 0; it < 3; it++) { const step = Math.round(target - p.ovr); if (!step) break; shiftRatings(p, step); d += step; refreshPlayer(p); }
     if (p.ext2k) p.ext2k.d = d;
   }
   // Potenzial: 2K-Potenzial (SPOT) über seine Perzentile auf dieselbe Skala, nie unter dem OVR
-  sorted = pots;
-  for (const p of [...rostered, ...others]) {
+  sorted = cal.s;
+  for (const p of players) {
     const spot = p.ext2k?.r[KI.SPOT];
     const young = Math.max(0, 24 - (season - p.born)) * 1.5; // junge Spieler wachsen auch bei vorsichtigem 2K-Potenzial
     if (spot !== undefined) p.hidden.potential = Math.round(clamp(Math.max(interp(OVR_Q, pct(spot)), p.ovr + young), p.ovr, 99));
@@ -181,4 +191,21 @@ export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng
   p.contract = years ? { salary: Math.round((rp.contract[0] * salaryScale) / 10000) * 10000, expires: season + years - 1 } : null;
   p.ext2k = { idx: rp.index, asa: rp.asaId, r, pt: rp.portrait };
   return p;
+}
+
+/** Talente einer Draft-Klasse (.FDC) als Manager-Spieler für den Draft `year`. */
+export function prospectsFrom2k(list: FdcProspect[], year: number, map: Map2k, cal: Cal2k | undefined, rng: Rng): Player[] {
+  const out = list.map(fp => {
+    const rp: RosPlayer = {
+      index: -1, id: 0, firstName: fp.firstName, lastName: fp.lastName, heightCm: fp.heightCm, weightLb: fp.weightLb, teamRef: -1,
+      birth: { year: year - fp.age, month: fp.birthMonth, day: fp.birthDay }, number: 0, pos: fp.pos, yearsPro: 0, contract: [],
+      injury: { type: 0, days: 0 }, asaId: 0, portrait: fp.portrait, ratings: fp.ratings, ratingsExact: fp.ratings,
+    };
+    const p = playerFrom2k(rp, map, year + 1, rng, 1);
+    p.contract = null; p.teamId = null;
+    p.ext2k!.fdc = { y: year, i: fp.index };
+    return p;
+  });
+  if (cal) calibrateWith(cal, out, year);
+  return out;
 }
