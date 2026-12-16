@@ -40,3 +40,16 @@ describe('sync2k', () => {
     expect(m.lines[1][0]).toMatchObject({ id: 'a1', pts: 2 });
   });
 });
+describe('sync2k Zusatzspieler', () => {
+  it('übernimmt Spieler außerhalb des Spielkaders', () => {
+    const home = [P('h1', 'Jayson', 'Tatum')], away = [P('a1', 'Rudy', 'Gobert')], extra = P('x', 'Sam', 'Hauser');
+    const box: Sync2kBox = { fp: 'Z', at: '', score: [4, 2], teams: [
+      { pts: 4, q: [4, 0, 0, 0], team: 1, players: [M(0, 'Tatum', 'Jayson', { pm: 3 }), M(1, 'Hauser', 'Sam')] },
+      { pts: 2, q: [2, 0, 0, 0], team: 2, players: [M(0, 'Gobert', 'Rudy')] }] };
+    const m = mapSyncBox(box, [home, away], [[extra]]);
+    expect(m.added).toEqual(['Sam Hauser']);
+    expect(m.unmatched).toEqual([]);
+    expect(m.lines[0].map(l => l.id)).toEqual(['h1', 'x']);
+    expect(m.lines[0][0].pm).toBe(3);
+  });
+});

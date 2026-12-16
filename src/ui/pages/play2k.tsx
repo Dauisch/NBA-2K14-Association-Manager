@@ -6,6 +6,7 @@ import { Card, Modal, TeamBadge, toast } from '../components';
 import { Icon } from '../icons';
 import { teamName, fmtDate } from '../../world/state';
 import { activeRoster, liveResults, advanceDay } from '../../world/season';
+import { teamPlayers } from '../../world/state';
 import { FIELDS, FIELD_LABEL, emptyLine, scaleFor, buildResult, parseBoxText, mergeLine, checkLine, DEFAULT_COLS, type Line2k } from '../../world/play2k';
 import { Export2kDialog } from '../export2k';
 import { syncStatus, syncBox, mapSyncBox, markSynced, syncedFps, SEEN, type Sync2kStatus } from '../../world/sync2k';
@@ -111,11 +112,12 @@ export function Play2kPage({ id }: { id: string }) {
     try {
       const box = await syncBox();
       if (!box) { toast('BM-Sync hat noch kein Spiel'); return; }
-      const m = mapSyncBox(box, rosters);
+      const m = mapSyncBox(box, rosters, [[...teamPlayers(s, g!.home), ...teamPlayers(s, g!.away)], Object.values(s.players)]);
       setLines(m.lines); setQ2k(m.quarters);
       const sc = m.flipped ? [box.score[1], box.score[0]] : box.score;
       const msgs = [`Aus 2K14 übernommen: ${h.abbr} ${sc[0]} : ${sc[1]} ${a.abbr}.`];
       if (m.byOrder) msgs.push('Namen nicht lesbar: Spieler nach Kaderreihenfolge zugeordnet, bitte prüfen.');
+      if (m.added.length) msgs.push(`Waren in 2K dabei, im Manager aber nicht im Spielkader (verletzt, geschont oder anderer Kader), trotzdem übernommen: ${m.added.join(', ')}.`);
       if (m.unmatched.length) msgs.push(`Nicht zugeordnet (bitte von Hand eintragen): ${m.unmatched.join(', ')}.`);
       setNote(msgs);
       if (!m.byOrder && !m.unmatched.length) finish(m.lines, m.quarters, box.fp);

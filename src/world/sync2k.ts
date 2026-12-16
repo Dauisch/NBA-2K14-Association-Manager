@@ -6,7 +6,7 @@ import { emptyLine, type Line2k } from './play2k';
 
 export const SYNC_URL = 'http://127.0.0.1:27014';
 
-export interface Sync2kPlayer { slot: number; first: string; last: string; cm: number; sec: number; on: boolean; pts: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number }
+export interface Sync2kPlayer { slot: number; first: string; last: string; cm: number; sec: number; on: boolean; pts: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; pm?: number }
 export interface Sync2kTeam { pts: number; q: number[]; team: number; players: Sync2kPlayer[] }
 export interface Sync2kBox { teams: [Sync2kTeam, Sync2kTeam]; fp: string; at: string; score: [number, number] }
 export interface Sync2kStatus { ok: boolean; state: string; fp: string; at: string; game: boolean }
@@ -41,11 +41,11 @@ export function nameScore(m: Pick<Sync2kPlayer, 'first' | 'last' | 'cm'>, p: Pla
   return s;
 }
 
-export interface SyncMapped { lines: [Line2k[], Line2k[]]; quarters: [number[], number[]]; flipped: boolean; unmatched: string[]; byOrder: boolean }
+export interface SyncMapped { lines: [Line2k[], Line2k[]]; quarters: [number[], number[]]; flipped: boolean; unmatched: string[]; byOrder: boolean; /** in 2K dabei, im Manager nicht im Spielkader (verletzt, geschont, anderer Kader): trotzdem übernommen */ added: string[] }
 
 const toLine = (id: string, m: Sync2kPlayer): Line2k => ({
   ...emptyLine(id), min: m.sec / 60, pts: m.pts, fgm: m.fgm, fga: m.fga, tpm: m.tpm, tpa: m.tpa, ftm: m.ftm, fta: m.fta,
-  oreb: m.oreb, reb: m.oreb + m.dreb, ast: m.ast, stl: m.stl, blk: m.blk, tov: m.tov, pf: m.pf,
+  oreb: m.oreb, reb: m.oreb + m.dreb, ast: m.ast, stl: m.stl, blk: m.blk, tov: m.tov, pf: m.pf, pm: m.pm ?? 0,
 });
 
 /** Spieler eines 2K-Teams den Manager-Spielern zuordnen (beste Namensübereinstimmung zuerst) */
@@ -62,7 +62,8 @@ function assign(team: Sync2kTeam, roster: Player[]): { pairs: [Sync2kPlayer, Pla
  * Box Score aus 2K auf Heim/Gast des Manager-Spiels legen. Welches 2K-Team welches ist, entscheiden die Namen.
  * Liest das Werkzeug keine Namen, wird nach Kaderreihenfolge zugeordnet (byOrder, Hinweis anzeigen).
  */
-export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]]): SyncMapped {
+/** pools: weitere Spieler, unter denen nicht zugeordnete gesucht werden (ganzer Kader, dann alle Spieler) */
+export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]], pools: Player[][] = []): SyncMapped {
   const straight = [assign(box.teams[0], rosters[0]), assign(box.teams[1], rosters[1])];
   const cross = [assign(box.teams[1], rosters[0]), assign(box.teams[0], rosters[1])];
   const sc = (x: typeof straight) => x[0].score + x[1].score;
@@ -70,16 +71,27 @@ export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]]): SyncM
   const best = flipped ? cross : straight;
   const teams = flipped ? [box.teams[1], box.teams[0]] : [box.teams[0], box.teams[1]];
   const byOrder = sc(best) === 0;
-  const unmatched: string[] = [];
+  const unmatched: string[] = [], added: string[] = [];
+  const taken = new Set<string>();
   const lines = ([0, 1] as const).map(side => {
     const r = rosters[side]; const out = r.map(p => emptyLine(p.id));
     if (byOrder) {
       teams[side].players.forEach((m, i) => { if (r[i]) out[i] = toLine(r[i].id, m); });
     } else {
       for (const [m, p] of best[side].pairs) { const i = r.findIndex(x => x.id === p.id); out[i] = toLine(p.id, m); }
-      for (const m of best[side].left) if (m.sec > 0 || m.pts > 0 || m.fga > 0) unmatched.push(`${m.first} ${m.last}`.trim() || `Platz ${m.slot + 1}`);
+      best[side].pairs.forEach(([, p]) => taken.add(p.id));
+      for (const m of best[side].left) {
+        if (!(m.sec > 0 || m.pts > 0 || m.fga > 0)) continue;
+        let hit: Player | undefined;
+        for (const pool of pools) {
+          const c = pool.filter(p => !taken.has(p.id) && !rosters[0].includes(p) && !rosters[1].includes(p)).map(p => [nameScore(m, p), p] as const).filter(x => x[0] >= 4).sort((a, b) => b[0] - a[0]);
+          if (c[0]) { hit = c[0][1]; break; }
+        }
+        if (hit) { taken.add(hit.id); out.push(toLine(hit.id, m)); added.push(`${hit.firstName} ${hit.lastName}`); }
+        else unmatched.push(`${m.first} ${m.last}`.trim() || `Platz ${m.slot + 1}`);
+      }
     }
     return out;
   }) as [Line2k[], Line2k[]];
-  return { lines, quarters: [teams[0].q, teams[1].q], flipped, unmatched, byOrder };
+  return { lines, quarters: [teams[0].q, teams[1].q], flipped, unmatched, byOrder, added };
 }

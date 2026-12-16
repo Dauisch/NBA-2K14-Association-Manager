@@ -141,7 +141,9 @@ public static class BmSync {
           .Append(",\"pts\":").Append(pts).Append(",\"fgm\":").Append(fgm).Append(",\"fga\":").Append(fga).Append(",\"tpm\":").Append(tpm).Append(",\"tpa\":").Append(tpa)
           .Append(",\"ftm\":").Append(ftm).Append(",\"fta\":").Append(fta).Append(",\"oreb\":").Append(V(bs, r, 0x06)).Append(",\"dreb\":").Append(V(bs, r, 0x08))
           .Append(",\"ast\":").Append(Math.Min(V(bs, r, 0x0A), V(bs, r, 0x0C))).Append(",\"stl\":").Append(V(bs, r, 0x0E)).Append(",\"blk\":").Append(V(bs, r, 0x10))
-          .Append(",\"tov\":").Append(V(bs, r, 0x1A)).Append(",\"pf\":").Append(V(bs, r, 0x1C)).Append("}");
+          .Append(",\"tov\":").Append(V(bs, r, 0x1A)).Append(",\"pf\":").Append(V(bs, r, 0x1C)).Append(",\"pm\":").Append(pm[t, k]).Append(",\"raw\":[");
+        for (int i = 0; i < ROW; i += 2) pl.Append(i > 0 ? "," : "").Append(BitConverter.ToInt16(bs, r + i));
+        pl.Append("]}");
         for (int i = 0; i < 0x24; i++) { fh ^= bs[r + i]; fh *= 16777619; }
       }
       if (t == 0) ptsA = tot; else ptsB = tot;
@@ -153,9 +155,31 @@ public static class BmSync {
     return sb.ToString();
   }
 
+  // +/- live mitzaehlen: aendert sich der Spielstand, bekommen die Spieler auf dem Feld die Differenz
+  static int[,] pm = new int[2, 12]; static int pmA = -1, pmB = -1; static bool[,] onCourt = new bool[2, 12];
+  static void TrackPm() {
+    int a = 0, b = 0; var now = new bool[2, 12];
+    for (int t = 0; t < 2; t++) {
+      var bt = Read(tab + t * 12 * ENT, 12 * ENT); if (bt == null) return;
+      for (int k = 0; k < 12; k++) {
+        int p = (int)BitConverter.ToUInt32(bt, k * ENT); if (p > 400) p = 0;
+        if (t == 0) a += p; else b += p;
+        now[t, k] = BitConverter.ToUInt16(bt, k * ENT + 0x330) == 13;
+      }
+    }
+    if (pmA < 0 || a < pmA || b < pmB) { pm = new int[2, 12]; } // neues Spiel (oder Werkzeug neu gestartet)
+    else {
+      int d = (a - pmA) - (b - pmB);
+      // Spieler, die beim Korb auf dem Feld standen (Stand der vorigen Abfrage)
+      if (d != 0) for (int k = 0; k < 12; k++) { if (onCourt[0, k]) pm[0, k] += d; if (onCourt[1, k]) pm[1, k] -= d; }
+    }
+    pmA = a; pmB = b; onCourt = now;
+  }
+
   static void Poll() {
     try {
       if (!Attach()) return;
+      TrackPm();
       string fp; int a, b; string box = ReadBox(out fp, out a, out b);
       if (box == null) { state = "Speicher nicht lesbar."; stat = 0; tab = 0; return; }
       if (a + b == 0) { state = "Spiel geladen, noch keine Punkte." + (lastJson != null ? " Letztes Spiel bleibt abrufbar." : ""); return; }
@@ -163,7 +187,7 @@ public static class BmSync {
       if (fp != lastFp) {
         lastFp = fp; lastAt = DateTime.Now.ToString("s");
         lastJson = box + ",\"fp\":" + J(fp) + ",\"at\":" + J(lastAt) + ",\"score\":[" + a + "," + b + "]}";
-        try { File.WriteAllText(Path.Combine(dir, "letztes-spiel.json"), lastJson, Encoding.UTF8); } catch { }
+        try { File.WriteAllText(Path.Combine(dir, "letztes-spiel.json"), lastJson, Encoding.UTF8); File.WriteAllText(Path.Combine(dir, "letztes-spiel-debug.json"), Debug(), Encoding.UTF8); } catch { }
       }
     } catch (Exception ex) { state = "Fehler: " + ex.Message; }
   }
@@ -176,6 +200,12 @@ public static class BmSync {
       var a = Read(fn, 32); var b = Read(ln, 32);
       sb.Append(firstObj ? "" : ","); firstObj = false; sb.Append("{\"obj\":\"").Append(obj.ToString("X8")).Append("\",\"head\":\"").Append(o == null ? "" : BitConverter.ToString(o))
         .Append("\",\"n1\":\"").Append(a == null ? "" : BitConverter.ToString(a)).Append("\",\"n2\":\"").Append(b == null ? "" : BitConverter.ToString(b)).Append("\"}");
+    }
+    sb.Append("],\"tab\":[");
+    if (tab != 0) for (int k = 0; k < 24; k++) {
+      var e = Read(tab + k * ENT, ENT); sb.Append(k > 0 ? "," : "").Append("[");
+      if (e != null) for (int i = 0; i < ENT; i += 2) sb.Append(i > 0 ? "," : "").Append(BitConverter.ToInt16(e, i));
+      sb.Append("]");
     }
     return sb.Append("]}").ToString();
   }
@@ -208,7 +238,7 @@ public static class BmSync {
 
   public static void Run(int port, string folder) {
     dir = folder;
-    try { string f = Path.Combine(dir, "letztes-spiel.json"); if (File.Exists(f)) { lastJson = File.ReadAllText(f, Encoding.UTF8); int i = lastJson.IndexOf("\"fp\":\""); if (i >= 0) lastFp = lastJson.Substring(i + 6, 8); } } catch { }
+    try { string f = Path.Combine(dir, "letztes-spiel.json"); if (File.Exists(f)) { lastJson = File.ReadAllText(f, Encoding.UTF8); } } catch { }
     var l = new TcpListener(IPAddress.Loopback, port); l.Start();
     Console.WriteLine("BM-Sync laeuft auf http://127.0.0.1:" + port + "  (nur lesen; Fenster offen lassen)");
     string shown = "";
