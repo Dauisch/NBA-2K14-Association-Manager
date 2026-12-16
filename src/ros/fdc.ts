@@ -18,8 +18,6 @@ const AT = { ratings: 388, tendencies: 430, names: 588 } as const;
 /** Tendenzen liegen in der .ROS direkt hinter den 42 Ratings bis zum Datensatzende (58 Byte). */
 const ROS_TENDENCIES = 2844 + 42 * 8;
 const TENDENCIES = 58;
-/** Gesicht ohne eigenes png####.iff (das Spiel baut es aus dem Gesichtsblock) */
-const NO_FACE = 65535;
 
 export interface FdcProspect {
   /** Datensatz in der Datei */
@@ -142,7 +140,7 @@ export function appendString(ros: RosFile, text: string): number {
 /**
  * Freie Plätze für Gedraftete: Spieler-Datensätze, die in keinem Kader (auch nicht All-Star-/Euro-Teams) und
  * nicht auf der Free-Agent-Liste stehen und einen gültigen Gesichtsblock haben. Älteste zuerst
- * (Ehemalige ohne Verein, die der Manager nicht kennt). `taken` = Plätze, die der Spielstand schon kennt.
+ * (Ehemalige ohne Verein, die der Manager nicht kennt; keine „****“-Vorlagen). `taken` = Plätze, die der Spielstand schon kennt.
  */
 export function freeSlots(ros: RosFile, taken: Set<number>): number[] {
   const used = new Set<number>(readFreeAgents(ros));
@@ -154,9 +152,12 @@ export function freeSlots(ros: RosFile, taken: Set<number>): number[] {
     const face = readBits(ros.buf, rec + PF.face[0], PF.face[1]);
     if (face >>> 16 !== 0x11b) continue; // Gesichtsblock muss auf einen Gesichtsdatensatz zeigen
     if (!readBits(ros.buf, rec + PF.lastName[0], 32)) continue;
-    // „****“-Datensätze sind leere Vorlagen des Spiels: erst nach den echten Ehemaligen verwenden
-    const tpl = readString(ros, readBits(ros.buf, rec + PF.lastName[0], 32)).startsWith('*') ? 1 : 0;
-    out.push({ i, y: readBits(ros.buf, rec + PF.birthYear[0], PF.birthYear[1]) + 10000 * tpl });
+    // „****“-Datensätze sind leere Vorlagen des Spiels: dort eingetragene Spieler zeigt 2K14 nicht an (Spieltest 16.12.)
+    if (readString(ros, readBits(ros.buf, rec + PF.lastName[0], 32)).startsWith('*')) continue;
+    // Nur Plätze mit eigenem Gesicht (png####.iff): ohne es ist der Körper im Spiel unsichtbar (Spieltest 16.12.)
+    const f2 = readBits(ros.buf, rec + PF.face2[0], PF.face2[1]);
+    if (!f2 || f2 === 65535) continue;
+    out.push({ i, y: readBits(ros.buf, rec + PF.birthYear[0], PF.birthYear[1]) });
   }
   return out.sort((a, b) => a.y - b.y || a.i - b.i).map(x => x.i);
 }
@@ -164,7 +165,7 @@ export function freeSlots(ros: RosFile, taken: Set<number>): number[] {
 /** Passendsten freien Platz wählen: ähnliche Größe (Körpermodell) und Position. */
 export function pickSlot(ros: RosFile, slots: number[], p: FdcProspect): number {
   let best = -1, score = Infinity;
-  // Unter den nächsten 40 freien Plätzen (Ehemalige vor Vorlagen) den ähnlichsten Körper nehmen
+  // Unter den nächsten 40 freien Plätzen den ähnlichsten Körper nehmen
   for (const i of slots.slice(0, 40)) {
     const rp = readPlayer(ros, i);
     const sc = Math.abs(rp.heightCm - p.heightCm) + (rp.pos === p.pos ? 0 : 4) + Math.abs(rp.weightLb - p.weightLb) / 10;
@@ -177,10 +178,11 @@ export function pickSlot(ros: RosFile, slots: number[], p: FdcProspect): number 
 /**
  * Talent aus der Draft-Klasse in den Datensatz `slot` schreiben. Gesichtsblock, ASA-ID, Körper- und
  * Aussehensdaten des Platzes bleiben (gültig, damit der Spieler im Spiel sichtbar ist); neu sind Name, Größe,
- * Gewicht, Geburtstag, Positionen, Porträt-Nummer, Ratings und Tendenzen. Kein eigenes Gesicht (png) mehr.
+ * Gewicht, Geburtstag, Positionen, Ratings und Tendenzen. Porträt-Nummer und Gesicht (png####.iff, Bit 498)
+ * bleiben die des Platzes: mit Gesicht 65535 und neuer Porträt-Nummer war der Körper unsichtbar (Spieltest 16.12.). `face` nur für Tests.
  * Team, Vertrag und Nummer setzt der Export danach wie bei jedem Spieler.
  */
-export function writeProspect(ros: RosFile, slot: number, fdc: Uint8Array, p: FdcProspect, birthYear: number, ratings: number[]) {
+export function writeProspect(ros: RosFile, slot: number, fdc: Uint8Array, p: FdcProspect, birthYear: number, ratings: number[], face?: { portrait: number; face2: number }) {
   const rec = recordBit(ros, SEC.players, slot), r = recAt(p.index);
   const set = (o: number, w: number, v: number) => writeBits(ros.buf, rec + o, w, v);
   set(PF.lastName[0], 32, appendString(ros, p.lastName));
@@ -192,8 +194,7 @@ export function writeProspect(ros: RosFile, slot: number, fdc: Uint8Array, p: Fd
   set(PF.birthDay[0], 5, p.birthDay);
   set(PF.pos[0], 3, p.pos);
   set(459, 3, p.pos2);
-  set(PF.portrait[0], 16, p.portrait);
-  set(PF.face2[0], 16, NO_FACE);
+  if (face) { set(PF.portrait[0], 16, face.portrait); set(PF.face2[0], 16, face.face2); }
   set(PF.yearsPro[0], PF.yearsPro[1], 0);
   set(PF.number[0], PF.number[1], 0);
   set(PF.injury[0], PF.injury[1], 0);
