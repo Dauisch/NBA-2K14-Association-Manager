@@ -244,7 +244,7 @@ function Shell({ route }: { route: string[] }) {
     {!result && <Celebrate />}
     {settingsOpen && <Modal wide onClose={() => setSettingsOpen(false)}><SettingsPage /></Modal>}
     {ovrOpen && <OvrListDialog s={s} onClose={() => setOvrOpen(false)} />}
-    {exportOpen && <Modal wide onClose={() => setExportOpen(false)}><Export2kDialog s={s} game={(() => { const ng = nextUserGame(s); return ng ? { home: ng.home, away: ng.away } : undefined; })()} /></Modal>}
+    {exportOpen && <Modal wide onClose={() => setExportOpen(false)}><Export2kDialog s={s} game={(() => { const ng = nextUserGame(s); return ng ? { home: ng.home, away: ng.away, day: ng.day } : undefined; })()} /></Modal>}
     {search && <SearchBox nav={NAV} onClose={() => setSearch(false)} />}
     {ask && <Modal onClose={() => setAsk(null)}>
       {(() => { const home = ask.home === s.userTeamId; const opp = s.teams[home ? ask.away : ask.home];

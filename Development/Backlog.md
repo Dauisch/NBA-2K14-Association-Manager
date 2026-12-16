@@ -92,7 +92,7 @@ Grundsatz: Alles muss **ohne lokale KI** voll spielbar sein (KI nur Zusatz). Box
 - ✓ Aufräumen: Hilfe ohne EuroLeague/BBL/Nationalteams, Ligafilter und Nationalteam-Reiter nur bei mehreren Ligen. Wurfkarte: Gast links.
 - ✓ BM-Sync: Verlängerung wird übernommen, wenn der fünfte Abschnitt die Punkte genau ergänzt (ungeprüft, braucht ein Spiel mit OT).
 - ✓ 16.12. abends: OVR exakt aus dem Spielcode (src/ros/ovr2k.ts, 77/77 abgelesene Werte gleich), keine Live-Runde mehr nötig.
-- Offen: Adressen nach 2K-Neustart (zeigt sich beim nächsten Spiel), Englisch nur Stufe 1 (Beta), 3–4-Team-Trades.
+- ✓ 16.12. abends: Sync nach 2K-Neustart getestet (ok). Offen: Englisch nur Stufe 1 (Beta), 3–4-Team-Trades.
 
 ## Playoffs und Finals (16.12.)
 ✓ Feier mit eigenem Pokal (SVG, kein Liga-Logo) nach jeder gewonnenen Serie (klein), Conference-Titel und Meisterschaft (Konfetti, Finals-MVP mit Bild). Finals-MVP als Auszeichnung für jeden Meister, Conference-Titel werden für alle Teams gemerkt und stehen mit dem Pokalschrank in der Vereinsgeschichte. `world/trophy.ts`, `ui/celebrate.tsx`. Pokal/Feier direkt in 2K14 per Mod: nicht umgesetzt (keine Schnittstelle).
