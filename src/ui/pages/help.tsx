@@ -46,7 +46,7 @@ export const SECTIONS: [string, string, [string, string][]][] = [
     ['Fan-Netz & Druck', 'Unter „Presse & Fans“ siehst du, was Fans, Spieler, Presse und gegnerische Fans posten: nach jedem Spiel, nach Pressekonferenzen und wenn Spieler sehr unzufrieden oder sehr glücklich sind. Der Verlauf der Fan-Stimmung zeigt die Entwicklung; fällt sie unter 30 %, sinkt das Vorstandsvertrauen jede Woche, über 80 % steigt es. „Druck auf dich“ fasst Fans, Vorstand und Medienbild zusammen. Einmal pro Woche kannst du selbst posten.'],
   ]],
   ['📊', 'Bewertungen', [
-    ['OVR', 'Gesamtstärke 1–99 für die aktuelle Position. In der 2K14-Association entspricht der angezeigte Wert dem 2K-OVR (geschätzt aus den Ratings, ±3).'],
+    ['OVR', 'Gesamtstärke 1–99 für die aktuelle Position. In der 2K14-Association ist der angezeigte Wert genau der 2K-OVR (Formel aus dem Spiel).'],
     ['POT', 'Potenzial. Ohne Scouting siehst du nur eine Spanne. Ein guter Scout macht sie genauer.'],
     ['Tagesform', 'Moral, Fitness und Form verändern die Leistung im nächsten Spiel. Unzufriedene oder müde Spieler spielen schwächer.'],
     ['Entwicklung', 'Junge Spieler wachsen mit Spielzeit, Training, Development-Coach und Trainingszentrum. Ab etwa 29 bauen Athletik-Werte ab.'],
