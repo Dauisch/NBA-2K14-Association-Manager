@@ -565,3 +565,15 @@ a.date-chip { color: #ffffffd9; }
 .tslot-x { background: none; border: 0; color: inherit; opacity: .6; cursor: pointer; padding: 6px; border-radius: 8px; }
 .tslot-x:hover { opacity: 1; background: #ffffff14; }
 .trade-say { margin-top: 6px; padding: 8px 12px; border-radius: 12px 12px 12px 4px; background: #ffffff0d; max-width: 560px; }
+
+/* Campus */
+.campus-wrap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .campus-wrap { grid-template-columns: 1fr; } }
+.campus-map { padding: 8px; background: radial-gradient(ellipse at 50% 40%, #1b2230, #11151d); }
+.campus-map svg { width: 100%; display: block; }
+.campus-b:hover { filter: brightness(1.12); }
+.campus-l { fill: #fff; font: 600 16px var(--font, Inter); paint-order: stroke; stroke: #0008; stroke-width: 3px; }
+.campus-s { fill: #ffd25a; font: 14px var(--font, Inter); }
+.campus-list { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+.campus-list .list-item { background: none; border: 0; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; min-height: 40px; }
+.campus-list .list-item.on { background: #7c4dff22; }

@@ -198,7 +198,7 @@ export interface Team {
   dead?: { pid: string; name: string; amount: number; from: number; until: number; stretch?: boolean }[]; // tote Gehälter (NBA: entlassene Spieler zählen weiter zum Cap)
   finances: { budget: number; cash: number; revenue: number; expenses: number; ticketPrice: number; budgetRaise?: number; merch?: number; catering?: number; breakdown?: { tickets: number; tv: number; sponsor: number; salaries: number; staff: number; ops: number; attendance: number; tax?: number; merch?: number; catering?: number; jerseys?: Record<string, number> } };
   fanMood: number; // 0–100
-  facilities?: { training: number; medical: number; youth: number; arena: number };
+  facilities?: { training: number; medical: number; youth: number; arena: number; scouting?: number; fanzone?: number; housing?: number };
   human?: boolean;
 }
 

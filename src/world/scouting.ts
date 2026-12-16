@@ -1,3 +1,4 @@
+import { facBonus } from './facilities';
 import { teamName } from './state';
 import type { Player } from '../engine/types';
 import { RATING_NAMES } from '../engine/types';
@@ -14,9 +15,10 @@ export function staffRating(s: GameState, role: 'scout' | 'dev' | 'medical' | 'a
 export function knowledge(s: GameState, p: Player): number {
   if (p.teamId === s.userTeamId || p.loan?.from === s.userTeamId) return Math.min(95, 55 + staffRating(s, 'dev') * 0.45);
   const rep = s.scouting.reports[p.id];
-  const base = p.teamId && s.teams[p.teamId]?.leagueId === s.teams[s.userTeamId].leagueId ? 35 : 15;
+  const fac = facBonus(s.teams[s.userTeamId], 'scouting') * 4; // Rekrutierungszentrum: −6 … +10
+  const base = (p.teamId && s.teams[p.teamId]?.leagueId === s.teams[s.userTeamId].leagueId ? 35 : 15) + fac;
   if (!rep) return base;
-  return Math.min(95, Math.max(base, rep.accuracy - Math.max(0, (s.day - rep.day) / 60)));
+  return Math.min(95, Math.max(base, rep.accuracy + fac - Math.max(0, (s.day - rep.day) / 60)));
 }
 
 /** Potenzial-Spanne aus Sicht des Nutzers (stabil je Spieler). */

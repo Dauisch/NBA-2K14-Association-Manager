@@ -1,3 +1,4 @@
+import { facBonus } from './facilities';
 import { teamName } from './state';
 import { askFactor, tradeBar } from './difficulty';
 import { maxSalary } from './maxdeal';
@@ -44,6 +45,7 @@ export function willingness(s: GameState, p: Player, toTeamId: string): number {
   if (from && lvl(to.leagueId) < lvl(from.leagueId)) f += 0.25 + (lvl(from.leagueId) - lvl(to.leagueId));
   f += (55 - to.prestige) / 200;
   if (p.hidden.ambition > 70 && to.prestige < 50) f += 0.1;
+  f -= facBonus(to, 'housing') * 0.03; // Spielerunterkunft
   { const HOME: Record<string, string> = { BBL: 'GER', ACB: 'ESP', BSL: 'TUR', GBL: 'GRE', LKL: 'LTU', LBA: 'ITA', LNB: 'FRA', ISR: 'ISR' }; if (HOME[to.leagueId] === p.nat) f -= 0.08; } // Heimatliga reizt
   return clamp(f, 0.75, 2.2);
 }

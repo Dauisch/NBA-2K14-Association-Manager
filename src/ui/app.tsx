@@ -28,6 +28,7 @@ import { ContractsPage } from './pages/contracts';
 import { ScoutingPage } from './pages/scouting';
 import { StaffPage } from './pages/staff';
 import { FinancesPage } from './pages/finances';
+import { CampusPage } from './pages/campus';
 import { InboxPage } from './pages/inbox';
 import { StatsPage } from './pages/stats';
 import { ChatPage } from './pages/chat';
@@ -51,7 +52,7 @@ import { SearchBox } from './search';
 const NAV: [string, string, string, string?][] = [
   ['', '🏠', 'Übersicht'], ['inbox', '✉️', 'Posteingang'], ['roster', '👥', 'Kader'], ['tactics', '📋', 'Taktik'], ['training', '🏋️', 'Training'],
   ['schedule', '📅', 'Spielplan'], ['standings', '🏆', 'Tabelle'], ['stats', '📊', 'Statistiken'], ['press', '🎤', 'Presse & Fans'], ['history', '📜', 'Historie'],
-  ['market', '🔄', 'Trades', 'Markt'], ['contracts', '✍️', 'Verträge'], ['chat', '💬', 'Gespräche'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['medical', '🩺', 'Medizin'], ['finances', '💰', 'Finanzen'], ['board', '🏛️', 'Vorstand'],
+  ['market', '🔄', 'Trades', 'Markt'], ['contracts', '✍️', 'Verträge'], ['chat', '💬', 'Gespräche'], ['scouting', '🔭', 'Scouting & Jugend'], ['staff', '🧑‍💼', 'Staff'], ['medical', '🩺', 'Medizin'], ['finances', '💰', 'Finanzen'], ['campus', '🏟️', 'Campus'], ['board', '🏛️', 'Vorstand'],
   ['editor', '🛠️', 'Editor'], ['help', '❓', 'Hilfe'], ['settings', '⚙️', 'Einstellungen'],
 ];
 
@@ -175,6 +176,7 @@ function Shell({ route }: { route: string[] }) {
     case 'scouting': content = <ScoutingPage tab={route[1]} />; break;
     case 'staff': content = <StaffPage />; break;
     case 'finances': content = <FinancesPage />; break;
+    case 'campus': content = <CampusPage />; break;
     case 'press': content = <PressPage />; break;
     case 'deadline': content = <DeadlinePage />; break;
     case 'medical': content = <MedicalPage />; break;
