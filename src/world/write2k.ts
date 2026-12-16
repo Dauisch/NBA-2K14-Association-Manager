@@ -11,7 +11,7 @@ import {
   type RatingKey as Key2k, partieHeute } from '../ros/codec';
 import { MIX, TARGET, ratingsFrom2k, type Mix, type Map2k } from './ext2k';
 import { ovr2k } from '../ros/ovr2k';
-import { parseFdc, fromB64, freeSlots, pickSlot, writeProspect, syncTeam2, type FdcProspect } from '../ros/fdc';
+import { parseFdc, fromB64, freeSlots, pickSlot, writeProspect, syncTeam2, usableSlot, detachPlayer, type FdcProspect } from '../ros/fdc';
 
 export interface Export2k {
   bytes: Uint8Array;
@@ -71,10 +71,12 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
   const players = Object.values(s.players);
   const target = (p: Player) => (!p.retired && p.teamId && ext.teamMap[p.teamId] !== undefined ? ext.teamMap[p.teamId] : -1);
   // Gedraftete aus einer Draft-Klasse (.FDC): bekommen einen freien Platz in der Datei (nur wer in einem NBA-Kader steht)
-  const slot = new Map<Player, number>();
+  const slot = new Map<Player, number>(), reused = new Set<number>();
   const draftees = players.filter(p => p.ext2k && p.ext2k.idx < 0 && p.ext2k.fdc && target(p) >= 0)
     .sort((a, b) => a.ext2k!.fdc!.y - b.ext2k!.fdc!.y || a.ext2k!.fdc!.i - b.ext2k!.fdc!.i);
   if (draftees.length) {
+    // Zuerst Plätze von Spielern, die im Manager ihre Karriere beendet haben; erst dann ungenutzte Plätze der Datei
+    let retiredSlots = players.filter(p => p.retired && p.ext2k && p.ext2k.idx >= 0 && usableSlot(ros, p.ext2k.idx)).map(p => p.ext2k!.idx).sort((a, b) => a - b);
     let slots = freeSlots(ros, new Set(players.filter(p => p.ext2k && p.ext2k.idx >= 0).map(p => p.ext2k!.idx)));
     const files = new Map<number, { b: Uint8Array; ps: Map<number, FdcProspect> }>();
     for (const p of draftees) {
@@ -82,8 +84,9 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
       if (!files.has(y)) { const b = fromB64(ext.fdc?.[y] ?? ''); files.set(y, { b, ps: new Map(parseFdc(b).map(x => [x.index, x])) }); }
       const f = files.get(y)!, fp = f.ps.get(i);
       if (!fp) { skipped.push(`${nameOf(p)} (Draft-Klasse ${y} fehlt)`); continue; }
-      const at = pickSlot(ros, slots, fp);
-      slots = slots.filter(x => x !== at);
+      const at = pickSlot(ros, retiredSlots.length ? retiredSlots : slots, fp);
+      if (retiredSlots.includes(at)) { detachPlayer(ros, at); reused.add(at); }
+      retiredSlots = retiredSlots.filter(x => x !== at); slots = slots.filter(x => x !== at);
       writeProspect(ros, at, f.b, fp, p.born, p.ext2k!.r);
       slot.set(p, at); counts.drafted++;
       moves.push(`${nameOf(p)}: neu in der Datei (Draft ${y}, Platz ${at})`);
@@ -93,7 +96,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
   for (const p of players) {
     if ((!p.ext2k || (p.ext2k.idx < 0 && !slot.has(p))) && p.teamId && ext.teamMap[p.teamId] !== undefined && !p.retired) skipped.push(`${nameOf(p)} (${teamName(p.teamId)})`);
   }
-  const mine = players.filter(p => p.ext2k && idx(p) >= 0);
+  const mine = players.filter(p => p.ext2k && idx(p) >= 0 && !(p.retired && reused.has(p.ext2k.idx)));
 
   // 1. Abgänge zuerst (schafft Platz in den Kadern)
   let cur = fileTeamOf();

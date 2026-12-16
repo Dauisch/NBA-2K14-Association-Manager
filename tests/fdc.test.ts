@@ -60,4 +60,18 @@ describe.skipIf(!existsSync(ROS) || !existsSync(FDC))('Draft-Klassen', () => {
     // Zweiter Export aus demselben Original vergibt dieselben Plätze
     expect(Buffer.from(exportTo2k(s, bytes).bytes).equals(Buffer.from(e.bytes))).toBe(true);
   });
+  it('nutzt zuerst den Platz eines Spielers, der aufgehört hat', () => {
+    const old = Object.values(s.players).filter(p => p.ext2k && p.ext2k.idx >= 0 && p.teamId).sort((a, b) => a.born - b.born)[0];
+    const freed = old.ext2k!.idx;
+    old.retired = true; old.teamId = null;
+    const e = exportTo2k(s, bytes);
+    expect(e.errors).toEqual([]);
+    expect(e.counts.drafted).toBe(2);
+    const r = parseRos(e.bytes);
+    const rp = readPlayer(r, freed);
+    expect(draftProspects(s).length + 2).toBe(80);
+    expect(`${rp.firstName} ${rp.lastName}`).not.toBe(`${old.firstName} ${old.lastName}`);
+    expect(e.moves.join(' ')).toContain(`Platz ${freed}`);
+    expect(readTeams(r).slice(0, 30).some(t => t.roster.includes(freed))).toBe(true);
+  });
 });

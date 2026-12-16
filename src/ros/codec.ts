@@ -313,7 +313,7 @@ export function readFreeAgents(ros: RosFile): number[] {
   return out;
 }
 
-function writeFreeAgents(ros: RosFile, ids: number[]) {
+export function writeFreeAgents(ros: RosFile, ids: number[]) {
   if (ids.length > FA_SLOTS) throw new Error('Free-Agent-Liste voll');
   const r = recordBit(ros, 0x108, 0);
   for (let k = 0; k < FA_SLOTS; k++) writeBits(ros.buf, r + 32 + 32 * k, 32, k < ids.length ? SEC.players * 65536 + ids[k] : 0);

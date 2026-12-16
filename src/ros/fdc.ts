@@ -8,7 +8,7 @@
 // Keine Spielerdaten im Repo: Namen kommen nur aus der Datei des Nutzers.
 import {
   crc32, readBits, writeBits, recordBit, readPlayer, playerCount, readTeams, readFreeAgents,
-  setRatings, ratingShown, readString, PF, SEC, type RosFile,
+  setRatings, ratingShown, readString, releasePlayer, writeFreeAgents, PF, SEC, type RosFile,
 } from './codec';
 
 export const FDC_MAGIC = 0xf50b0369;
@@ -148,18 +148,30 @@ export function freeSlots(ros: RosFile, taken: Set<number>): number[] {
   const out: { i: number; y: number }[] = [];
   for (let i = 0; i < playerCount(ros); i++) {
     if (used.has(i) || taken.has(i)) continue;
+    if (!usableSlot(ros, i)) continue;
     const rec = recordBit(ros, SEC.players, i);
-    const face = readBits(ros.buf, rec + PF.face[0], PF.face[1]);
-    if (face >>> 16 !== 0x11b) continue; // Gesichtsblock muss auf einen Gesichtsdatensatz zeigen
-    if (!readBits(ros.buf, rec + PF.lastName[0], 32)) continue;
-    // „****“-Datensätze sind leere Vorlagen des Spiels: dort eingetragene Spieler zeigt 2K14 nicht an (Spieltest 16.12.)
-    if (readString(ros, readBits(ros.buf, rec + PF.lastName[0], 32)).startsWith('*')) continue;
-    // Nur Plätze mit eigenem Gesicht (png####.iff): ohne es ist der Körper im Spiel unsichtbar (Spieltest 16.12.)
-    const f2 = readBits(ros.buf, rec + PF.face2[0], PF.face2[1]);
-    if (!f2 || f2 === 65535) continue;
     out.push({ i, y: readBits(ros.buf, rec + PF.birthYear[0], PF.birthYear[1]) });
   }
   return out.sort((a, b) => a.y - b.y || a.i - b.i).map(x => x.i);
+}
+
+/** Taugt der Datensatz als Platz für einen Gedrafteten? (im Spiel sichtbar, keine leere Vorlage) */
+export function usableSlot(ros: RosFile, i: number): boolean {
+  const rec = recordBit(ros, SEC.players, i);
+  // Gesichtsblock muss auf einen Gesichtsdatensatz zeigen
+  if (readBits(ros.buf, rec + PF.face[0], PF.face[1]) >>> 16 !== 0x11b) return false;
+  const last = readBits(ros.buf, rec + PF.lastName[0], 32);
+  // „****“-Datensätze sind leere Vorlagen des Spiels: dort eingetragene Spieler zeigt 2K14 nicht an (Spieltest 16.12.)
+  if (!last || readString(ros, last).startsWith('*')) return false;
+  // Nur Plätze mit eigenem Gesicht (png####.iff): ohne es ist der Körper im Spiel unsichtbar (Spieltest 16.12.)
+  const f2 = readBits(ros.buf, rec + PF.face2[0], PF.face2[1]);
+  return !!f2 && f2 !== 65535;
+}
+
+/** Spieler aus Kader und Free-Agent-Liste nehmen (sein Platz wird für einen Gedrafteten frei). */
+export function detachPlayer(ros: RosFile, i: number) {
+  releasePlayer(ros, i);
+  writeFreeAgents(ros, readFreeAgents(ros).filter(x => x !== i));
 }
 
 /** Passendsten freien Platz wählen: ähnliche Größe (Körpermodell) und Position. */
