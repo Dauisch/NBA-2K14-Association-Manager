@@ -151,7 +151,7 @@ export function Play2kPage({ id }: { id: string }) {
     </Card>
     <Card title="1. Vorbereiten">
       <ol class="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-        <li>Kader nach 2K14 übertragen: <button class="btn sm" onClick={() => setExp(true)}><Icon n="download" /> Roster erstellen</button> (Datei in den Saves-Ordner, danach SigAssigner).</li>
+        <li>Kader nach 2K14 übertragen: <button class="btn sm" onClick={() => setExp(true)}><Icon n="download" /> Roster erstellen</button> (mit BM-Sync direkt in den Saves-Ordner, SigAssigner nicht nötig).</li>
         <li>In 2K14 ein Schnellspiel mit diesem Roster starten: links Gast <b>{teamName(a)}</b>, rechts Heim <b>{teamName(h)}</b> (mit dem Häkchen beim Erstellen schon vorausgewählt).</li>
         <li>Viertellänge in 2K14: <input type="number" min={1} max={12} value={qmin} onChange={e => setQ(+(e.target as HTMLInputElement).value)} style={{ width: 64 }} /> Minuten. Alle Werte werden mit <b>{dec(f, 2)}</b> hochgerechnet (12 ÷ {qmin}), Quoten bleiben gleich.</li>
       </ol>

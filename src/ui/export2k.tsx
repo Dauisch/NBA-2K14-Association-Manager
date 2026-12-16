@@ -24,7 +24,7 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
   async function toSaves() {
     if (!res) return;
     const r = await saveRosterVia(res.bytes, outName);
-    if (r.ok) toast('In den Saves-Ordner gespeichert. Jetzt noch den SigAssigner laufen lassen.');
+    if (r.ok) toast('In den Saves-Ordner gespeichert. Jetzt in 2K14 laden.');
     else toast('Speichern fehlgeschlagen: ' + (r.error ?? 'unbekannt'));
   }
   const outName = (s.ext2k?.file ?? 'Roster.ROS').replace(/\.ros$/i, '') + '_BM.ROS';
@@ -86,7 +86,7 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
       {res.errors.length > 0
         ? <div class="card" style={{ borderColor: 'var(--bad)' }}><b>Prüfung fehlgeschlagen, Datei nicht verwenden:</b><ul class="small">{res.errors.slice(0, 10).map(e => <li>{e}</li>)}</ul></div>
         : <>
-          <p class="small">Prüfung bestanden. Lade die Datei herunter ({outName}), kopiere sie in deinen Saves-Ordner, lass danach den SigAssigner laufen und lade sie in 2K14.</p>
+          <p class="small">Prüfung bestanden. Lade die Datei herunter ({outName}), kopiere sie in deinen Saves-Ordner (oder „Direkt in 2K14 speichern“ mit BM-Sync) und lade sie in 2K14. Der SigAssigner ist nicht nötig, die Animationen bleiben aus der Original-Datei erhalten.</p>
           <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {direct && <button class="btn primary" onClick={toSaves} title="Über BM-Sync direkt in %APPDATA%\\2K Sports\\NBA 2K14\\Saves"><Icon n="download" /> Direkt in 2K14 speichern</button>}
             <button class={direct ? 'btn' : 'btn primary'} onClick={download}><Icon n="download" /> Herunterladen</button>
