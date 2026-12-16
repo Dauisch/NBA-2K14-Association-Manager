@@ -9,7 +9,7 @@ export const SYNC_URL = 'http://127.0.0.1:27014';
 export interface Sync2kPlayer { slot: number; first: string; last: string; cm: number; sec: number; on: boolean; pts: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; pm?: number }
 export interface Sync2kTeam { pts: number; q: number[]; team: number; players: Sync2kPlayer[] }
 export interface Sync2kBox { teams: [Sync2kTeam, Sync2kTeam]; fp: string; at: string; score: [number, number] }
-export interface Sync2kStatus { ok: boolean; state: string; fp: string; at: string; game: boolean }
+export interface Sync2kStatus { ok: boolean; state: string; fp: string; at: string; game: boolean; /** v2: kann Roster in den Saves-Ordner schreiben */ saves?: boolean }
 
 async function get<T>(path: string, ms = 2500): Promise<T | null> {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
@@ -94,4 +94,12 @@ export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]], pools:
     return out;
   }) as [Line2k[], Line2k[]];
   return { lines, quarters: [teams[0].q, teams[1].q], flipped, unmatched, byOrder, added };
+}
+
+/** Fertigen Roster über BM-Sync direkt in den Saves-Ordner von 2K14 schreiben (Name muss auf _BM.ROS enden) */
+export async function saveRosterVia(bytes: Uint8Array, name: string): Promise<{ ok: boolean; file?: string; error?: string }> {
+  try {
+    const r = await fetch(`${SYNC_URL}/roster?name=${encodeURIComponent(name)}`, { method: 'POST', body: bytes as BlobPart, headers: { 'Content-Type': 'application/octet-stream' } });
+    return await r.json();
+  } catch (e) { return { ok: false, error: 'BM-Sync nicht erreichbar' }; }
 }

@@ -5,6 +5,8 @@
     /status  kurzer Stand (Spiel erkannt, Spielstand, Kennung)
     /box     voller Box Score als JSON
     /debug   Adressen und Rohbytes (zur Fehlersuche)
+    POST /roster?name=X_BM.ROS  Roster von der Seite in den Saves-Ordner schreiben (nur von der Manager-Seite,
+             nur Namen auf _BM.ROS, alte Datei gleichen Namens wird zu .bak)
   Start: Doppelklick auf "2K14-Sync starten.cmd". Beenden: Fenster schliessen.
 
   Speicheraufbau (Live-Runden 15.12.2026):
@@ -191,23 +193,54 @@ public static class BmSync {
   // ---------- kleiner HTTP-Server nur fuer 127.0.0.1 ----------
   static void Send(NetworkStream ns, int code, string body) {
     var data = Encoding.UTF8.GetBytes(body);
-    string head = "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 204 ? " No Content" : " Not Found") + "\r\n" +
+    string head = "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 204 ? " No Content" : code == 400 ? " Bad Request" : code == 403 ? " Forbidden" : code == 500 ? " Error" : " Not Found") + "\r\n" +
       "Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n" +
-      "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\n" +
+      "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\n" +
       "Access-Control-Allow-Private-Network: true\r\nContent-Length: " + data.Length + "\r\nConnection: close\r\n\r\n";
     var hb = Encoding.ASCII.GetBytes(head); ns.Write(hb, 0, hb.Length); ns.Write(data, 0, data.Length);
   }
+  static string SavesDir() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "2K Sports", "NBA 2K14", "Saves"); }
+  // Nur die Manager-Seite darf Roster schreiben (fremde Seiten koennten sonst auch an 127.0.0.1 senden)
+  static bool OriginOk(string o) { return o == "https://nba-2k14-association-manager.pages.dev" || o.EndsWith(".nba-2k14-association-manager.pages.dev") || o.StartsWith("http://localhost:") || o.StartsWith("http://127.0.0.1:"); }
+  const int ROS_SIZE = 2672672;
+  /** Roster vom Browser in den Saves-Ordner schreiben: nur Namen auf _BM.ROS, nie fremde Dateien ueberschreiben */
+  static void SaveRoster(NetworkStream ns, string query, string origin, byte[] body) {
+    if (!OriginOk(origin)) { Send(ns, 403, "{\"error\":\"Herkunft nicht erlaubt\"}"); return; }
+    string name = ""; foreach (var kv in query.Split('&')) if (kv.StartsWith("name=")) name = Uri.UnescapeDataString(kv.Substring(5));
+    name = Path.GetFileName(name);
+    bool okName = name.Length > 7 && name.Length < 120 && name.EndsWith("_BM.ROS", StringComparison.OrdinalIgnoreCase);
+    foreach (char ch in name) if (!(char.IsLetterOrDigit(ch) || " _-.()".IndexOf(ch) >= 0)) okName = false;
+    if (!okName) { Send(ns, 400, "{\"error\":\"Dateiname muss auf _BM.ROS enden\"}"); return; }
+    if (body == null || body.Length != ROS_SIZE) { Send(ns, 400, "{\"error\":\"keine gueltige .ROS (Groesse)\"}"); return; }
+    string d = SavesDir(); if (!Directory.Exists(d)) { Send(ns, 404, "{\"error\":\"Saves-Ordner nicht gefunden\"}"); return; }
+    string f = Path.Combine(d, name), tmp = f + ".tmp";
+    File.WriteAllBytes(tmp, body);
+    if (File.Exists(f)) File.Copy(f, f + ".bak", true);
+    if (File.Exists(f)) File.Delete(f); File.Move(tmp, f);
+    Console.WriteLine(DateTime.Now.ToString("HH:mm:ss") + "  Roster gespeichert: " + f);
+    Send(ns, 200, "{\"ok\":true,\"file\":" + J(f) + "}");
+  }
   static void Handle(TcpClient c) {
     using (c) {
-      c.ReceiveTimeout = 2000; var ns = c.GetStream(); var buf = new byte[4096]; int n = 0;
-      try { n = ns.Read(buf, 0, buf.Length); } catch { return; }
-      string req = Encoding.ASCII.GetString(buf, 0, n); string[] first = req.Split('\n')[0].Split(' ');
+      c.ReceiveTimeout = 5000; var ns = c.GetStream();
+      var head = new MemoryStream(); int last4 = 0; int bt;
+      try { while (head.Length < 16384 && (bt = ns.ReadByte()) >= 0) { head.WriteByte((byte)bt); last4 = (last4 << 8) | bt; if (last4 == 0x0D0A0D0A) break; } } catch { return; }
+      string req = Encoding.ASCII.GetString(head.ToArray()); string[] lines = req.Split('\n'); string[] first = lines[0].Split(' ');
       if (first.Length < 2) return;
-      string path = first[1].Split('?')[0];
+      string[] url = first[1].Split(new[] { '?' }, 2); string path = url[0], query = url.Length > 1 ? url[1] : "";
+      int len = 0; string origin = "";
+      foreach (var ln in lines) { int k = ln.IndexOf(':'); if (k < 0) continue; string hn = ln.Substring(0, k).Trim().ToLowerInvariant(), hv = ln.Substring(k + 1).Trim();
+        if (hn == "content-length") int.TryParse(hv, out len); else if (hn == "origin") origin = hv; }
       if (first[0] == "OPTIONS") { Send(ns, 204, ""); return; }
+      if (first[0] == "POST" && path == "/roster") {
+        byte[] body = null;
+        if (len > 0 && len <= 8 << 20) { body = new byte[len]; int got = 0; try { while (got < len) { int r = ns.Read(body, got, len - got); if (r <= 0) break; got += r; } } catch { } if (got < len) body = null; }
+        try { SaveRoster(ns, query, origin, body); } catch (Exception ex) { Send(ns, 500, "{\"error\":" + J(ex.Message) + "}"); }
+        return;
+      }
       if (path == "/status" || path == "/") {
-        Send(ns, 200, "{\"ok\":true,\"tool\":\"bm-sync\",\"v\":1,\"pid\":" + pid + ",\"state\":" + J(state) + ",\"fp\":" + J(lastFp) + ",\"at\":" + J(lastAt) +
-          ",\"game\":" + (lastJson != null ? "true" : "false") + "}");
+        Send(ns, 200, "{\"ok\":true,\"tool\":\"bm-sync\",\"v\":2,\"pid\":" + pid + ",\"state\":" + J(state) + ",\"fp\":" + J(lastFp) + ",\"at\":" + J(lastAt) +
+          ",\"game\":" + (lastJson != null ? "true" : "false") + ",\"saves\":" + (Directory.Exists(SavesDir()) ? "true" : "false") + "}");
       } else if (path == "/box") Send(ns, lastJson != null ? 200 : 404, lastJson ?? "{\"error\":\"noch kein Spiel\"}");
       else if (path == "/debug") Send(ns, 200, Debug());
       else Send(ns, 404, "{\"error\":\"unbekannt\"}");
@@ -218,7 +251,7 @@ public static class BmSync {
     dir = folder;
     try { string f = Path.Combine(dir, "letztes-spiel.json"); if (File.Exists(f)) { lastJson = File.ReadAllText(f, Encoding.UTF8); } } catch { }
     var l = new TcpListener(IPAddress.Loopback, port); l.Start();
-    Console.WriteLine("BM-Sync laeuft auf http://127.0.0.1:" + port + "  (nur lesen; Fenster offen lassen)");
+    Console.WriteLine("BM-Sync laeuft auf http://127.0.0.1:" + port + "  (liest nur aus 2K14; schreibt nur _BM.ROS in den Saves-Ordner; Fenster offen lassen)");
     string shown = "";
     var t = DateTime.MinValue;
     while (true) {

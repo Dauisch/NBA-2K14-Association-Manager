@@ -5,6 +5,8 @@ import type { GameState } from '../world/state';
 import { exportTo2k, type Export2k } from '../world/write2k';
 import { Icon } from './icons';
 import { toast } from './components';
+import { syncStatus, saveRosterVia } from '../world/sync2k';
+import { useEffect } from 'preact/hooks';
 
 const srcKey = (s: GameState) => `bm-ros-src-${s.saveId}`;
 
@@ -17,6 +19,14 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
   const [busy, setBusy] = useState(false);
   const [dayForm, setDayForm] = useState(true);
   const [front, setFront] = useState(true);
+  const [direct, setDirect] = useState(false);
+  useEffect(() => { syncStatus().then(r => setDirect(!!r?.saves)); }, []);
+  async function toSaves() {
+    if (!res) return;
+    const r = await saveRosterVia(res.bytes, outName);
+    if (r.ok) toast('In den Saves-Ordner gespeichert. Jetzt noch den SigAssigner laufen lassen.');
+    else toast('Speichern fehlgeschlagen: ' + (r.error ?? 'unbekannt'));
+  }
   const outName = (s.ext2k?.file ?? 'Roster.ROS').replace(/\.ros$/i, '') + '_BM.ROS';
 
   async function build(bytes?: Uint8Array) {
@@ -78,7 +88,8 @@ export function Export2kDialog({ s, game }: { s: GameState; game?: { home: strin
         : <>
           <p class="small">Prüfung bestanden. Lade die Datei herunter ({outName}), kopiere sie in deinen Saves-Ordner, lass danach den SigAssigner laufen und lade sie in 2K14.</p>
           <div class="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <button class="btn primary" onClick={download}><Icon n="download" /> Herunterladen</button>
+            {direct && <button class="btn primary" onClick={toSaves} title="Über BM-Sync direkt in %APPDATA%\\2K Sports\\NBA 2K14\\Saves"><Icon n="download" /> Direkt in 2K14 speichern</button>}
+            <button class={direct ? 'btn' : 'btn primary'} onClick={download}><Icon n="download" /> Herunterladen</button>
             <button class="btn" onClick={save}>Speicherort wählen …</button>
           </div>
           <div class="small muted" style={{ marginTop: 10 }}>Chrome erlaubt keinen direkten Zugriff auf den Saves-Ordner (er liegt in AppData und gilt als Systemordner). Darum: <b>Herunterladen</b>, dann die Datei aus „Downloads“ in den Saves-Ordner kopieren. Schnell hinkommen: Windows-Taste + R, <code>%APPDATA%\2K Sports\NBA 2K14\Saves</code> eingeben, Enter.</div>
