@@ -14,12 +14,13 @@ import { standings, headCoach } from '../../world/season';
 
 import { NAT_NAME, nationalRoster, nationStrength, tournamentFor, nationalPool, EUROPE, natPreview, natSalary } from '../../world/national';
 import { Icon } from '../icons';
+import { resolveNbaHistory } from '../../data/nba-history';
 
 const seasonStr = (y: number) => `${y - 1}/${String(y).slice(2)}`;
 
-const AW_ORD = ['Most Valuable Player', 'MVP', 'Defensive Player of the Year', 'Rookie of the Year', 'Sixth Man of the Year', 'Most Improved Player', 'Coach of the Year'];
+const AW_ORD = ['Finals MVP', 'Most Valuable Player', 'MVP', 'Defensive Player of the Year', 'Rookie of the Year', 'Sixth Man of the Year', 'Most Improved Player', 'Coach of the Year'];
 const awOrd = (a: string) => { const i = AW_ORD.findIndex(x => a.startsWith(x)); return i < 0 ? 99 : i; };
-const awShort = (a: string) => a.replace('Most Valuable Player', 'MVP').replace('Defensive Player of the Year', 'DPOY').replace('Rookie of the Year', 'ROY').replace('Sixth Man of the Year', '6MOY').replace('Most Improved Player', 'MIP').replace('Coach of the Year', 'COY');
+const awShort = (a: string) => a.replace('Finals MVP', 'FMVP').replace('Most Valuable Player', 'MVP').replace('Defensive Player of the Year', 'DPOY').replace('Rookie of the Year', 'ROY').replace('Sixth Man of the Year', '6MOY').replace('Most Improved Player', 'MIP').replace('Coach of the Year', 'COY');
 
 type Tab = 'club' | 'records' | 'career' | 'hof' | 'achievements' | 'national' | 'tx';
 export function HistoryPage({ tab: initial }: { tab?: string }) {
@@ -55,20 +56,85 @@ export function HistoryPage({ tab: initial }: { tab?: string }) {
           <tbody>{live && <tr><td>{seasonStr(s.season)}</td><td>{s.leagues[ut.leagueId].name}</td><td class="r num">{live.w}–{live.l}</td><td class="muted">läuft{live.w + live.l > 0 ? ` · Platz ${live.rank}` : ''}{live.w + live.l > 0 && ut.conf ? ` im ${ut.conf === 'East' ? 'Osten' : 'Westen'}` : ''}</td></tr>}{[...s.history].reverse().map(h => <tr><td>{seasonStr(h.season)}</td><td>{s.leagues[h.league].name}</td><td class="r num">{h.wins}–{h.losses}</td><td>{h.result === 'Meister' ? 'Meister' : h.result}</td></tr>)}</tbody></table>; })()}
         {(s.teams[s.userTeamId].retiredJerseys?.length ?? 0) > 0 && <div class="small" style={{ marginTop: 10 }}><Icon e="👕" /> Zurückgezogene Nummern: {s.teams[s.userTeamId].retiredJerseys!.map(j => `${j.no} (${j.name})`).join(', ')}</div>}
       </Card>
-      {(() => { const ls = Object.values(s.leagues); const seasons = [...new Set(ls.flatMap(l => l.champions.map(c => c.season)))].sort((a, b) => b - a).slice(0, 5);
+      {(() => {
+        const ls = Object.values(s.leagues);
+        const nbaHist = resolveNbaHistory(s);
+        if (s.ext2k && s.leagues.NBA && nbaHist.length > 0) {
+          const liveChamps = s.leagues.NBA.champions;
+          const liveSeasons = new Set(liveChamps.map(c => c.season));
+          const liveAwards = (s.awards ?? []).filter(a => a.league === 'NBA');
+          type Row = {
+            season: number;
+            champ: { teamId?: string; label: string } | null;
+            pick: (kind: string) => { playerId: string; name: string; abbr: string } | null;
+          };
+          const rows: Row[] = [
+            ...liveChamps.map(c => ({
+              season: c.season,
+              champ: { teamId: c.team, label: c.name },
+              pick: (kind: string) => {
+                const a = liveAwards.find(x => x.season === c.season && x.award.startsWith(kind));
+                return a ? { playerId: a.playerId, name: a.name, abbr: s.teams[a.teamId]?.abbr ?? '' } : null;
+              },
+            })),
+            ...nbaHist.filter(h => !liveSeasons.has(h.season)).map(h => ({
+              season: h.season,
+              champ: h.champTeam ? { teamId: h.champTeam.id, label: h.champAbbr } : { label: h.champAbbr },
+              pick: (kind: string) => {
+                const w = h.awards.find(x => x.award.startsWith(kind));
+                return w?.player ? { playerId: w.player.id, name: `${w.player.firstName} ${w.player.lastName}`, abbr: w.teamAbbr } : null;
+              },
+            })),
+          ].sort((a, b) => b.season - a.season);
+          const cell = (x: { playerId: string; name: string; abbr: string } | null) =>
+            !x ? <span class="dim">–</span> : <><a href={`#/player/${x.playerId}`}>{x.name}</a> <span class="small dim">{x.abbr}</span></>;
+          return <Card title="NBA-Meister & Haupt-Awards (ab 2017/18)">
+            <div class="tbl-wrap"><table class="tbl">
+              <thead><tr><th>Saison</th><th>Meister</th><th>Finals MVP</th><th>MVP</th><th>DPOY</th><th>ROY</th></tr></thead>
+              <tbody>{rows.map(row => <tr key={row.season}>
+                <td class="num"><b>{seasonStr(row.season)}</b></td>
+                <td>{row.champ?.teamId && s.teams[row.champ.teamId] ? <TeamLink t={s.teams[row.champ.teamId]} /> : row.champ?.label ?? '–'}</td>
+                <td class="small">{cell(row.pick('Finals MVP'))}</td>
+                <td class="small">{cell(row.pick('Most Valuable Player') ?? row.pick('MVP'))}</td>
+                <td class="small">{cell(row.pick('Defensive Player'))}</td>
+                <td class="small">{cell(row.pick('Rookie of the Year'))}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </Card>;
+        }
+        const seasons = [...new Set(ls.flatMap(l => l.champions.map(c => c.season)))].sort((a, b) => b - a).slice(0, 5);
         return <Card title="Meister">{seasons.length === 0 ? <div class="muted">Noch keine Meister: Die erste Saison läuft. Nach den Finals stehen hier die Titelträger aller Ligen.</div> :
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Liga</th>{seasons.map(se => <th>{seasonStr(se)}</th>)}</tr></thead>
-          <tbody>{ls.map(l => <tr><td class="muted">{l.name}</td>{seasons.map(se => { const c = l.champions.find(x => x.season === se); return <td>{!c ? <span class="dim">–</span> : s.teams[c.team] ? <TeamLink t={s.teams[c.team]} /> : c.name}</td>; })}</tr>)}</tbody></table></div>}</Card>; })()}
+          <tbody>{ls.map(l => <tr><td class="muted">{l.name}</td>{seasons.map(se => { const c = l.champions.find(x => x.season === se); return <td>{!c ? <span class="dim">–</span> : s.teams[c.team] ? <TeamLink t={s.teams[c.team]} /> : c.name}</td>; })}</tr>)}</tbody></table></div>}</Card>;
+      })()}
       <div class="grid g2" style={{ alignItems: 'start' }}>{(s.cupHistory?.length ?? 0) > 0 && <Card title="BBL-Pokal – Sieger">
         {[...s.cupHistory!].reverse().map(c => <div class="list-item"><span class="num dim" style={{ width: 70 }}>{seasonStr(c.season)}</span>{s.teams[c.winner] ? <TeamLink t={s.teams[c.winner]} /> : c.winner}<div class="spacer" /><span class="small muted num">{c.score}</span></div>)}
       </Card>}{(s.natCupHistory?.length ?? 0) > 0 && <Card title="Nationale Pokale – Sieger">
         {[...s.natCupHistory!].reverse().slice(0, 24).map(c => <div class="list-item small"><span class="num dim" style={{ width: 60 }}>{seasonStr(c.season)}</span><span class="dim" style={{ width: 130 }}>{NAT_CUP_NAME[c.league]}</span>{s.teams[c.winner] ? <TeamLink t={s.teams[c.winner]} /> : c.winner}<div class="spacer" /><span class="muted num">{c.score}</span></div>)}
       </Card>}</div>
-      {(s.awards ?? []).length > 0 && <Card title="Auszeichnungen" right={<LeaguePicker s={s} value={awLg} onChange={setAwLg} />}>
-        {(() => { const aw = (s.awards ?? []).filter(a => a.league === awLg && !a.award.startsWith('All-')); const seasons = [...new Set(aw.map(a => a.season))].sort((a, b) => b - a).slice(0, 6);
-          return aw.length === 0 ? <div class="muted">In dieser Liga wurden noch keine Auszeichnungen vergeben.</div> : <div class="aw-grid">{seasons.map(se => <div class="aw-season"><div class="small muted" style={{ margin: '2px 0 6px' }}>Saison {seasonStr(se)}</div>
-            {aw.filter(a => a.season === se).sort((a, b) => awOrd(a.award) - awOrd(b.award)).map(a => <div class="list-item small"><b style={{ width: 54 }}>{awShort(a.award)}</b>{s.players[a.playerId] ? <a href={`#/player/${a.playerId}`}>{a.name}</a> : <span>{a.name}</span>}<div class="spacer" /><span class="dim">{s.teams[a.teamId]?.abbr}</span></div>)}</div>)}</div>; })()}
-      </Card>}
+      {(() => {
+        const liveAw = (s.awards ?? []).filter(a => a.league === awLg && !a.award.startsWith('All-'));
+        const liveSeasons = new Set(liveAw.map(a => a.season));
+        const histAw = awLg === 'NBA' ? resolveNbaHistory(s).filter(h => !liveSeasons.has(h.season)).flatMap(h =>
+          h.awards.filter(w => w.player).map(w => ({
+            season: h.season,
+            award: w.award,
+            playerId: w.player!.id,
+            name: `${w.player!.firstName} ${w.player!.lastName}`,
+            abbr: w.teamAbbr,
+          })),
+        ) : [];
+        const allAw = [
+          ...liveAw.map(a => ({ season: a.season, award: a.award, playerId: a.playerId, name: a.name, abbr: s.teams[a.teamId]?.abbr ?? '' })),
+          ...histAw,
+        ];
+        if (allAw.length === 0 && (s.awards ?? []).length === 0) return null;
+        const seasons = [...new Set(allAw.map(a => a.season))].sort((a, b) => b - a);
+        return <Card title="Auszeichnungen" right={Object.keys(s.leagues).length > 1 ? <LeaguePicker s={s} value={awLg} onChange={setAwLg} /> : undefined}>
+          {allAw.length === 0 ? <div class="muted">In dieser Liga wurden noch keine Auszeichnungen vergeben.</div> : <div class="aw-grid">{seasons.map(se => <div class="aw-season" key={se}><div class="small muted" style={{ margin: '2px 0 6px' }}>Saison {seasonStr(se)}</div>
+            {allAw.filter(a => a.season === se).sort((a, b) => awOrd(a.award) - awOrd(b.award)).map(a => <div class="list-item small"><b style={{ width: 54 }}>{awShort(a.award)}</b>{s.players[a.playerId] ? <a href={`#/player/${a.playerId}`}>{a.name}</a> : <span>{a.name}</span>}<div class="spacer" /><span class="dim">{a.abbr}</span></div>)}</div>)}</div>}
+        </Card>;
+      })()}
     </>}
 
     {(tab === 'records' || tab === 'career') && <div class="row"><LeaguePicker s={s} value={lg} onChange={setLg} /></div>}

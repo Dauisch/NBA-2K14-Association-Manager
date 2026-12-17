@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { readHeadFace, writeHeadFace, FACE_SIZE } from '../src/ros/heads';
 
-const HEAD = '/mnt/project-files/2k14/kopf-test/png15001.iff';
+const HEAD = process.env.HEAD_TEST ?? 'C:\\Users\\heinr\\Downloads\\2k14\\NB4 2KI4 - 2K27\\png15001.iff';
 describe.skipIf(!existsSync(HEAD))('Kopfdateien', () => {
   const b = new Uint8Array(readFileSync(HEAD));
   it('liest die Gesichtstextur (512×512)', async () => {

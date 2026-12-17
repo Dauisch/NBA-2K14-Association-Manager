@@ -9,8 +9,8 @@ import { draftProspects } from '../src/world/manage';
 import { parseFdc, toB64, fdcYear } from '../src/ros/fdc';
 import { parseRos, readPlayer, readTeams, recordBit, readBits, PF, SEC } from '../src/ros/codec';
 
-const ROS = process.env.ROS_TEST ?? '/mnt/project-files/2k14/KMTS2K 26v9 ASSOC EX-Ratings.ROS';
-const FDC = '/mnt/project-files/2k14/draft-klassen/KMTS2K Draft 2027.FDC';
+const ROS = process.env.ROS_TEST ?? 'C:\\Users\\heinr\\AppData\\Roaming\\2K Sports\\NBA 2K14\\Saves\\KMTS2K 26v9 ASSOC EX-Ratings.ROS';
+const FDC = process.env.FDC_TEST ?? 'C:\\Users\\heinr\\Downloads\\2k14\\KMTS2K Draft Class 2027\\KMTS2K Draft 2027.FDC';
 describe.skipIf(!existsSync(ROS) || !existsSync(FDC))('Draft-Klassen', () => {
   const fdc = new Uint8Array(readFileSync(FDC));
   const list = parseFdc(fdc);

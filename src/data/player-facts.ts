@@ -38,7 +38,7 @@ function fnv32(str: string, seed: number): string {
   return h.toString(36).padStart(7, '0');
 }
 
-function factHash(first: string, last: string, born: number): string {
+export function factHash(first: string, last: string, born: number): string {
   const base = born ? `${normName(first, last)}|${born}` : normName(first, last);
   return fnv32(base, 0x811c9dc5) + fnv32(base, 0x9e3779b1);
 }
