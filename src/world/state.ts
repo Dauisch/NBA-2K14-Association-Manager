@@ -164,7 +164,7 @@ export interface GameState {
   shortlistSeen?: Record<string, string>;
   forecast?: import('./forecast').Forecast;
   lowerTier?: Partial<Record<LeagueId, import('./relegation').LowerClub[]>>; // Absteiger in den zweiten Ligen (können wieder aufsteigen)
-  draftLog?: { season: number; picks: { pick: number; round: number; team: string; pid: string; name: string; pos: string; age: number; ovr: number }[]; seen?: boolean };
+  draftLog?: { season: number; picks: { pick: number; round: number; team: string; from?: string; pid: string; name: string; pos: string; age: number; ovr: number }[]; seen?: boolean };
   lottery?: { season: number; order: string[]; pre: string[]; seen?: boolean };
   finMonths?: number; // abgerechnete Monate der laufenden Saison
   records?: import('./records').Records;

@@ -1,5 +1,6 @@
 import { teamName } from './state';
 import { prospectsFrom2k } from './ext2k';
+import { NBA_PICK_YEARS } from '../data/nba-picks';
 import { parseFdc, fromB64 } from '../ros/fdc';
 import { makeForecast } from './forecast';
 import { scenarioTick } from './scenario';
@@ -501,7 +502,7 @@ export function runDraft(s: GameState, userPicks: Record<number, string> = {}) {
     p.contract = { salary: Math.round(scale / 10000) * 10000, expires: s.season + (o.round === 1 ? 4 : 2), rookie: true, option: o.round === 1 ? 'team' : undefined };
     p.jersey = freeJersey(s, o.owner, rng);
     p.mood = `Gedraftet an Position ${o.pick}`;
-    log.push({ pick: o.pick, round: o.round, team: o.owner, pid: p.id, name: `${p.firstName} ${p.lastName}`, pos: p.pos, age: s.season - p.born, ovr: p.ovr });
+    log.push({ pick: o.pick, round: o.round, team: o.owner, ...(o.original !== o.owner ? { from: o.original } : {}), pid: p.id, name: `${p.firstName} ${p.lastName}`, pos: p.pos, age: s.season - p.born, ovr: p.ovr });
     if (o.owner === s.userTeamId) logTx(s, '🎓', `Draft Pick #${o.pick}: ${p.firstName} ${p.lastName} (${p.pos}, ${s.season - p.born} J.)`, p.id);
     if (o.owner === s.userTeamId) addMessage(s, { from: 'Draft', subject: `Pick ${o.pick}: ${p.firstName} ${p.lastName}`, body: `Ihr habt ${p.firstName} ${p.lastName} (${p.pos}, ${s.season - p.born} J., OVR ${p.ovr}) gedraftet.`, kind: 'transfer', playerId: p.id });
   }
@@ -785,7 +786,7 @@ export function startNewSeason(s: GameState) {
   for (const t of Object.values(s.teams)) { t.finances.revenue = 0; t.finances.expenses = 0; t.finances.breakdown = undefined; t.tactics.starters = t.tactics.starters?.filter(id => s.players[id]?.teamId === t.id) ?? null; if (t.tactics.starters && t.tactics.starters.length !== 5) t.tactics.starters = null; }
   // Draftpicks für ein weiteres Jahr
   for (const t of Object.values(s.teams).filter(t => t.leagueId === 'NBA')) for (const r of [1, 2] as const) {
-    const y = s.season + 3;
+    const y = s.season + NBA_PICK_YEARS - 1;
     if (!s.picks.some(p => p.season === y && p.round === r && p.originalTeam === t.id)) s.picks.push({ id: `pk-${y}-${r}-${t.id}`, league: 'NBA', season: y, round: r, originalTeam: t.id, owner: t.id });
   }
   ensureHomegrown(s, new Rng(s.seed + s.season * 13));

@@ -23,6 +23,7 @@ import { addMessage } from './season';
 import { campDecision } from './events';
 import { startFantasy } from './fantasy';
 import { buildMap, playerFrom2k, calibrateOvr } from './ext2k';
+import { buildNbaPicks } from '../data/nba-picks';
 
 export interface DbFile {
   version: number;
@@ -208,12 +209,8 @@ export function newGame(o: NewGameOpts): GameState {
     const c = generateCoach(rng.pick(['head', 'head', 'assistant', 'dev', 'scout', 'medical']), season, rng, rng.range(40, 70));
     c.salary = rng.int(2, 30) * 1e5; s.coaches[c.id] = c;
   }
-  // NBA-Draftpicks
-  const nbaTeams = Object.values(s.teams).filter(t => t.leagueId === 'NBA');
-  for (let y = season; y < season + 4; y++) for (const t of nbaTeams) for (const r of [1, 2] as const) {
-    const pk: DraftPick = { id: `pk-${y}-${r}-${t.id}`, league: 'NBA', season: y, round: r, originalTeam: t.id, owner: t.id };
-    s.picks.push(pk);
-  }
+  // NBA-Draftpicks (in 2K14-Karrieren inkl. realer getradeter Picks 2027–2033)
+  s.picks.push(...buildNbaPicks(Object.values(s.teams), season, undefined, Boolean(db.ros2k)));
   if (o.natCoach) s.natCoach = { nat: o.natCoach, since: season };
   startSeason(s, rng);
   // Eingespieltheit: jedes Team kennt zum Start sein bestpassendes System (Liga-Kontext steht erst jetzt)

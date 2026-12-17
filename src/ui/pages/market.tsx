@@ -4,6 +4,7 @@ import { dec } from '../../world/format';
 import { maxSalary } from '../../world/maxdeal';
 import { tenDayOpen, tenDayBlock, tenDayCount, signTenDay } from '../../world/tenday';
 import { PROTECTIONS, protChance } from '../../world/protect';
+import { formatPick } from '../../data/nba-picks';
 import { faAsk } from '../../world/transfers';
 import { PITCH, pitchDone, pitchHint, doPitch, type PitchKey } from '../../world/pitch';
 import { rivalOffers } from '../../world/rivals';
@@ -189,8 +190,9 @@ function Trade({ pre }: { pre?: string }) {
   const cur = s.leagues[me.leagueId].currency;
   const toggle = (k: keyof TradeProposal, id: string) => { const arr = prop[k] as string[]; setProp({ ...prop, [k]: arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id] }); setMsg(''); };
   const ev = (prop.get.length || prop.getPicks.length) ? evaluateTrade(s, other, prop) : null;
-  const myPicks = s.picks.filter(p => p.owner === me.id), theirPicks = s.picks.filter(p => p.owner === other);
-  const pickName = (id: string) => { const p = s.picks.find(x => x.id === id)!; return `${p.season} R${p.round}${p.originalTeam !== p.owner ? ` (${s.teams[p.originalTeam].abbr})` : ''}${p.prot ? `${p.prot}` : ''}`; };
+  const byPick = (a: typeof s.picks[number], b: typeof s.picks[number]) => a.season - b.season || a.round - b.round || (a.originalTeam === a.owner ? -1 : 1) - (b.originalTeam === b.owner ? -1 : 1) || a.originalTeam.localeCompare(b.originalTeam);
+  const myPicks = s.picks.filter(p => p.owner === me.id).sort(byPick), theirPicks = s.picks.filter(p => p.owner === other).sort(byPick);
+  const pickName = (id: string) => { const p = s.picks.find(x => x.id === id)!; return formatPick(s, p); };
   const euro = me.leagueId !== 'NBA' || ot.leagueId !== 'NBA';
   const plist = (teamId: string, k: 'give' | 'get') => <div class="pick-list">
     <div class="pick-row pick-head"><span /><span>OVR</span><span>Pos</span><span>Spieler</span><span class="r">Alter</span><span class="r">Gehalt</span></div>
@@ -372,7 +374,7 @@ function TradeFinder() {
     setRes(out.slice(0, 8));
   };
   const shown = (res ?? []).filter(r => need === 'all' || r.prop.get.some(id => s.players[id].pos === need));
-  const pickName = (id: string) => { const k = s.picks.find(x => x.id === id)!; return `Pick ${k.season} R${k.round}${k.originalTeam !== k.owner ? ` (${s.teams[k.originalTeam].abbr})` : ''}`; };
+  const pickName = (id: string) => { const k = s.picks.find(x => x.id === id)!; return `Pick ${formatPick(s, k)}`; };
   return <>
     <Card title="Wen willst du abgeben?" right={<span class="small muted">{give.length ? `${give.length} gewählt` : 'Spieler antippen'}</span>}>
       <div class="finder-pool">{mine.map(p => { const on = give.includes(p.id); return <button class={`finder-chip ${on ? 'on' : ''}`} onClick={() => { setGive(on ? give.filter(x => x !== p.id) : [...give, p.id].slice(-3)); setRes(null); }}>

@@ -12,6 +12,7 @@ import { potRange, knowledge, scoutPlayer, staffRating, scoutQueue, scoutCapacit
 import { draftProspects, draftOrder } from '../../world/manage';
 import { Icon } from '../icons';
 import { facilities, FACILITIES } from '../../world/facilities';
+import { teamName } from '../../world/state';
 
 export function ScoutingPage({ tab }: { tab?: string }) {
   const s = useGame();
@@ -79,8 +80,9 @@ export function ScoutingPage({ tab }: { tab?: string }) {
         const board = [...prospects].sort((x, y) => est(y) - est(x));
         const mine = order.filter(o => o.owner === s.userTeamId);
         return <Card title="Mock Draft (Experten-Prognose, 1. Runde)" right={mine.length ? <span class="pill good">Deine Picks: {mine.map(o => `#${o.pick}`).join(', ')}</span> : <span class="pill">Kein eigener Erstrundenpick</span>}>
-          <div class="cols2">{order.map((o, i) => { const p = board[i]; if (!p) return null; const r = potShown(s, p); return <div class="list-item small" style={{ background: o.owner === s.userTeamId ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
+          <div class="cols2">{order.map((o, i) => { const p = board[i]; if (!p) return null; const r = potShown(s, p); const pk = s.picks.find(x => x.id === o.id); return <div class="list-item small" style={{ background: o.owner === s.userTeamId ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
             <span class="num muted" style={{ width: 24 }}>{o.pick}</span><TeamLink t={s.teams[o.owner]} short />
+            {o.original !== o.owner && <span class="dim" title={`Ursprünglich von ${teamName(s.teams[o.original])}`}>(von {s.teams[o.original]?.abbr}{pk?.prot ? `, T${pk.prot}` : ''})</span>}
             <a href={`#/player/${p.id}`} class="ell" style={{ color: 'inherit' }}>{p.firstName} {p.lastName}</a><span class="pos">{p.pos}</span>
             <div class="spacer" /><span class="muted num">{s.season - p.born} J · POT {r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}</span>
           </div>; })}</div>
@@ -89,6 +91,7 @@ export function ScoutingPage({ tab }: { tab?: string }) {
       })()}
       {prospects.length > 0 && s.teams[s.userTeamId].leagueId === 'NBA' && <div class="small muted"><Icon e="🏀" /> Probetrainings: {workoutUsed(s)}/{workoutSlots(s)} genutzt. {workoutOpen(s) || 'Danach kennst du Potenzial, Charakter und Gesundheit eines Prospects genau.'}</div>}
       {prospects.length > 0 && <div class="card pad0"><Table rows={prospects} cols={cols([...(prospects.some(p => p.combine) ? cmb : []), ...(s.teams[s.userTeamId].leagueId === 'NBA' ? [scoutBtn, wkBtn] : [scoutBtn])])} initial={['pot', -1]} limit={30} /></div>}
+      {s.picks.length > 0 && <AllPicksCard />}
     </>}
   </div>;
 }
@@ -106,5 +109,26 @@ function MissionCard() {
         <select value={target} onChange={e => setTarget((e.target as HTMLSelectElement).value)}>{missionTargets(s).map(([id, n]) => <option value={id}>{n}</option>)}</select>
         <button class="btn team" onClick={() => { toast(startMission(s, target)); commit(); }}>Losschicken</button>
       </div>}
+  </Card>;
+}
+
+/** Übersicht aller Draft-Picks je Team nach Jahrgang (markiert getradete Picks mit „von XXX“). */
+function AllPicksCard() {
+  const s = useGame();
+  const years = [...new Set(s.picks.map(p => p.season))].sort((a, b) => a - b);
+  const [yr, setYr] = useState(years[0] ?? s.season);
+  const activeYr = years.includes(yr) ? yr : (years[0] ?? s.season);
+  const teams = Object.values(s.teams).filter(t => t.leagueId === 'NBA').sort((a, b) => teamName(a).localeCompare(teamName(b)));
+  return <Card title={`Draft-Picks aller Teams · ${activeYr}`} right={<Seg value={activeYr} onChange={setYr} options={years.map(y => [y, String(y)] as [number, string])} />}>
+    <div class="cols2">{teams.map(t => {
+      const mine = s.picks.filter(p => p.season === activeYr && p.owner === t.id).sort((a, b) => a.round - b.round || (a.originalTeam === t.id ? -1 : 1) - (b.originalTeam === t.id ? -1 : 1));
+      return <div class="list-item small" style={{ flexWrap: 'wrap', gap: 6, background: t.id === s.userTeamId ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
+        <span style={{ minWidth: 52 }}><TeamLink t={t} short /></span>
+        {mine.length === 0 ? <span class="dim">–</span> : mine.map(p => {
+          const traded = p.originalTeam !== t.id;
+          return <span class={`pill ${traded ? 'good' : ''}`}>R{p.round}{traded ? ` (von ${s.teams[p.originalTeam]?.abbr}${p.prot ? `, T${p.prot}` : ''})` : p.prot ? ` (T${p.prot})` : ''}</span>;
+        })}
+      </div>;
+    })}</div>
   </Card>;
 }

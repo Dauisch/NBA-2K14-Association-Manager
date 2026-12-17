@@ -286,6 +286,7 @@ function DraftNight() {
   }, [shown]);
   const row = (x: typeof dl.picks[number]) => <div class="list-item small" style={{ background: x.team === user ? 'color-mix(in srgb, var(--team) 22%, transparent)' : undefined, borderRadius: 6 }}>
     <b class="num" style={{ width: 30 }}>#{x.pick}</b><TeamLink t={s.teams[x.team]} short />
+    {x.from && x.from !== x.team && <span class="dim">(von {s.teams[x.from]?.abbr})</span>}
     {s.players[x.pid] ? <a href={`#/player/${x.pid}`} class="ell">{x.name}</a> : <span class="ell">{x.name}</span>}<span class="pos">{x.pos}</span>
     <div class="spacer" /><span class="muted num">{x.age} J. · OVR {s.players[x.pid] ? ov(s.players[x.pid]) : x.ovr}</span></div>;
   return <Card title={`Draft ${dl.season}`} right={shown < r1.length ? <button class="btn sm ghost" onClick={() => setShown(r1.length)}>Alle zeigen</button> : undefined}>

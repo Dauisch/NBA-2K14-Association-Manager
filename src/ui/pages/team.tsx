@@ -44,6 +44,7 @@ export function TeamPage({ id }: { id: string }) {
       <Card title="Letzte Spiele">{recent.length === 0 ? <div class="muted">Noch keine Spiele.</div> : recent.map(g => { const h = g.home === id; const o = s.teams[h ? g.away : g.home]; const w = h ? g.score![0] > g.score![1] : g.score![1] > g.score![0]; return <div class="list-item small"><b class={w ? 'good' : 'bad'} style={{ width: 16 }}>{w ? 'S' : 'N'}</b><span class="dim">{h ? 'vs' : '@'}</span><TeamLink t={o} short />{(() => { const m = g.mini?.[h ? 0 : 1]; if (!m?.length) return null; const t = m.reduce((x, y) => ((y[4] as number) > (x[4] as number) ? y : x)); const p = s.players[t[0]]; return p ? <span class="muted ell" style={{ marginLeft: 8 }}><a href={`#/player/${p.id}`} style={{ color: 'inherit' }}>{p.lastName}</a> {t[4]} Pkt</span> : null; })()}<div class="spacer" /><a href={`#/game/${g.id}`} class="num">{h ? `${g.score![0]}:${g.score![1]}` : `${g.score![1]}:${g.score![0]}`}</a></div>; })}</Card>
     </div>
     {(t.retiredJerseys?.length ?? 0) > 0 && <Card title="Zurückgezogene Nummern"><div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{t.retiredJerseys!.map(j => <div class="jersey-wrap" title={`${j.gp} Spiele für den Klub`}><div class="jersey-ret" style={{ ['--c1' as any]: t.colors[0] }}><b>{j.no}</b></div><div class="small"><b>{j.name}</b></div><div class="small muted">seit {j.season}</div></div>)}</div></Card>}
+    {t.leagueId === 'NBA' && <TeamPicksCard id={id} />}
     <Card title="Kader" right={<Seg value={mode} onChange={setMode} options={[['overview', 'Übersicht'], ['stats', 'Statistik']]} />}><Table rows={ps} cols={playerCols(s, mode, id)} initial={['ovr', -1]} /></Card>
     <ClubHistory id={id} />
   </div>;
@@ -76,4 +77,31 @@ function ClubHistory({ id }: { id: string }) {
     <Card title={`Hall-of-Famer des Klubs · ${hof.length}`}>{hof.length === 0 ? <div class="muted">Noch kein ehemaliger Spieler in der Hall of Fame.</div> : hof.slice(0, 10).map(l => <div class="list-item"><span class="pos">{l.pos}</span><span>{l.name}</span><div class="spacer" /><span class="small muted num">Peak {l.peak} · {l.titles} Titel</span></div>)}
       {hof.length > 0 && <a class="more small" href="#/history/hof">Zur Hall of Fame →</a>}</Card>
   </div>;
+}
+
+/** Draft-Picks des Teams: eigene, von anderen Teams erhaltene (markiert mit „von XXX“) sowie abgegebene eigene Picks. */
+function TeamPicksCard({ id }: { id: string }) {
+  const s = useGame();
+  const owned = s.picks.filter(p => p.owner === id).sort((a, b) => a.season - b.season || a.round - b.round || (a.originalTeam === id ? -1 : 1) - (b.originalTeam === id ? -1 : 1));
+  const sent = s.picks.filter(p => p.originalTeam === id && p.owner !== id).sort((a, b) => a.season - b.season || a.round - b.round);
+  if (!owned.length && !sent.length) return null;
+  const r1 = owned.filter(p => p.round === 1).length, r2 = owned.filter(p => p.round === 2).length;
+  const years = [...new Set([...owned.map(p => p.season), ...sent.map(p => p.season)])].sort((a, b) => a - b);
+  return <Card title="Draft-Picks" right={<span class="small muted">{r1}× R1 · {r2}× R2</span>}>
+    <div class="grid" style={{ gap: 6 }}>{years.map(y => {
+      const my = owned.filter(p => p.season === y);
+      const out = sent.filter(p => p.season === y);
+      return <div class="list-item small" style={{ flexWrap: 'wrap', gap: 6 }}>
+        <b class="num" style={{ width: 42 }}>{y}</b>
+        {my.map(p => {
+          const traded = p.originalTeam !== id;
+          return <span class={`pill ${traded ? 'good' : ''}`} title={traded ? `Erhalten von ${teamName(s.teams[p.originalTeam])}` : 'Eigener Pick'}>
+            R{p.round}{traded ? <> (von <a href={`#/team/${p.originalTeam}`} style={{ color: 'inherit', fontWeight: 700 }}>{s.teams[p.originalTeam]?.abbr}</a>{p.prot ? `, Top-${p.prot}` : ''})</> : p.prot ? ` (Top-${p.prot})` : ''}
+          </span>;
+        })}
+        {my.length === 0 && <span class="dim">keine eigenen</span>}
+        {out.map(p => <span class="dim">· R{p.round} → <a href={`#/team/${p.owner}`} style={{ color: 'inherit' }}>{s.teams[p.owner]?.abbr}</a>{p.prot ? ` (Top-${p.prot})` : ''}</span>)}
+      </div>;
+    })}</div>
+  </Card>;
 }
