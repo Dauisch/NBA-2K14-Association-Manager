@@ -176,6 +176,15 @@ export function releasePlayer(s: GameState, p: Player, stretch = false) {
 
 export interface TradeProposal { give: string[]; get: string[]; givePicks: string[]; getPicks: string[]; fee: number; prot?: Record<string, number> }
 
+export interface MultiTradeAsset { id: string; from: string; to: string; prot?: number }
+export interface MultiTradeProposal {
+  teams: string[]; // 3 oder 4 eindeutige Team-IDs; teams[0] = eigenes Team
+  players: MultiTradeAsset[];
+  picks: MultiTradeAsset[];
+}
+export interface MultiTeamEval { ok: boolean; score: number; reason: string; inSal: number; outSal: number }
+export interface MultiTradeVerdict { ok: boolean; reason: string; perTeam: Record<string, MultiTeamEval> }
+
 /** KI bewertet ein Tauschangebot aus ihrer Sicht. */
 /** Trade-Deadline: NBA Anfang Februar, Europa Ende Februar (Meldeschluss). In der Offseason ist alles offen. */
 export function deadlineDay(s: GameState, league: string): number {
@@ -249,6 +258,180 @@ export function executeTrade(s: GameState, otherTeamId: string, t: TradeProposal
   unlock(s, 'trade');
   logTx(s, '🔄', `Trade mit ${s.teams[otherTeamId].name}: Neu ${names(t.get)}${t.getPicks.length ? ` + ${t.getPicks.length} Pick(s)` : ''}, abgegeben ${names(t.give)}${t.givePicks.length ? ` + ${t.givePicks.length} Pick(s)` : ''}${t.fee ? `, Ablöse ${fmtMoney(Math.abs(t.fee), s.leagues[team.leagueId].currency)} ${t.fee > 0 ? 'gezahlt' : 'erhalten'}` : ''}`, t.get[0] ?? t.give[0]);
   addMessage(s, { from: 'Trades', subject: `Trade mit ${teamName(s.teams[otherTeamId])}`, body: `Neu: ${names(t.get)}${t.getPicks.length ? ` + ${t.getPicks.length} Pick(s)` : ''}. Abgegeben: ${names(t.give)}${t.givePicks.length ? ` + ${t.givePicks.length} Pick(s)` : ''}${t.fee ? `. Ablöse: ${fmtMoney(t.fee, s.leagues[team.leagueId].currency)}` : ''}.`, kind: 'transfer' });
+}
+
+/** Bewertet einen 3- oder 4-Team-Trade für jedes beteiligte Team (Cap, Aprons, Kader, NTC, KI-Gegenwert). */
+export function evaluateMultiTrade(s: GameState, mt: MultiTradeProposal): MultiTradeVerdict {
+  const perTeam: Record<string, MultiTeamEval> = {};
+  const uniq = new Set(mt.teams);
+  if (mt.teams.length < 3 || mt.teams.length > 4 || uniq.size !== mt.teams.length || mt.teams[0] !== s.userTeamId) {
+    return { ok: false, reason: 'Ein Multi-Team-Trade braucht 3 oder 4 verschiedene Teams (inkl. deinem Team).', perTeam };
+  }
+  for (const tid of mt.teams) {
+    const t = s.teams[tid];
+    if (!t) return { ok: false, reason: 'Unbekanntes Team im Trade.', perTeam };
+    if (tradesClosed(s, t.leagueId)) return { ok: false, reason: 'Die Trade-Deadline ist vorbei. Trades sind erst wieder in der Offseason möglich.', perTeam };
+  }
+  const seenP = new Set<string>(), seenK = new Set<string>();
+  for (const a of mt.players) {
+    if (seenP.has(a.id)) return { ok: false, reason: 'Ein Spieler ist doppelt im Trade eingetragen.', perTeam };
+    seenP.add(a.id);
+    const p = s.players[a.id];
+    if (!p || p.teamId !== a.from || !uniq.has(a.from) || !uniq.has(a.to) || a.from === a.to) {
+      return { ok: false, reason: 'Ungültige Spieler-Zuordnung im Multi-Team-Trade.', perTeam };
+    }
+    if (p.loan) return { ok: false, reason: 'Leihspieler können nicht getauscht werden.', perTeam };
+  }
+  for (const a of mt.picks) {
+    if (seenK.has(a.id)) return { ok: false, reason: 'Ein Draft-Pick ist doppelt im Trade eingetragen.', perTeam };
+    seenK.add(a.id);
+    const k = s.picks.find(x => x.id === a.id);
+    if (!k || k.owner !== a.from || !uniq.has(a.from) || !uniq.has(a.to) || a.from === a.to) {
+      return { ok: false, reason: 'Ungültige Draft-Pick-Zuordnung im Multi-Team-Trade.', perTeam };
+    }
+  }
+
+  const sal = (ids: string[]) => ids.reduce((acc, id) => acc + (s.players[id]?.contract?.salary ?? 0), 0);
+  const pVal = (ids: string[], ownerDiscount: boolean) => ids.reduce((acc, id) => {
+    const p = s.players[id];
+    return acc + tradeValue(p, s.season) * (ownerDiscount && p.transferListed ? 0.8 : 1);
+  }, 0);
+  const kVal = (items: MultiTradeAsset[]) => items.reduce((acc, a) => {
+    const k = s.picks.find(x => x.id === a.id)!;
+    return acc + pickValue(k.round) * protFactor(s, k, a.prot ?? k.prot ?? 0);
+  }, 0);
+
+  let firstFail = '';
+  for (const tid of mt.teams) {
+    const t = s.teams[tid];
+    const lg = s.leagues[t.leagueId];
+    const isMe = tid === s.userTeamId;
+    const outP = mt.players.filter(a => a.from === tid);
+    const inP = mt.players.filter(a => a.to === tid);
+    const outK = mt.picks.filter(a => a.from === tid);
+    const inK = mt.picks.filter(a => a.to === tid);
+    const outPIds = outP.map(a => a.id), inPIds = inP.map(a => a.id);
+    const inSal = sal(inPIds), outSal = sal(outPIds);
+
+    const fail = (reason: string, score = 0) => {
+      perTeam[tid] = { ok: false, score, reason, inSal, outSal };
+      if (!firstFail) firstFail = reason;
+    };
+
+    if (outP.length + outK.length === 0 || inP.length + inK.length === 0) {
+      fail(`${teamName(t)}: jedes Team muss mindestens einen Spieler oder Pick abgeben und erhalten.`);
+      continue;
+    }
+
+    // Kadergrößen
+    const lim = rosterLimits(t.leagueId);
+    const afterN = teamPlayers(s, tid).filter(p => !p.youth).length - outP.length + inP.length;
+    if (isMe && afterN > lim.max) { fail(`Dein Kader wäre zu groß (max. ${lim.max}).`); continue; }
+    if (!isMe && afterN > lim.max + 1) { fail(`${t.abbr}: zu viele Spieler im Kader.`); continue; }
+    if (afterN < lim.min - 2) { fail(`${isMe ? 'Dein Team' : t.abbr}: zu wenige Spieler übrig.`); continue; }
+
+    // Gehälter / Cap / Aprons
+    if (t.leagueId === 'NBA') {
+      const after = payroll(s, tid) - outSal + inSal;
+      const maxOut = Math.max(0, ...outPIds.map(id => s.players[id]?.contract?.salary ?? 0));
+      if (after > apron2(s) && outPIds.length > 1 && inPIds.some(id => (s.players[id]?.contract?.salary ?? 0) > maxOut)) {
+        fail(`${isMe ? 'Dein Team' : t.abbr}: Über dem Second Apron dürfen keine Gehälter gebündelt werden.`); continue;
+      }
+      if (after > apron1(s) && inSal > outSal) {
+        fail(`${isMe ? 'Dein Team' : t.abbr}: Über dem First Apron darf nicht mehr Gehalt aufgenommen als abgegeben werden.`); continue;
+      }
+      if (after > lg.salaryCap && inSal > outSal * 1.25 + 250000) {
+        fail(`${isMe ? 'Dein Team' : t.abbr}: Gehälter passen nicht (über dem Cap max. 125 % + 250k).`); continue;
+      }
+    } else if (inSal - outSal > capSpace(s, tid) + t.finances.cash * 0.3 && inSal > outSal) {
+      fail(`${isMe ? 'Dein Team' : t.abbr}: Gehaltsbudget reicht nicht.`); continue;
+    }
+
+    // No-Trade-Klauseln für abgehende Spieler
+    let ntcErr = '';
+    for (const a of outP) {
+      const c = ntcConsent(s, s.players[a.id], a.to);
+      if (!c.ok) { ntcErr = c.reason; break; }
+    }
+    if (ntcErr) { fail(ntcErr); continue; }
+
+    if (isMe) {
+      perTeam[tid] = { ok: true, score: 1, reason: 'Regeln erfüllt', inSal, outSal };
+      continue;
+    }
+
+    // KI-Fairness-Bewertung aus Sicht dieses Teams
+    const receive = pVal(inPIds, false) + kVal(inK);
+    const lose = pVal(outPIds, true) + kVal(outK);
+    const score = lose <= 0.001 ? (receive > 0 ? 2 : 0) : receive / Math.max(0.01, lose);
+    const bar = tradeBar(s);
+    if (score >= bar) {
+      perTeam[tid] = { ok: true, score, reason: `${t.abbr} nimmt an!`, inSal, outSal };
+    } else if (score >= bar - 0.23) {
+      fail(`${t.abbr}: knapp daneben – braucht noch etwas mehr Gegenwert.`, score);
+    } else {
+      fail(`${t.abbr}: abgelehnt – Gegenwert deutlich zu niedrig.`, score);
+    }
+  }
+
+  const allOk = mt.teams.every(tid => perTeam[tid]?.ok);
+  return { ok: allOk, reason: allOk ? 'Alle beteiligten Teams nehmen an!' : firstFail || 'Trade nicht möglich.', perTeam };
+}
+
+/** Führt einen 3- oder 4-Team-Trade atomar aus. */
+export function executeMultiTrade(s: GameState, mt: MultiTradeProposal) {
+  const me = s.userTeamId;
+  const rng = new Rng(s.rng + 17);
+
+  // Deal für die Saison-Übersicht festhalten (eigene Zu-/Abgänge + Hauptpartner)
+  if (s.phase !== 'offseason') {
+    const myInP = mt.players.filter(a => a.to === me).map(a => s.players[a.id]);
+    const myOutP = mt.players.filter(a => a.from === me).map(a => s.players[a.id]);
+    const myInK = mt.picks.filter(a => a.to === me).map(a => s.picks.find(k => k.id === a.id)!.round);
+    const myOutK = mt.picks.filter(a => a.from === me).map(a => s.picks.find(k => k.id === a.id)!.round);
+    const partner = mt.teams[1];
+    recordDeal(s, s.teams[me].leagueId, me, myInP, partner, myOutP, { aPicks: myInK, bPicks: myOutK, user: true });
+  }
+
+  for (const a of mt.players) {
+    const p = s.players[a.id];
+    if (p.contract?.noTrade) delete p.contract.noTrade;
+    p.farm = undefined;
+    p.teamId = a.to;
+    p.transferListed = false;
+    p.role = undefined;
+    p.jersey = freeJersey(s, a.to, rng);
+    p.morale = a.to === me ? 65 : clamp(p.morale - 4, 30, 90);
+    p.mood = a.to === me ? 'Neu im Team' : `Getradet zu ${s.teams[a.to].name}`;
+  }
+  for (const a of mt.picks) {
+    const k = s.picks.find(x => x.id === a.id)!;
+    k.owner = a.to;
+    if (a.prot) k.prot = a.prot;
+  }
+  for (const tid of mt.teams) {
+    const tm = s.teams[tid];
+    tm.tactics.starters = tm.tactics.starters?.filter(id => s.players[id]?.teamId === tid) ?? null;
+    if (tm.tactics.starters && tm.tactics.starters.length !== 5) tm.tactics.starters = null;
+  }
+
+  const summaryParts = mt.teams.map(tid => {
+    const tm = s.teams[tid];
+    const inP = mt.players.filter(a => a.to === tid).map(a => `${s.players[a.id].firstName} ${s.players[a.id].lastName}`);
+    const inK = mt.picks.filter(a => a.to === tid).length;
+    const items = [...inP, ...(inK ? [`${inK} Pick${inK > 1 ? 's' : ''}`] : [])];
+    return `${tm.abbr} erhält ${items.join(', ') || '–'}`;
+  });
+  const summary = summaryParts.join(' · ');
+  const firstPid = mt.players.find(a => a.to === me)?.id ?? mt.players[0]?.id;
+  unlock(s, 'trade');
+  logTx(s, '🔄', `${mt.teams.length}-Team-Trade: ${summary}`, firstPid);
+  addMessage(s, {
+    from: 'Trades',
+    subject: `${mt.teams.length}-Team-Trade abgeschlossen`,
+    body: summary,
+    kind: 'transfer',
+  });
 }
 
 /** KI-Teams machen gelegentlich Angebote für eigene Spieler. */

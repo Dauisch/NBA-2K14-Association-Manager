@@ -9,6 +9,7 @@ import { useState } from 'preact/hooks';
 import { localChat, localConfig, localModels, saveLocalConfig, type LocalAI } from '../../world/chat';
 import type { GameState } from '../../world/state';
 import { applyRealNbaPicks, NBA_PICKS_AS_OF } from '../../data/nba-picks';
+import { applyAllPlayerFacts } from '../../world/ext2k';
 
 export function SettingsPage() {
   const s = useGame();
@@ -24,6 +25,7 @@ export function SettingsPage() {
         <button class="btn" onClick={exportSave}><Icon e="⬇️" /> Als Datei exportieren</button>
         <a class="btn" href="#/new" onClick={async () => { await saveGame(); setState(null); }}><Icon e="🏠" /> Hauptmenü / neues Spiel</a>
         {s.leagues.NBA && <button class="btn" onClick={() => { if (!confirm(`NBA-Draft-Picks dieses Spielstands ab ${s.season} auf den realen Stand (${NBA_PICKS_AS_OF}) setzen?`)) return; const n = applyRealNbaPicks(s); commit(); toast(`Draft-Picks aktualisiert (${n} getradete Picks)`); }}><Icon e="📋" /> Draft-Picks aktualisieren ({NBA_PICKS_AS_OF})</button>}
+        {(s.ext2k || s.leagues.NBA) && <button class="btn" onClick={() => { const n = applyAllPlayerFacts(s.players); commit(); toast(n ? `Spieler-Fakten aktualisiert (${n} Spieler)` : 'Alle Spieler-Fakten sind bereits aktuell'); }}><Icon e="🌍" /> Spieler-Fakten &amp; Historie aktualisieren</button>}
         <label class="row small"><input type="checkbox" checked={st.autoSave} onChange={e => set(() => { st.autoSave = (e.target as HTMLInputElement).checked; })} /> Automatisch speichern</label>
       </div>
       <div class="small dim" style={{ marginTop: 8 }}>Spielstände liegen lokal in deinem Browser (IndexedDB). Für ein anderes Gerät: exportieren und dort im Hauptmenü laden.</div>

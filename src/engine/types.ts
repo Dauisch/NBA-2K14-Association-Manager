@@ -126,6 +126,9 @@ export interface Player {
   twoWay?: { gp: number; up?: boolean }; // Two-Way-Vertrag (NBA): zählt nicht zum Kader, gp = NBA-Spiele dieser Saison
   loan?: { from: string; until: number; since: number; gp: number; min: number; stash?: Contract }; // ausgeliehen // wartet im Fantasy-Draft auf ein Team
   draftYear?: number; // Draft-Prospect in diesem Jahr
+  draftInfo?: [number, number, number] | 'UD'; // [Jahr, Runde, Pick] oder Undrafted (lokal über Hash zugeordnet)
+  careerAwards?: string[]; // Historische NBA-Auszeichnungen vor Spielbeginn
+  careerHist?: import('../data/player-facts').CareerRowTuple[]; // Historische NBA-Saisons vor Spielbeginn
   combine?: import('../world/combine').CombineRes; // Draft-Combine-Werte
   custom?: boolean; // vom Nutzer erstellt
   /** 2K14-Karriere: Platz in der .ROS, ASA_ID und die 42 2K-Ratings (ganze Zahlen 25–99, Reihenfolge ros/codec RATING_KEYS) */

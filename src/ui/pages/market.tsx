@@ -11,7 +11,7 @@ import { rivalOffers } from '../../world/rivals';
 import { twoWayBlock, signTwoWay, twoWaySalary, twoWayPlayers, TWO_WAY_GAMES, TWO_WAY_SLOTS } from '../../world/twoway';
 import { rosterNeeds } from '../../world/needs';
 import { toggleShortlist } from '../../world/shortlist';
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { AgentBar, StarterPromise, OptionPick, BonusPick, NtcPick } from '../agentbar';
 import { preferredYears } from '../../world/agent';
 import { useGame, commit, go } from '../store';
@@ -24,7 +24,7 @@ import { askingSalary, freeAgents, playerValue, payroll, luxuryTax, apron1, apro
 import { potRange } from '../../world/scouting';
 import { deadlineDay, tradesClosed } from '../../world/transfers';
 import { fmtDate as fmtD } from '../../world/state';
-import { signFreeAgent, evaluateTrade, executeTrade, transferFee, willingness, capSpace, acceptOffer, suggestTrade, type TradeProposal } from '../../world/transfers';
+import { signFreeAgent, evaluateTrade, executeTrade, evaluateMultiTrade, executeMultiTrade, transferFee, willingness, capSpace, acceptOffer, suggestTrade, type TradeProposal, type MultiTradeAsset } from '../../world/transfers';
 import { Icon } from '../icons';
 
 export function MarketPage({ tab, arg }: { tab?: string; arg?: string }) {
@@ -179,8 +179,10 @@ function Search({ watch, pre }: { watch?: boolean; pre?: string }) {
 function Trade({ pre }: { pre?: string }) {
   const s = useGame();
   const me = s.teams[s.userTeamId];
+  const leagueTeams = Object.values(s.teams).filter(t => t.leagueId === me.leagueId).sort((x, y) => teamName(x).localeCompare(teamName(y)));
+  const [teamCount, setTeamCount] = useState<2 | 3 | 4>(2);
   const preP = pre ? s.players[pre] : undefined;
-  const [other, setOther] = useState<string>(pendingTrade?.team ?? (preP?.teamId && preP.teamId !== me.id ? preP.teamId : Object.values(s.teams).find(t => t.leagueId === me.leagueId && t.id !== me.id)!.id));
+  const [other, setOther] = useState<string>(pendingTrade?.team ?? (preP?.teamId && preP.teamId !== me.id ? preP.teamId : leagueTeams.find(t => t.id !== me.id)!.id));
   const [prop, setProp] = useState<TradeProposal>(pendingTrade?.prop ?? { give: [], get: preP && preP.teamId === other ? [preP.id] : [], givePicks: [], getPicks: [], fee: 0 });
   const [msg, setMsg] = useState(pendingTrade ? 'Das ist unser Angebot. Schick es ab, dann sind wir dabei.' : '');
   pendingTrade = null;
@@ -194,6 +196,16 @@ function Trade({ pre }: { pre?: string }) {
   const myPicks = s.picks.filter(p => p.owner === me.id).sort(byPick), theirPicks = s.picks.filter(p => p.owner === other).sort(byPick);
   const pickName = (id: string) => { const p = s.picks.find(x => x.id === id)!; return formatPick(s, p); };
   const euro = me.leagueId !== 'NBA' || ot.leagueId !== 'NBA';
+  const modeBar = leagueTeams.length >= 3 && <div class="row wrap" style={{ gap: 10, alignItems: 'center' }}>
+    <span class="small muted">Trade-Format:</span>
+    <Seg value={teamCount} onChange={v => setTeamCount(v)} options={[
+      [2, '2 Teams'] as [2 | 3 | 4, string],
+      [3, '3 Teams'] as [2 | 3 | 4, string],
+      ...(leagueTeams.length >= 4 ? [[4, '4 Teams'] as [2 | 3 | 4, string]] : []),
+    ]} />
+    {teamCount > 2 && <span class="small dim">Wähle je abgegebenem Spieler/Pick das Zielteam. Jedes beteiligte Team muss zustimmen und die Cap-Regeln einhalten.</span>}
+  </div>;
+  if (teamCount === 3 || teamCount === 4) return <>{modeBar}<MultiTrade count={teamCount} pre={pre} /></>;
   const plist = (teamId: string, k: 'give' | 'get') => <div class="pick-list">
     <div class="pick-row pick-head"><span /><span>OVR</span><span>Pos</span><span>Spieler</span><span class="r">Alter</span><span class="r">Gehalt</span></div>
     {teamPlayers(s, teamId).filter(p => !p.youth || k === 'give').sort((a, b) => ov(b) - ov(a)).map(p =>
@@ -203,6 +215,7 @@ function Trade({ pre }: { pre?: string }) {
       <span class="r num muted">{p.contract ? fmtMoney(p.contract.salary, s.leagues[s.teams[teamId].leagueId].currency) : ''}</span>
     </label>)}</div>;
   return <>
+    {modeBar}
     {euro && <Card><span class="small muted">Ablöse: <input type="number" step={50000} min={0} value={prop.fee} style={{ width: 130 }} onInput={e => setProp({ ...prop, fee: Math.max(0, +(e.target as HTMLInputElement).value) })} /> {cur}</span></Card>}
     <div class="grid g2">
       <Card title={`Du gibst · ${teamName(me)}`} right={<TeamBadge t={me} size={30} />}><div class="tside">
@@ -238,6 +251,227 @@ function Trade({ pre }: { pre?: string }) {
       </div>
       <button class="btn" disabled={!(prop.get.length || prop.getPicks.length || prop.give.length || prop.givePicks.length)} title="Lässt den Co-GM ein passendes Paket suchen" onClick={() => { const r = suggestTrade(s, other, prop); if (r) { setProp(r.prop); setMsg(r.text); } else setMsg('Kein passendes Paket gefunden. Versuch es mit anderen Spielern oder einem anderen Team.'); }}><Icon e="🔎" /> Was wollt ihr dafür?</button>
       <button class="btn primary" disabled={!ev} onClick={() => { const r = evaluateTrade(s, other, prop); setMsg(r.reason); if (r.ok) { executeTrade(s, other, prop); commit(); toast('Trade abgeschlossen!'); setProp({ give: [], get: [], givePicks: [], getPicks: [], fee: 0 }); } }}>Angebot abschicken</button>
+    </div>
+  </>;
+}
+
+/** 3- und 4-Team-Trade: jedes beteiligte Team gibt Spieler/Picks mit frei wählbarem Zielteam ab. */
+function MultiTrade({ count, pre }: { count: 3 | 4; pre?: string }) {
+  const s = useGame();
+  const me = s.teams[s.userTeamId];
+  const cur = s.leagues[me.leagueId].currency;
+  const pool = Object.values(s.teams).filter(t => t.leagueId === me.leagueId).sort((x, y) => teamName(x).localeCompare(teamName(y)));
+  const preP = pre ? s.players[pre] : undefined;
+
+  const [teams, setTeams] = useState<string[]>(() => {
+    const picked: string[] = [me.id];
+    if (preP?.teamId && preP.teamId !== me.id && s.teams[preP.teamId]?.leagueId === me.leagueId) picked.push(preP.teamId);
+    for (const t of pool) {
+      if (picked.length >= count) break;
+      if (!picked.includes(t.id)) picked.push(t.id);
+    }
+    return picked;
+  });
+  const [players, setPlayers] = useState<MultiTradeAsset[]>(() =>
+    preP?.teamId && preP.teamId !== me.id && s.teams[preP.teamId]?.leagueId === me.leagueId
+      ? [{ id: preP.id, from: preP.teamId, to: me.id }]
+      : [],
+  );
+  const [picks, setPicks] = useState<MultiTradeAsset[]>([]);
+  const [picker, setPicker] = useState<{ teamId: string; kind: 'p' | 'k' } | null>(null);
+  const [msg, setMsg] = useState('');
+
+  // Team-Liste synchronisieren, wenn zwischen 3 und 4 Teams umgeschaltet wird
+  useEffect(() => {
+    setTeams(prev => {
+      if (prev.length === count) return prev;
+      if (prev.length < count) {
+        const next = [...prev];
+        for (const t of pool) {
+          if (next.length >= count) break;
+          if (!next.includes(t.id)) next.push(t.id);
+        }
+        return next;
+      }
+      const next = prev.slice(0, count);
+      const keep = new Set(next);
+      setPlayers(ps => ps.filter(a => keep.has(a.from) && keep.has(a.to)));
+      setPicks(ks => ks.filter(a => keep.has(a.from) && keep.has(a.to)));
+      return next;
+    });
+  }, [count]);
+  const activeTeams = teams.length === count
+    ? teams
+    : teams.length > count
+      ? teams.slice(0, count)
+      : [...teams, ...pool.filter(t => !teams.includes(t.id)).slice(0, count - teams.length).map(t => t.id)];
+
+  const byPick = (a: typeof s.picks[number], b: typeof s.picks[number]) => a.season - b.season || a.round - b.round || (a.originalTeam === a.owner ? -1 : 1) - (b.originalTeam === b.owner ? -1 : 1) || a.originalTeam.localeCompare(b.originalTeam);
+  const pickName = (id: string) => { const p = s.picks.find(x => x.id === id)!; return formatPick(s, p); };
+  const defaultDest = (from: string) => (from === me.id ? activeTeams[1] : me.id);
+
+  const changeTeam = (idx: number, newTid: string) => {
+    const oldTid = activeTeams[idx];
+    if (oldTid === newTid) return;
+    const next = activeTeams.map((x, i) => (i === idx ? newTid : x));
+    setTeams(next);
+    setPlayers(players.filter(a => a.from !== oldTid).map(a => (a.to === oldTid ? { ...a, to: newTid } : a)));
+    setPicks(picks.filter(a => a.from !== oldTid).map(a => (a.to === oldTid ? { ...a, to: newTid } : a)));
+    setMsg('');
+  };
+
+  const toggleAsset = (kind: 'p' | 'k', from: string, id: string) => {
+    const list = kind === 'p' ? players : picks;
+    const setList = kind === 'p' ? setPlayers : setPicks;
+    if (list.some(a => a.id === id)) setList(list.filter(a => a.id !== id));
+    else setList([...list, { id, from, to: defaultDest(from) }]);
+    setMsg('');
+  };
+
+  const setDest = (kind: 'p' | 'k', id: string, to: string) => {
+    const list = kind === 'p' ? players : picks;
+    const setList = kind === 'p' ? setPlayers : setPicks;
+    setList(list.map(a => (a.id === id ? { ...a, to } : a)));
+    setMsg('');
+  };
+
+  const setPickProt = (id: string, prot: number) => {
+    setPicks(picks.map(a => (a.id === id ? { ...a, prot } : a)));
+    setMsg('');
+  };
+
+  const hasAny = players.length > 0 || picks.length > 0;
+  const proposal = { teams: activeTeams, players, picks };
+  const ev = hasAny ? evaluateMultiTrade(s, proposal) : null;
+  const myOut = players.filter(a => a.from === me.id).map(a => a.id);
+  const myIn = players.filter(a => a.to === me.id).map(a => a.id);
+
+  return <>
+    <div class="grid g2">
+      {activeTeams.map((tid, idx) => {
+        const tm = s.teams[tid];
+        const isMe = idx === 0;
+        const outP = players.filter(a => a.from === tid);
+        const inP = players.filter(a => a.to === tid);
+        const outK = picks.filter(a => a.from === tid);
+        const inK = picks.filter(a => a.to === tid);
+        const te = ev?.perTeam[tid];
+        const destOptions = activeTeams.filter(x => x !== tid);
+        const outSal = outP.reduce((acc, a) => acc + (s.players[a.id]?.contract?.salary ?? 0), 0);
+        return <Card key={`${idx}-${tid}`}
+          title={isMe ? `Du · ${teamName(tm)}` : `Partner ${idx} · ${tm.abbr}`}
+          right={<div class="row" style={{ gap: 6, alignItems: 'center' }}>
+            {te && !isMe && <span class={`pill small ${te.ok ? 'good' : te.score >= 0.85 ? 'warn' : 'bad'}`} title={te.reason}>{te.ok ? '✓ nimmt an' : te.score >= 0.85 ? 'knapp' : '✗ nein'}</span>}
+            {isMe ? <TeamBadge t={tm} size={28} /> : <select value={tid} onChange={e => changeTeam(idx, (e.target as HTMLSelectElement).value)}>
+              {pool.filter(t => t.id === tid || !activeTeams.includes(t.id)).map(t => <option value={t.id}>{teamName(t)}</option>)}
+            </select>}
+          </div>}>
+          <div class="grid" style={{ gap: 8 }}>
+            <div>
+              <div class="row" style={{ alignItems: 'center', marginBottom: 6 }}>
+                <span class="small muted"><b>Gibt ab</b>{outSal > 0 ? ` · ${fmtMoney(outSal, cur)}` : ''}</span>
+                <div class="spacer" />
+                <button class="btn sm" onClick={() => setPicker({ teamId: tid, kind: 'p' })}><Icon n="plus" size={14} /> Spieler</button>
+                <button class="btn sm" onClick={() => setPicker({ teamId: tid, kind: 'k' })}><Icon n="plus" size={14} /> Pick</button>
+              </div>
+              {outP.length === 0 && outK.length === 0 && <div class="small dim">Noch keine Spieler oder Picks gewählt.</div>}
+              <div class="tslots">
+                {outP.map(a => {
+                  const p = s.players[a.id];
+                  return <div class="tslot" key={a.id}>
+                    <Face p={p} colors={tm.colors} size={34} />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div class="row" style={{ gap: 5 }}><RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><a class="ell" href={`#/player/${p.id}`}>{p.firstName[0]}. {p.lastName}</a></div>
+                      <div class="small muted">{s.season - p.born} J. · {p.contract ? fmtMoney(p.contract.salary, cur) : 'ohne Vertrag'}</div>
+                    </div>
+                    <select class="small" style={{ width: 84 }} title="Zielteam" value={a.to} onChange={e => setDest('p', a.id, (e.target as HTMLSelectElement).value)}>
+                      {destOptions.map(d => <option value={d}>→ {s.teams[d].abbr}</option>)}
+                    </select>
+                    <button class="tslot-x" aria-label="Entfernen" onClick={() => toggleAsset('p', tid, a.id)}><Icon n="close" size={14} /></button>
+                  </div>;
+                })}
+                {outK.map(a => {
+                  const k = s.picks.find(x => x.id === a.id)!;
+                  const canProtect = isMe && k.round === 1 && k.originalTeam === me.id && me.leagueId === 'NBA';
+                  return <div key={a.id}>
+                    <div class="tslot">
+                      <span class="tslot-pick">Pick</span>
+                      <b class="ell" style={{ flex: 1 }}>{pickName(a.id)}</b>
+                      <select class="small" style={{ width: 84 }} title="Zielteam" value={a.to} onChange={e => setDest('k', a.id, (e.target as HTMLSelectElement).value)}>
+                        {destOptions.map(d => <option value={d}>→ {s.teams[d].abbr}</option>)}
+                      </select>
+                      <button class="tslot-x" aria-label="Entfernen" onClick={() => toggleAsset('k', tid, a.id)}><Icon n="close" size={14} /></button>
+                    </div>
+                    {canProtect && <div class="small" style={{ marginTop: 4 }}><Icon e="🛡️" /> Schutz: <Seg value={a.prot ?? k.prot ?? 0} onChange={v => setPickProt(a.id, v)} options={PROTECTIONS.filter(n => !k.prot || (n > 0 && n >= k.prot)).map(n => [n, n ? `Top-${n}` : 'Ohne'] as [number, string])} /></div>}
+                  </div>;
+                })}
+              </div>
+            </div>
+            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+              <div class="small muted" style={{ marginBottom: 4 }}><b>Erhält</b></div>
+              {inP.length === 0 && inK.length === 0 ? <div class="small dim">Noch keine Zugänge.</div> : <div class="row wrap" style={{ gap: 5 }}>
+                {inP.map(a => { const p = s.players[a.id]; return <span class="pill small" key={a.id}><b>{ov(p)}</b> {p.firstName[0]}. {p.lastName} <span class="dim">({s.teams[a.from].abbr})</span></span>; })}
+                {inK.map(a => <span class="pill small" key={a.id}>Pick {pickName(a.id)} <span class="dim">({s.teams[a.from].abbr})</span></span>)}
+              </div>}
+            </div>
+            <CapBox teamId={tid} out={outP.map(a => a.id)} inn={inP.map(a => a.id)} />
+            {te && !te.ok && <div class="small bad">{te.reason}</div>}
+          </div>
+        </Card>;
+      })}
+    </div>
+
+    {picker && (() => {
+      const tm = s.teams[picker.teamId];
+      const chosenP = new Set(players.map(a => a.id));
+      const chosenK = new Set(picks.map(a => a.id));
+      const tPicks = s.picks.filter(p => p.owner === picker.teamId).sort(byPick);
+      return <Modal onClose={() => setPicker(null)}>
+        <h3 style={{ marginTop: 0 }}>{picker.kind === 'p' ? `Spieler von ${teamName(tm)} abgeben` : `Draft-Picks von ${teamName(tm)}`}</h3>
+        <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
+          {picker.kind === 'p' ? <div class="pick-list">
+            <div class="pick-row pick-head"><span /><span>OVR</span><span>Pos</span><span>Spieler</span><span class="r">Alter</span><span class="r">Gehalt</span></div>
+            {teamPlayers(s, picker.teamId).filter(p => !p.youth || picker.teamId === me.id).sort((a, b) => ov(b) - ov(a)).map(p =>
+              <label class={`pick-row ${chosenP.has(p.id) ? 'on' : ''}`}>
+                <input type="checkbox" checked={chosenP.has(p.id)} onChange={() => toggleAsset('p', picker.teamId, p.id)} />
+                <RB v={ov(p)} size="sm" /><span class="pos">{p.pos}</span><span class="ell">{p.firstName} {p.lastName}</span><span class="r num muted">{s.season - p.born}</span>
+                <span class="r num muted">{p.contract ? fmtMoney(p.contract.salary, cur) : ''}</span>
+              </label>)}
+          </div> : (tPicks.length ? <div class="row wrap">{tPicks.map(k =>
+            <button class={`btn ${chosenK.has(k.id) ? 'team' : ''}`} onClick={() => toggleAsset('k', picker.teamId, k.id)}>{pickName(k.id)}</button>)}</div>
+            : <div class="muted">Keine Draft-Picks vorhanden.</div>)}
+        </div>
+        <div class="row" style={{ marginTop: 12 }}><div class="spacer" /><button class="btn primary" onClick={() => setPicker(null)}>Fertig</button></div>
+      </Modal>;
+    })()}
+
+    {me.leagueId === 'NBA' && (myOut.length > 0 || myIn.length > 0) && <CapCheck give={myOut} get={myIn} />}
+
+    <div class="card sticky-actions row wrap">
+      <div style={{ flex: 1 }}>
+        {ev && <div class="row wrap" style={{ gap: 12, alignItems: 'center' }}>
+          {activeTeams.slice(1).map(tid => {
+            const te = ev.perTeam[tid];
+            return <div class="row small" style={{ gap: 6, alignItems: 'center' }} key={tid} title={te?.reason}>
+              <b>{s.teams[tid].abbr}:</b>
+              <div class="bar" style={{ width: 70 }}><i style={{ width: `${Math.min(100, (te?.score ?? 0) / 1.3 * 100)}%`, background: te?.ok ? 'var(--good)' : (te?.score ?? 0) >= 0.85 ? 'var(--warn)' : 'var(--bad)' }} /></div>
+              <span class={te?.ok ? 'good' : (te?.score ?? 0) >= 0.85 ? 'warn' : 'bad'}>{te?.ok ? '✓' : '✗'}</span>
+            </div>;
+          })}
+        </div>}
+        {msg && <div class="trade-say">{msg}</div>}
+      </div>
+      <button class="btn" disabled={!hasAny} onClick={() => { setPlayers([]); setPicks([]); setMsg(''); }}>Zurücksetzen</button>
+      <button class="btn primary" disabled={!hasAny} onClick={() => {
+        const r = evaluateMultiTrade(s, proposal);
+        setMsg(r.reason);
+        if (r.ok) {
+          executeMultiTrade(s, proposal);
+          commit();
+          toast(`${count}-Team-Trade abgeschlossen!`);
+          setPlayers([]); setPicks([]); setMsg('');
+        }
+      }}>{count}-Team-Trade abschicken</button>
     </div>
   </>;
 }

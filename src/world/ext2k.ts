@@ -12,6 +12,7 @@ import {
 import type { DbFile } from './create';
 import type { FdcProspect } from '../ros/fdc';
 import nbaBase from '../data/nba-base.json';
+import { lookupPlayerFact } from '../data/player-facts';
 
 /** 2K-Kürzel, die von der Datenbank abweichen */
 const ABBR_ALIAS: Record<string, string> = { WSH: 'WAS', SA: 'SAS', NO: 'NOP', GS: 'GSW', NY: 'NYK', PHO: 'PHX', UTAH: 'UTA' };
@@ -194,6 +195,28 @@ export function refineFrom2k(players: Player[], ros: Uint8Array): boolean {
   return n > 0;
 }
 
+/** Ordnet einem Spieler lokal (per Einweg-Hash) Herkunft, Spannweite, Draft, Awards & NBA-Historie zu. */
+export function applyPlayerFactsToPlayer(p: Player): boolean {
+  const f = lookupPlayerFact(p.firstName, p.lastName, p.born);
+  if (!f) return false;
+  let changed = false;
+  if ((!p.nat || p.nat === 'XX') && f.n) { p.nat = f.n; changed = true; }
+  if (f.w && p.wingspanCm !== f.w) { p.wingspanCm = f.w; changed = true; }
+  if (f.d && !p.draftInfo) { p.draftInfo = f.d; changed = true; }
+  if (f.a && (!p.careerAwards || p.careerAwards.length !== f.a.length)) { p.careerAwards = [...f.a]; changed = true; }
+  if (f.h && (!p.careerHist || p.careerHist.length !== f.h.length)) { p.careerHist = f.h.map(r => [...r]); changed = true; }
+  return changed;
+}
+
+/** Aktualisiert alle passenden Spieler eines Spielstands anhand der lokalen Hash-Faktendatenbank. */
+export function applyAllPlayerFacts(players: Record<string, Player>): number {
+  let n = 0;
+  for (const p of Object.values(players)) {
+    if (applyPlayerFactsToPlayer(p)) n++;
+  }
+  return n;
+}
+
 /** Ein Manager-Spieler aus einem Datei-Spieler. */
 export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng, salaryScale: number): Player {
   const pos: Pos = POSITIONS[rp.pos] ?? 'SF';
@@ -212,6 +235,7 @@ export function playerFrom2k(rp: RosPlayer, map: Map2k, season: number, rng: Rng
   p.contract = years ? { salary: Math.round((rp.contract[0] * salaryScale) / 10000) * 10000, expires: season + years - 1 } : null;
   p.ext2k = { idx: rp.index, asa: rp.asaId, r, pt: rp.portrait };
   exact2k(p, rp);
+  applyPlayerFactsToPlayer(p);
   return p;
 }
 

@@ -1,5 +1,5 @@
 import { teamName } from '../world/state';
-import { refineFrom2k } from '../world/ext2k';
+import { refineFrom2k, applyAllPlayerFacts } from '../world/ext2k';
 // Globaler Spielzustand + Speichern (IndexedDB) + Hash-Router.
 import { useEffect, useState } from 'preact/hooks';
 import { get, set, del } from 'idb-keyval';
@@ -85,6 +85,8 @@ export async function loadGame(id: string): Promise<boolean> {
       if (ros) refineFrom2k(Object.values(s.players), ros);
     } catch { /* ohne Original bleibt die Rechnung mit den ganzen Werten */ }
   }
+  // 2K14: Herkunft, Draft, Auszeichnungen & NBA-Karrierehistorie aus lokaler Hash-Faktendatenbank nachpflegen
+  if (s.ext2k) applyAllPlayerFacts(s.players);
   setState(s);
   await set('lastSave', id);
   return true;

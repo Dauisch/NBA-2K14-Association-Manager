@@ -120,6 +120,14 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
   const colors = team ? team.colors : ['#444', '#888'];
   const [chatOpen, setChatOpen] = useState(false);
   const seasons = [...p.stats].sort((a, b) => a.season - b.season || Number(a.playoffs) - Number(b.playoffs));
+  const liveRegYears = new Set(seasons.filter(x => !x.playoffs).map(x => x.season));
+  const histRows = (p.careerHist ?? []).filter(r => !liveRegYears.has(r[0]));
+  const saveAwards = (s.awards ?? []).filter(a => a.playerId === p.id);
+  const draftLabel = p.draftInfo === 'UD'
+    ? 'Undrafted'
+    : p.draftInfo
+      ? `Draft ${p.draftInfo[0]} · Rd. ${p.draftInfo[1]} · #${p.draftInfo[2]}`
+      : null;
 
   return <div class="grid" style={{ gap: 14 }}>
     {chatOpen && <Modal wide onClose={() => setChatOpen(false)}><ChatBox p={p} bare /></Modal>}
@@ -128,7 +136,7 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       {faceOpen && <FaceDialog s={s} p={p} onClose={() => setFaceOpen(false)} />}
       <div style={{ minWidth: 0 }}>
         <div class="row wrap" style={{ gap: 8 }}><h1 style={{ margin: 0, fontSize: 26 }}>{p.firstName} {p.lastName}</h1><span class="pos">{p.pos}</span>{p.youth && <span class="pill good">Jugend</span>}{p.injury && p.injury.daysOut > 0 && <span class="pill bad"><Icon e="✚" /> {injuryLabel(p.injury)}</span>}{p.transferListed && <span class="pill warn">Trade-Block</span>}{p.loan && <span class="pill" title={loanText(s, p)}>{p.loan.stash ? 'Rechte bei' : 'Leihe von'} {s.teams[p.loan.from]?.abbr}</span>}{p.teamId && captainOf(s, p.teamId)?.id === p.id && <span class="pill">Kapitän</span>}{avgGrade(p, s.season) !== null && <span class="pill" title="Durchschnittliche Spielnote dieser Saison">Ø Note {dec(avgGrade(p, s.season)!, 1)}</span>}</div>
-        <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} /> {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}</div>
+        <div class="muted" style={{ marginTop: 4 }}><Flag nat={p.nat} />{NAT_NAMES[p.nat] ? ` ${NAT_NAMES[p.nat]} ·` : ''} {age} Jahre · {heightStr(p.heightCm)} · Spannweite {heightStr(p.wingspanCm)} · {p.weightKg} kg · {p.hand === 'L' ? 'Linkshänder' : 'Rechtshänder'}{draftLabel ? ` · ${draftLabel}` : ''}</div>
         <div class="row wrap" style={{ marginTop: 8, gap: 12 }}>
           {team ? <TeamLink t={team} /> : <span class="pill warn">Free Agent</span>}
           <span class="small muted">{archetype(p)}</span>
@@ -174,6 +182,12 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
         {POSITIONS.map(pos => <div class="attr"><span><b>{pos}</b> <span class="small muted">{({ PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' })[pos]}</span></span><RB v={pr[pos]} size="sm" /><Bar v={pr[pos]} /></div>)}
         </div><div class="pos-radar"><Radar p={p} s={s} /></div></div>
       </Card>
+      {((p.careerAwards?.length ?? 0) > 0 || saveAwards.length > 0) && <Card title="Karriere-Auszeichnungen">
+        <div class="row wrap" style={{ gap: 6 }}>
+          {(p.careerAwards ?? []).map(a => <span class="pill warn"><Icon e="🏆" /> {a}</span>)}
+          {saveAwards.map(a => <span class="pill good"><Icon e="🏅" /> {a.award} ({a.season})</span>)}
+        </div>
+      </Card>}
       </div>
       <div class="attr-grid">
       {RATING_GROUPS.map(g => <Card title={g.name}>
@@ -185,7 +199,10 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
     {t === 'persona' && <div class="grid g2">
       <Card title="Persönlichkeit" right={<button class="btn sm primary" onClick={() => setChatOpen(true)}><Icon e="💬" /> Gespräch führen</button>}>
         <div class="row wrap">{personality(s, p).map(x => <span class="pill">{x}</span>)}</div>
-        {(s.awards ?? []).some(a => a.playerId === p.id) && <div class="row wrap" style={{ marginTop: 10 }}>{(s.awards ?? []).filter(a => a.playerId === p.id).map(a => <span class="pill warn"><Icon e="🏅" /> {a.award} {a.season}</span>)}</div>}
+        {((p.careerAwards?.length ?? 0) > 0 || saveAwards.length > 0) && <div class="row wrap" style={{ marginTop: 10, gap: 6 }}>
+          {(p.careerAwards ?? []).map(a => <span class="pill warn"><Icon e="🏆" /> {a}</span>)}
+          {saveAwards.map(a => <span class="pill good"><Icon e="🏅" /> {a.award} {a.season}</span>)}
+        </div>}
         {(s.potm ?? []).some(x => x.playerId === p.id) && <div class="row wrap" style={{ marginTop: 6 }}>{(s.potm ?? []).filter(x => x.playerId === p.id).map(x => <span class="pill" title={x.line}><Icon e="🌟" /> Spieler des Monats {fmtDate(s, x.day - 15, { month: 'short', year: '2-digit' })}</span>)}</div>}
         <div class="small muted" style={{ marginTop: 10 }}>Kenntnisstand: {Math.round(k)}%{k >= 70 ? ` · Entwicklungstyp: ${DEV_TYPE_NAMES[p.hidden.devType]}` : ''}</div>
         {p.mood && <div class="small" style={{ marginTop: 6 }}>Zuletzt: {p.mood}</div>}
@@ -193,14 +210,33 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
     </div>}
     {t === 'stats' && (() => { const l = glLine(s, p); return l && <Card title={`G League ${s.season - 1}/${String(s.season).slice(2)}`}><div class="row small" style={{ gap: '6px 18px', flexWrap: 'wrap' }}><span>{l.gp} Spiele</span><span><b class="num">{dec(l.min / l.gp, 1)}</b> Min</span><span><b class="num">{dec(l.pts / l.gp, 1)}</b> Pkt</span><span><b class="num">{dec(l.reb / l.gp, 1)}</b> Reb</span><span><b class="num">{dec(l.ast / l.gp, 1)}</b> Ast</span><span class="muted">Bestwert {l.best} Punkte</span></div></Card>; })()}
     {t === 'stats' && <Card title="Karriere-Statistik">
-      {seasons.length === 0 ? <div class="muted">Noch keine Spiele.</div> : <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Saison</th><th>Team</th><th>Liga</th><th class="r">Sp</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">FG%</th><th class="r">3P%</th><th class="r">FT%</th></tr></thead>
-        <tbody>{seasons.map(x => { const g = Math.max(1, x.s.gp); const tm = s.teams[x.teamId]; return <tr>
-          <td>{x.season - 1}/{String(x.season).slice(2)}{x.playoffs ? ' PO' : ''}</td><td>{tm ? tm.abbr : '?'}</td><td class="small muted">{s.leagues[x.league as LeagueId]?.name ?? x.league}</td><td class="r num">{x.s.gp}</td>
-          <td class="r num">{dec((x.s.min / g), 1)}</td><td class="r num">{dec((x.s.pts / g), 1)}</td><td class="r num">{dec(((x.s.orb + x.s.drb) / g), 1)}</td><td class="r num">{dec((x.s.ast / g), 1)}</td>
-          <td class="r num">{dec((x.s.stl / g), 1)}</td><td class="r num">{dec((x.s.blk / g), 1)}</td>
-          <td class="r num">{x.s.fga ? dec((x.s.fgm / x.s.fga * 100), 1) : '–'}</td><td class="r num">{x.s.tpa ? dec((x.s.tpm / x.s.tpa * 100), 1) : '–'}</td><td class="r num">{x.s.fta ? dec((x.s.ftm / x.s.fta * 100), 1) : '–'}</td>
-        </tr>; })}</tbody></table></div>}
+      {seasons.length === 0 && histRows.length === 0 ? <div class="muted">Noch keine Spiele.</div> : (() => {
+        const regCount = histRows.length + seasons.filter(x => !x.playoffs).length;
+        let totGp = 0, totMin = 0, totPts = 0, totReb = 0, totAst = 0;
+        for (const r of histRows) { totGp += r[2]; totMin += r[2] * r[3]; totPts += r[2] * r[4]; totReb += r[2] * r[5]; totAst += r[2] * r[6]; }
+        for (const x of seasons) { if (x.playoffs) continue; totGp += x.s.gp; totMin += x.s.min; totPts += x.s.pts; totReb += x.s.orb + x.s.drb; totAst += x.s.ast; }
+        return <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Saison</th><th>Team</th><th>Liga</th><th class="r">Sp</th><th class="r">Min</th><th class="r">Pkt</th><th class="r">Reb</th><th class="r">Ast</th><th class="r">Stl</th><th class="r">Blk</th><th class="r">FG%</th><th class="r">3P%</th><th class="r">FT%</th></tr></thead>
+          <tbody>
+            {histRows.map(r => <tr class="muted">
+              <td>{r[0] - 1}/{String(r[0]).slice(2)}</td><td>{r[1]}</td><td class="small dim">NBA</td><td class="r num">{r[2]}</td>
+              <td class="r num">{dec(r[3], 1)}</td><td class="r num">{dec(r[4], 1)}</td><td class="r num">{dec(r[5], 1)}</td><td class="r num">{dec(r[6], 1)}</td>
+              <td class="r num dim">–</td><td class="r num dim">–</td>
+              <td class="r num">{r[7] ? dec(r[7], 1) : '–'}</td><td class="r num">{r[8] ? dec(r[8], 1) : '–'}</td><td class="r num dim">–</td>
+            </tr>)}
+            {seasons.map(x => { const g = Math.max(1, x.s.gp); const tm = s.teams[x.teamId]; return <tr>
+              <td>{x.season - 1}/{String(x.season).slice(2)}{x.playoffs ? ' PO' : ''}</td><td>{tm ? tm.abbr : '?'}</td><td class="small muted">{s.leagues[x.league as LeagueId]?.name ?? x.league}</td><td class="r num">{x.s.gp}</td>
+              <td class="r num">{dec((x.s.min / g), 1)}</td><td class="r num">{dec((x.s.pts / g), 1)}</td><td class="r num">{dec(((x.s.orb + x.s.drb) / g), 1)}</td><td class="r num">{dec((x.s.ast / g), 1)}</td>
+              <td class="r num">{dec((x.s.stl / g), 1)}</td><td class="r num">{dec((x.s.blk / g), 1)}</td>
+              <td class="r num">{x.s.fga ? dec((x.s.fgm / x.s.fga * 100), 1) : '–'}</td><td class="r num">{x.s.tpa ? dec((x.s.tpm / x.s.tpa * 100), 1) : '–'}</td><td class="r num">{x.s.fta ? dec((x.s.ftm / x.s.fta * 100), 1) : '–'}</td>
+            </tr>; })}
+            {regCount >= 2 && totGp > 0 && <tr style={{ borderTop: '2px solid var(--line)', fontWeight: 700 }}>
+              <td colSpan={3}>Karriere-Ø (Hauptrunde)</td><td class="r num">{totGp}</td>
+              <td class="r num">{dec(totMin / totGp, 1)}</td><td class="r num">{dec(totPts / totGp, 1)}</td><td class="r num">{dec(totReb / totGp, 1)}</td><td class="r num">{dec(totAst / totGp, 1)}</td>
+              <td class="r num dim">–</td><td class="r num dim">–</td><td class="r num dim">–</td><td class="r num dim">–</td><td class="r num dim">–</td>
+            </tr>}
+          </tbody></table></div>;
+      })()}
     </Card>}
     {t === 'overview' && p.combine && (() => { const cb = p.combine; const rows: [string, string, keyof typeof cb, boolean][] = [
         ['Größe', `${cb.height} cm`, 'height', false], ['Spannweite', `${cb.wing} cm (${cb.wing - cb.height >= 0 ? '+' : ''}${cb.wing - cb.height})`, 'wing', false], ['Reichhöhe im Stand', `${cb.reach} cm`, 'reach', false],
@@ -263,6 +299,27 @@ export function PlayerPage({ id, tab }: { id: string; tab?: string }) {
       </Card>
     </div>}
 
+    {t === 'history' && (draftLabel || (p.careerAwards?.length ?? 0) > 0 || saveAwards.length > 0 || histRows.length > 0) && <Card title="Karriere-Historie & Auszeichnungen">
+      <div class="grid" style={{ gap: 10 }}>
+        {draftLabel && <div class="small"><b>Draft:</b> {draftLabel}</div>}
+        {(() => {
+          const stints: { abbr: string; from: number; to: number }[] = [];
+          const pushStint = (abbr: string, yr: number) => {
+            const last = stints[stints.length - 1];
+            if (last && last.abbr === abbr) last.to = Math.max(last.to, yr);
+            else stints.push({ abbr, from: yr, to: yr });
+          };
+          for (const r of histRows) pushStint(r[1], r[0]);
+          for (const x of seasons) { if (!x.playoffs) { const tm = s.teams[x.teamId]; if (tm) pushStint(tm.abbr, x.season); } }
+          if (team) pushStint(team.abbr, s.season);
+          return stints.length > 0 && <div class="small"><b>Stationen:</b> {stints.map((st, i) => <span key={i}>{i > 0 ? ' → ' : ''}<b>{st.abbr}</b> <span class="muted">({st.from === st.to ? st.from : `${st.from}–${st.to}`})</span></span>)}</div>;
+        })()}
+        {((p.careerAwards?.length ?? 0) > 0 || saveAwards.length > 0) && <div class="row wrap" style={{ gap: 6 }}>
+          {(p.careerAwards ?? []).map(a => <span class="pill warn"><Icon e="🏆" /> {a}</span>)}
+          {saveAwards.map(a => <span class="pill good"><Icon e="🏅" /> {a.award} ({a.season})</span>)}
+        </div>}
+      </div>
+    </Card>}
     {t === 'history' && <Card title="OVR-Verlauf"><History p={p} /></Card>}
     {t === 'history' && <Card title="Verletzungshistorie">
       {!p.injuryLog?.length ? <div class="muted small">Keine Verletzungen seit Spielbeginn.</div> : <>

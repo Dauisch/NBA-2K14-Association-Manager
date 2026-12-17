@@ -37,6 +37,9 @@ export const NAT_FLAGS: Record<string, string> = {
   USA: '🇺🇸', CAN: '🇨🇦', GER: '🇩🇪', ESP: '🇪🇸', FRA: '🇫🇷', SRB: '🇷🇸', GRE: '🇬🇷', TUR: '🇹🇷', LTU: '🇱🇹', ITA: '🇮🇹',
   SLO: '🇸🇮', CRO: '🇭🇷', ISR: '🇮🇱', AUS: '🇦🇺', NGA: '🇳🇬', CMR: '🇨🇲', BRA: '🇧🇷', LAT: '🇱🇻', MNE: '🇲🇪', ARG: '🇦🇷',
   DOM: '🇩🇴', POL: '🇵🇱', CZE: '🇨🇿', FIN: '🇫🇮', BEL: '🇧🇪',
+  BAH: '🇧🇸', GBR: '🇬🇧', JPN: '🇯🇵', BIH: '🇧🇦', SUI: '🇨🇭', GEO: '🇬🇪', JAM: '🇯🇲', SSD: '🇸🇸', COD: '🇨🇩', SEN: '🇸🇳',
+  GUI: '🇬🇳', NZL: '🇳🇿', NED: '🇳🇱', POR: '🇵🇹', SWE: '🇸🇪', AUT: '🇦🇹', PRI: '🇵🇷', UKR: '🇺🇦', RUS: '🇷🇺', CHN: '🇨🇳',
+  MEX: '🇲🇽', EST: '🇪🇪', PHI: '🇵🇭',
 };
 
 /** Ländernamen für Nationen-Kürzel (Tooltip, Profil) */
@@ -44,4 +47,7 @@ export const NAT_NAMES: Record<string, string> = {
   USA: 'USA', CAN: 'Kanada', GER: 'Deutschland', ESP: 'Spanien', FRA: 'Frankreich', SRB: 'Serbien', GRE: 'Griechenland', TUR: 'Türkei', LTU: 'Litauen', ITA: 'Italien',
   SLO: 'Slowenien', CRO: 'Kroatien', ISR: 'Israel', AUS: 'Australien', NGA: 'Nigeria', CMR: 'Kamerun', BRA: 'Brasilien', LAT: 'Lettland', MNE: 'Montenegro', ARG: 'Argentinien',
   DOM: 'Dominikanische Republik', POL: 'Polen', CZE: 'Tschechien', FIN: 'Finnland', BEL: 'Belgien',
+  BAH: 'Bahamas', GBR: 'Großbritannien', JPN: 'Japan', BIH: 'Bosnien und Herzegowina', SUI: 'Schweiz', GEO: 'Georgien', JAM: 'Jamaika', SSD: 'Südsudan', COD: 'DR Kongo', SEN: 'Senegal',
+  GUI: 'Guinea', NZL: 'Neuseeland', NED: 'Niederlande', POR: 'Portugal', SWE: 'Schweden', AUT: 'Österreich', PRI: 'Puerto Rico', UKR: 'Ukraine', RUS: 'Russland', CHN: 'China',
+  MEX: 'Mexiko', EST: 'Estland', PHI: 'Philippinen',
 };
