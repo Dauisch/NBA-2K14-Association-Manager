@@ -39,8 +39,10 @@ export const PF = {
   portrait: [256, 16], face2: [498, 16],
   /** Verletzungsart (0 = gesund); am Vergleich KMTS ASSOC ↔ ASSOC NOINJ gefunden (13.12.) */
   injury: [449, 7],
-  /** Verletzungsdauer in Tagen (Luis 13.12.: 26 → „2–4 Wochen“, 114 → „2–4 Monate“; Bit 488 war nie gesetzt) */
-  injuryDays: [489, 10], yearsPro: [960, 5], playStyle: [1454, 5], cYear1: [1935, 26], cYear2: [1967, 26], // Jahr k (1–7) ab Bit 1935 + 32·(k−1), je 26 Bit; 0 = kein Vertragsjahr
+  /** Verletzungsdauer in Einheiten von 2 Tagen, Bits 489–497 (Luis 13.12.: 26 Tage → „2–4 Wochen“, 114 → „2–4 Monate“).
+   *  Bit 498 gehört schon zu face2 (Gesichtsnummer): ein ungerader Tageswert setzte dort das oberste Bit,
+   *  das Gesicht zeigte ins Leere und 2K14 stürzte ab (Roster 17.12., Luis). KMTS hat nur gerade Tageswerte. */
+  injuryDays: [489, 9], yearsPro: [960, 5], playStyle: [1454, 5], cYear1: [1935, 26], cYear2: [1967, 26], // Jahr k (1–7) ab Bit 1935 + 32·(k−1), je 26 Bit; 0 = kein Vertragsjahr
   team2: [2313, 32], asaId: [2425, 16], id2: [2631, 16], ratings: [2844, 8],
 } as const satisfies Record<string, readonly [number, number]>;
 
@@ -248,7 +250,7 @@ export function readPlayer(ros: RosFile, i: number): RosPlayer {
     pos: field(ros, r, PF.pos),
     yearsPro: field(ros, r, PF.yearsPro),
     contract: readContract(ros, r),
-    injury: { type: field(ros, r, PF.injury), days: field(ros, r, PF.injuryDays) },
+    injury: { type: field(ros, r, PF.injury), days: 2 * field(ros, r, PF.injuryDays) },
     asaId: field(ros, r, PF.asaId),
     portrait: field(ros, r, PF.portrait),
     ratings: raws.map(ratingShown),
@@ -296,11 +298,11 @@ export function setContract(ros: RosFile, player: number, salaries: number[]) {
   for (let k = 0; k < CONTRACT_YEARS; k++) setSalary(ros, player, k + 1, salaries[k] ?? 0);
 }
 
-/** Verletzung setzen (type 0 = gesund). */
+/** Verletzung setzen (type 0 = gesund). Dauer in Tagen, gespeichert in 2-Tage-Schritten (max. 1022). */
 export function setInjury(ros: RosFile, player: number, type: number, days: number) {
   const r = recordBit(ros, SEC.players, player);
   setField(ros, r, PF.injury, type);
-  setField(ros, r, PF.injuryDays, type ? days : 0);
+  setField(ros, r, PF.injuryDays, type ? Math.min(511, Math.max(1, Math.round(days / 2))) : 0);
 }
 
 // ---------- Free Agents ----------

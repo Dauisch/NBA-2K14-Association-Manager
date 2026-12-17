@@ -173,7 +173,7 @@ export function exportTo2k(s: GameState, original: Uint8Array, dayForm = false, 
       if (want && (want.length !== file.length || want.some((v, k) => v !== file[k]))) { setContract(ros, i, want); counts.contracts++; }
     }
     // Verletzung
-    const days = p.injury ? clamp(Math.round(p.injury.daysOut), 1, 1023) : 0;
+    const days = p.injury ? 2 * clamp(Math.round(p.injury.daysOut / 2), 1, 511) : 0; // Datei speichert 2-Tage-Schritte
     if (!days && rp.injury.type) { setInjury(ros, i, 0, 0); counts.injuries++; }
     else if (days && (rp.injury.days !== days || !rp.injury.type)) { setInjury(ros, i, rp.injury.type || DEFAULT_INJURY, days); counts.injuries++; }
     // Rückennummer
