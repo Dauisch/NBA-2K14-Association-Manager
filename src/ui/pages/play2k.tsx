@@ -217,11 +217,11 @@ export function Play2kPage({ id }: { id: string }) {
       </div>
       <div class="row wrap" style={{ gap: 10, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line2)' }}>
         <button class="btn sm" onClick={() => setExp(true)}><Icon n="download" /> Roster exportieren</button>
-        <label class="row small muted" style={{ gap: 6 }}>
-          Viertel:
-          <input type="number" min={1} max={12} value={qmin} onChange={e => setQ(+(e.target as HTMLInputElement).value)} style={{ width: 56 }} />
-          <span>Min (×{dec(f, 2)})</span>
-        </label>
+        <div class="row small muted" style={{ gap: 10, flex: '1 1 240px', maxWidth: 340 }}>
+          <span style={{ whiteSpace: 'nowrap' }}>Viertel</span>
+          <input type="range" min={1} max={12} step={1} value={qmin} onInput={e => setQ(+(e.target as HTMLInputElement).value)} aria-label="Viertellänge in Minuten" style={{ flex: 1 }} />
+          <b class="num" style={{ color: 'var(--text)', whiteSpace: 'nowrap', minWidth: 94, textAlign: 'right' }}>{qmin} Min <span class="muted" style={{ fontWeight: 500 }}>(×{dec(f, 2)})</span></b>
+        </div>
         {isFinals && <span class="small dim" style={{ marginLeft: 'auto' }}>Tipp: Finals-Court in 2K14 über Playoffs-Modus oder Finals-Floor-Mod</span>}
       </div>
     </Card>
