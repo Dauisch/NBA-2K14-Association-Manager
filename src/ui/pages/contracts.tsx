@@ -86,7 +86,7 @@ export function ContractsPage() {
         </tr>)}</tbody>
         <tfoot><tr><td><b>Summe fest vergeben</b></td><td /><td />{years.map((y, i) => { const sum = ps.reduce((a, p) => a + (p.contract && y <= p.contract.expires ? p.contract.salary : 0), 0) + deadMoney(s, team.id, y); const lim = team.leagueId === 'NBA' ? lg.salaryCap : team.finances.budget; return <td class={`r num ${sum > lim ? 'bad' : 'good'}${i === 4 ? ' hide-m' : ''}`}><b>{fmtMoney(sum, lg.currency)}</b><div class="small dim">{sum > lim ? 'über' : 'frei'} {fmtMoney(Math.abs(lim - sum), lg.currency)}</div></td>; })}<td /></tr></tfoot>
       </table></div>
-      <div class="small dim" style={{ marginTop: 8 }}>Gelb = Vertrag endet nach dieser Saison. SO/TO = Spieler- bzw. Teamoption auf das letzte Jahr. NTC = No-Trade-Klausel. Nicht verlängerte Spieler werden in der Offseason Free Agents.</div>
+      <div class="small dim" style={{ marginTop: 8 }}>Gelb = läuft aus · SO/TO = Option · NTC = No-Trade</div>
       {(() => { const tw = twoWayPlayers(s, team.id), st = loanedOut(s); if (!tw.length && !st.length) return null;
         return <div class="small" style={{ marginTop: 10, display: 'grid', gap: 4 }}>
           {tw.length > 0 && <div><Icon e="🏟️" /> <b>Two-Way</b> (zählt nicht zum Cap): {tw.map((p, i) => <>{i ? ', ' : ''}<a href={`#/player/${p.id}`}>{p.lastName}</a> {fmtMoney(p.contract?.salary ?? 0, lg.currency)} bis {p.contract?.expires}</>)}</div>}

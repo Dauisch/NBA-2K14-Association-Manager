@@ -46,7 +46,7 @@ export function SchedulePage() {
             <span style={{ flex: '1 1 0', minWidth: 0 }}><TeamLink t={s.teams[g.away]} /></span>
             <a href={g.played ? `#/game/${g.id}` : undefined} class="num" style={{ width: 90, textAlign: 'center', fontWeight: 700, color: won === null ? 'inherit' : won ? 'var(--good)' : 'var(--bad)' }}>{g.score ? `${g.score[1]} : ${g.score[0]}${g.ot ? '*' : ''}` : '@'}</a>
             <span style={{ flex: '1 1 0', minWidth: 0 }}><TeamLink t={s.teams[g.home]} /></span>
-            {scope === 'mine' && <span style={{ width: 90, textAlign: 'right' }}>{isNext && <a class="btn sm team" href="#/preview">Vorschau</a>}</span>}
+            {scope === 'mine' && <span class="row" style={{ width: s.ext2k ? 148 : 90, justifyContent: 'flex-end', gap: 4 }}>{isNext && s.ext2k && <a class="btn sm primary" href={`#/play2k/${g.id}`}>2K14</a>}{isNext && <a class="btn sm team" href="#/preview">Vorschau</a>}</span>}
             <span class="row hide-s" style={{ gap: 4, width: 190, flex: "none", justifyContent: "flex-end", flexWrap: "wrap" }}>{dom && scope === 'mine' && !g.cup && <span class="pill small hide-s">{g.league === 'EL' ? 'EuroLeague' : s.leagues[g.league].name}</span>}            {g.playoff && <span class="pill small hide-s">{g.playoff.label}</span>}{isDerby(s, g) && <span class="pill small bad hide-s"><Icon e="⚔️" /> Derby</span>}{isRevenge(s, g) && <span class="pill small bad hide-s"><Icon e="🔥" /> Revanche</span>}{g.cup && <span class={`pill small hide-s ${g.friendly ? '' : 'warn'}`}>{g.friendly ? '🤝' : '🏆'} {g.cup.replace('BBL-Pokal · ', 'Pokal · ')}</span>}</span>
           </div>
         </>;
@@ -72,6 +72,6 @@ function FriendlyCard() {
       <Seg value={home ? 'h' : 'a'} onChange={v => setHome(v === 'h')} options={[['h', 'Heim'], ['a', 'Auswärts']]} />
       <button class="btn primary" disabled={day === ''} onClick={() => { const r = scheduleFriendly(s, opp, day as number, home); toast(r.text); if (r.ok) { setDay(''); commit(); } }}>Vereinbaren</button>
     </div>
-    <div class="small dim" style={{ marginTop: 6 }}>Testspiele zählen nirgends, aber das Team spielt sich im System ein. Heimspiele bringen etwas Ticketgeld. Verletzungen sind möglich.</div>
+    <div class="small dim" style={{ marginTop: 6 }}>Einspielen vor Saisonstart (zählt nicht für die Tabelle).</div>
   </Card>;
 }

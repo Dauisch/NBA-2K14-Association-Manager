@@ -41,6 +41,14 @@ describe('sync2k', () => {
   });
 });
 describe('sync2k Zusatzspieler', () => {
+  it('reicht Verletzungsdaten aus der 2K-Box durch', () => {
+    const box: Sync2kBox = { fp: 'INJ', at: '', score: [4, 2], teams: [
+      { pts: 4, q: [4, 0, 0, 0], team: 1, players: [M(0, 'Tatum', 'Jayson', { injured: true, injuryName: 'Sprunggelenk', injuryDays: 18 })] },
+      { pts: 2, q: [2, 0, 0, 0], team: 2, players: [M(0, 'Gobert', 'Rudy')] }] };
+    const m = mapSyncBox(box, [[P('h1', 'Jayson', 'Tatum')], [P('a1', 'Rudy', 'Gobert')]]);
+    expect(m.injuries).toEqual([{ pid: 'h1', side: 0, name: 'Sprunggelenk', daysOut: 18 }]);
+    expect(buildResult(m.lines, {}, 1, 48, m.quarters, m.injuries).injuries).toEqual(m.injuries);
+  });
   it('übernimmt Spieler außerhalb des Spielkaders', () => {
     const home = [P('h1', 'Jayson', 'Tatum')], away = [P('a1', 'Rudy', 'Gobert')], extra = P('x', 'Sam', 'Hauser');
     const box: Sync2kBox = { fp: 'Z', at: '', score: [4, 2], teams: [

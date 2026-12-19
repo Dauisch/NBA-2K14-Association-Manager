@@ -6,7 +6,7 @@ import { emptyLine, type Line2k } from './play2k';
 
 export const SYNC_URL = 'http://127.0.0.1:27014';
 
-export interface Sync2kPlayer { slot: number; first: string; last: string; cm: number; sec: number; on: boolean; pts: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; pm?: number }
+export interface Sync2kPlayer { slot: number; first: string; last: string; cm: number; sec: number; on: boolean; pts: number; fgm: number; fga: number; tpm: number; tpa: number; ftm: number; fta: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; pm?: number; injured?: boolean; injuryName?: string; injuryDays?: number }
 export interface Sync2kTeam { pts: number; q: number[]; team: number; players: Sync2kPlayer[] }
 export interface Sync2kBox { teams: [Sync2kTeam, Sync2kTeam]; fp: string; at: string; score: [number, number] }
 export interface Sync2kStatus { ok: boolean; state: string; fp: string; at: string; game: boolean; /** v2: kann Roster in den Saves-Ordner schreiben */ saves?: boolean }
@@ -18,6 +18,17 @@ async function get<T>(path: string, ms = 2500): Promise<T | null> {
 }
 export const syncStatus = () => get<Sync2kStatus>('/status');
 export const syncBox = () => get<Sync2kBox>('/box');
+
+/** Startet BM-Sync lokal über das registrierte Windows-Protokoll (bm2ksync://start), ohne die SPA-Route zu ändern */
+export function launchBmSync() {
+  if (typeof document === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = 'bm2ksync://start';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 250);
+}
 
 // Schon übernommene Spiele (Kennung des Werkzeugs), damit dasselbe 2K-Spiel nicht zweimal angeboten wird
 const DONE = 'bm-sync-done';
@@ -41,7 +52,7 @@ export function nameScore(m: Pick<Sync2kPlayer, 'first' | 'last' | 'cm'>, p: Pla
   return s;
 }
 
-export interface SyncMapped { lines: [Line2k[], Line2k[]]; quarters: [number[], number[]]; flipped: boolean; unmatched: string[]; byOrder: boolean; /** in 2K dabei, im Manager nicht im Spielkader (verletzt, geschont, anderer Kader): trotzdem übernommen */ added: string[] }
+export interface SyncMapped { lines: [Line2k[], Line2k[]]; quarters: [number[], number[]]; injuries: { pid: string; side: 0 | 1; name?: string; daysOut?: number }[]; flipped: boolean; unmatched: string[]; byOrder: boolean; /** in 2K dabei, im Manager nicht im Spielkader (verletzt, geschont, anderer Kader): trotzdem übernommen */ added: string[] }
 
 const toLine = (id: string, m: Sync2kPlayer): Line2k => ({
   ...emptyLine(id), min: m.sec / 60, pts: m.pts, fgm: m.fgm, fga: m.fga, tpm: m.tpm, tpa: m.tpa, ftm: m.ftm, fta: m.fta,
@@ -71,14 +82,14 @@ export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]], pools:
   const best = flipped ? cross : straight;
   const teams = flipped ? [box.teams[1], box.teams[0]] : [box.teams[0], box.teams[1]];
   const byOrder = sc(best) === 0;
-  const unmatched: string[] = [], added: string[] = [];
+  const unmatched: string[] = [], added: string[] = [], injuries: SyncMapped['injuries'] = [];
   const taken = new Set<string>();
   const lines = ([0, 1] as const).map(side => {
     const r = rosters[side]; const out = r.map(p => emptyLine(p.id));
     if (byOrder) {
-      teams[side].players.forEach((m, i) => { if (r[i]) out[i] = toLine(r[i].id, m); });
+      teams[side].players.forEach((m, i) => { if (r[i]) { out[i] = toLine(r[i].id, m); if (m.injured) injuries.push({ pid: r[i].id, side, name: m.injuryName, daysOut: m.injuryDays }); } });
     } else {
-      for (const [m, p] of best[side].pairs) { const i = r.findIndex(x => x.id === p.id); out[i] = toLine(p.id, m); }
+      for (const [m, p] of best[side].pairs) { const i = r.findIndex(x => x.id === p.id); out[i] = toLine(p.id, m); if (m.injured) injuries.push({ pid: p.id, side, name: m.injuryName, daysOut: m.injuryDays }); }
       best[side].pairs.forEach(([, p]) => taken.add(p.id));
       for (const m of best[side].left) {
         if (!(m.sec > 0 || m.pts > 0 || m.fga > 0)) continue;
@@ -87,13 +98,13 @@ export function mapSyncBox(box: Sync2kBox, rosters: [Player[], Player[]], pools:
           const c = pool.filter(p => !taken.has(p.id) && !rosters[0].includes(p) && !rosters[1].includes(p)).map(p => [nameScore(m, p), p] as const).filter(x => x[0] >= 4).sort((a, b) => b[0] - a[0]);
           if (c[0]) { hit = c[0][1]; break; }
         }
-        if (hit) { taken.add(hit.id); out.push(toLine(hit.id, m)); added.push(`${hit.firstName} ${hit.lastName}`); }
+        if (hit) { taken.add(hit.id); out.push(toLine(hit.id, m)); added.push(`${hit.firstName} ${hit.lastName}`); if (m.injured) injuries.push({ pid: hit.id, side, name: m.injuryName, daysOut: m.injuryDays }); }
         else unmatched.push(`${m.first} ${m.last}`.trim() || `Platz ${m.slot + 1}`);
       }
     }
     return out;
   }) as [Line2k[], Line2k[]];
-  return { lines, quarters: [teams[0].q, teams[1].q], flipped, unmatched, byOrder, added };
+  return { lines, quarters: [teams[0].q, teams[1].q], injuries, flipped, unmatched, byOrder, added };
 }
 
 /** Fertigen Roster über BM-Sync direkt in den Saves-Ordner von 2K14 schreiben (Name muss auf _BM.ROS enden) */

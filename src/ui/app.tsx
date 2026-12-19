@@ -88,6 +88,7 @@ function Shell({ route }: { route: string[] }) {
   const [exportOpen, setExportOpen] = useState(false);
   const [ovrOpen, setOvrOpen] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
+  const [moreNav, setMoreNav] = useState(false);
   // ⋯-Menü schließt beim Tippen irgendwo anders und beim Seitenwechsel
   useEffect(() => { if (!menu) return; const f = () => setMenu(false); document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, [menu]);
   useEffect(() => setMenu(false), [route.join('/')]);
@@ -231,13 +232,27 @@ function Shell({ route }: { route: string[] }) {
       </div>
     </header>
     <nav class="side">
-      {pins.length > 0 && <><div class="sect">Schnellzugriff</div>{pins.map(p => <a href={p.hash} class={`pin${here === p.hash ? ' on' : ''}`}><Icon n="star" size={16} class="ico" /><span class="ell">{p.label}</span></a>)}<div class="sect" style={{ marginTop: 14 }}>Menü</div></>}
-      {NAV.filter(([path]) => !['settings', 'help', 'editor'].includes(path)).map(([path, ico, label], i) => <>
-        {path === 'schedule' && <div class="sect">Liga</div>}
-        {path === 'market' && s.natCoach && <a href="#/history/national" class={page === 'history' && route[1] === 'national' ? 'on' : ''}><Icon e="🌍" size={18} class="ico" />Nationalteam</a>}
-        {path === 'market' && <div class="sect">Management</div>}
-        <a href={`#/${path}`} class={page === path && !(path === 'history' && s.natCoach && route[1] === 'national') ? 'on' : ''}><Icon e={ico} size={18} class="ico" />{label}{path === 'inbox' && unread > 0 && <span class="badge-count">{unread}</span>}{path === 'press' && s.press?.open && !s.press.open.done && <span class="badge-count">1</span>}</a>
-      </>)}
+      {pins.length > 0 && <><div class="sect">Schnellzugriff</div>{pins.map(p => <a href={p.hash} class={`pin${here === p.hash ? ' on' : ''}`}><Icon n="star" size={15} class="ico" /><span class="ell">{p.label}</span></a>)}</>}
+      {(() => {
+        const core = ['','inbox','roster','tactics','schedule','standings','market'];
+        const extra = ['training','stats','press','history','contracts','chat','scouting','staff','medical','finances','campus','board'];
+        const showMore = moreNav || extra.includes(page);
+        const renderItem = ([path, ico, label]: [string, string, string, string?]) => (
+          <a href={`#/${path}`} class={page === path && !(path === 'history' && s.natCoach && route[1] === 'national') ? 'on' : ''}>
+            <Icon e={ico} size={16} class="ico" />{label}
+            {path === 'inbox' && unread > 0 && <span class="badge-count">{unread}</span>}
+            {path === 'press' && s.press?.open && !s.press.open.done && <span class="badge-count">1</span>}
+          </a>
+        );
+        return <>
+          {NAV.filter(([p]) => core.includes(p)).map(renderItem)}
+          {s.natCoach && <a href="#/history/national" class={page === 'history' && route[1] === 'national' ? 'on' : ''}><Icon e="🌍" size={16} class="ico" />Nationalteam</a>}
+          <button class="sect-btn" onClick={() => setMoreNav(v => !v)}>
+            <span>Club &amp; Liga</span><span class="spacer" /><span>{showMore ? '▾' : '▸'}</span>
+          </button>
+          {showMore && NAV.filter(([p]) => extra.includes(p)).map(renderItem)}
+        </>;
+      })()}
     </nav>
     <main>{s.ext2k && page !== 'play2k' && <Sync2kBanner />}{content}</main>
     <nav class="bottomnav">
@@ -254,12 +269,12 @@ function Shell({ route }: { route: string[] }) {
       {(() => { const home = ask.home === s.userTeamId; const opp = s.teams[home ? ask.away : ask.home];
         const pick = (m: 'quick' | 'live' | 'quarter') => { if (remember) { s.settings.simMode = m; commit(); } setAsk(null); if (m === 'quick') doRun('next', true); else go(`/live/${ask.id}${m === 'quarter' ? '/q' : ''}`); };
         return <div class="grid" style={{ gap: 10 }}>
-          <div class="row" style={{ gap: 10 }}><TeamBadge t={opp} size={40} /><div><b>Nächstes Spiel: {home ? 'vs' : '@'} {teamName(opp)}</b><div class="small muted">{fmtDate(s, ask.day)} · Wie willst du spielen?</div></div></div>
-          {s.ext2k && <button class="choice" onClick={() => { setAsk(null); go(`/play2k/${ask.id}`); }}><b><Icon n="ball" /> In 2K14 spielen</b><span class="small muted">Du spielst das Spiel selbst in NBA 2K14 (beliebige Viertellänge) und trägst danach den Box Score ein oder liest Screenshots ein.</span></button>}
-          <button class="choice" onClick={() => pick('quick')}><b><Icon e="⚡" /> Schnellsimulation</b><span class="small muted">Sofort das Ergebnis. Dein Head Coach entscheidet im Spiel.</span></button>
-          <button class="choice" onClick={() => pick('live')}><b><Icon e="🎮" /> Taktik-Simulation (2D)</b><span class="small muted">Du siehst jeden Angriff und entscheidest selbst: Taktik, Wechsel, Auszeiten.</span></button>
-          <button class="choice" onClick={() => pick('quarter')}><b><Icon e="⏱" /> Viertelweise</b><span class="small muted">Ein Viertel nach dem anderen ohne Animation. Nach jedem Viertel kannst du eingreifen oder in die Taktik-Simulation wechseln.</span></button>
-          <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={remember} onChange={e => setRemember((e.target as HTMLInputElement).checked)} /> Auswahl merken (änderbar in den Einstellungen)</label>
+          <div class="row" style={{ gap: 10 }}><TeamBadge t={opp} size={40} /><div><b>{home ? 'vs' : '@'} {teamName(opp)}</b><div class="small muted">{fmtDate(s, ask.day)}{ask.playoff ? ` · ${ask.playoff.label}` : ''}</div></div></div>
+          {s.ext2k && <button class="choice" onClick={() => { setAsk(null); go(`/play2k/${ask.id}`); }}><b><Icon n="ball" /> In 2K14 spielen</b><span class="small muted">Selbst in NBA 2K14 spielen &amp; synchronisieren</span></button>}
+          <button class="choice" onClick={() => pick('quick')}><b><Icon e="⚡" /> Schnellsimulation</b><span class="small muted">Sofortiges Ergebnis</span></button>
+          <button class="choice" onClick={() => pick('live')}><b><Icon e="🎮" /> Taktik-2D</b><span class="small muted">Live steuern (Taktik, Wechsel, Auszeiten)</span></button>
+          <button class="choice" onClick={() => pick('quarter')}><b><Icon e="⏱" /> Viertelweise</b><span class="small muted">Nach jedem Viertel eingreifen</span></button>
+          <label class="small row" style={{ gap: 6 }}><input type="checkbox" checked={remember} onChange={e => setRemember((e.target as HTMLInputElement).checked)} /> Auswahl merken</label>
         </div>; })()}
     </Modal>}
     {result && <Modal onClose={() => setResult(null)}>

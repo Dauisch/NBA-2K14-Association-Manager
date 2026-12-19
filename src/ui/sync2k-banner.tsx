@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useGame, go } from './store';
 import { Icon } from './icons';
 import { nextUserGame } from '../world/season';
-import { syncStatus, syncedFps, SEEN, type Sync2kStatus } from '../world/sync2k';
+import { syncStatus, syncedFps, markSynced, SEEN, type Sync2kStatus } from '../world/sync2k';
 
 export function Sync2kBanner() {
   const s = useGame();
@@ -22,7 +22,8 @@ export function Sync2kBanner() {
   return <div class="card row" style={{ gap: 10, marginBottom: 12, borderLeft: '3px solid var(--accent)', flexWrap: 'wrap' }}>
     <Icon n="ball" /><b>Neues 2K-Spiel erkannt</b><span class="small muted">{st.state}</span>
     <div class="spacer" />
-    <button class="btn primary" onClick={() => { sessionStorage.setItem('bm-sync-auto', st.fp); go(`/play2k/${ng.id}`); }}><Icon n="download" /> Synchronisieren</button>
+    <button class="btn primary" onClick={() => { sessionStorage.setItem('bm-sync-auto', st.fp); go(`/play2k/${ng.id}`); }}><Icon n="download" /> Vorschau öffnen</button>
+    <button class="btn" onClick={() => { markSynced(st.fp); setHide(st.fp); }}>Ignorieren</button>
     <button class="btn ghost" title="Ausblenden" aria-label="Ausblenden" onClick={() => { sessionStorage.setItem('bm-sync-hide', st.fp); setHide(st.fp); }}><Icon n="close" size={16} /></button>
   </div>;
 }

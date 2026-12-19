@@ -1,50 +1,54 @@
 import { getLang, switchLang } from '../i18n';
 import { PortraitCard } from '../portrait-setup';
-import { DIFF_LABEL, DIFF_DESC, type Difficulty } from '../../world/difficulty';
+import { DIFF_LABEL, type Difficulty } from '../../world/difficulty';
 import { useGame, commit, saveGame, exportSave, setState, go } from '../store';
 import { Card, Seg, toast } from '../components';
 import { STRICTNESS, type Strictness } from '../../world/board';
 import { Icon } from '../icons';
-import { useState } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { localChat, localConfig, localModels, saveLocalConfig, type LocalAI } from '../../world/chat';
 import type { GameState } from '../../world/state';
 import { applyRealNbaPicks, NBA_PICKS_AS_OF } from '../../data/nba-picks';
 import { applyAllPlayerFacts } from '../../world/ext2k';
+import { syncStatus, launchBmSync, type Sync2kStatus } from '../../world/sync2k';
 
 export function SettingsPage() {
   const s = useGame();
   const st = s.settings;
   const set = (f: () => void) => { f(); commit(); };
+  const [syncSt, setSyncSt] = useState<Sync2kStatus | null | undefined>(undefined);
+  useEffect(() => { if (s.ext2k) syncStatus().then(setSyncSt); }, [s.ext2k]);
   return <div class="grid" style={{ gap: 14 }}>
     <div class="page-h"><h1>Einstellungen</h1></div>
-    <Card title="Sprache"><Seg value={getLang()} onChange={v => switchLang(v)} options={[['de', 'Deutsch'], ['en', 'English']]} />
-      <div class="small dim" style={{ marginTop: 6 }}>{getLang() === 'en' ? 'English (beta): menus, buttons, tables and page titles are translated; long help texts and messages are still in German.' : 'Englisch (Beta): Menüs, Knöpfe, Tabellen und Seitentitel sind übersetzt, lange Hilfetexte und Nachrichten noch deutsch. Die Seite lädt dabei neu.'}</div></Card>
+    <Card title="Sprache"><Seg value={getLang()} onChange={v => switchLang(v)} options={[['de', 'Deutsch'], ['en', 'English']]} /></Card>
+    {s.ext2k && <Card title="BM-Sync (NBA 2K14)" right={syncSt ? <span class="pill good">Verbunden</span> : <span class="pill">Offline</span>}>
+      <div class="row wrap" style={{ gap: 8 }}>
+        <button class="btn sm primary" onClick={() => { launchBmSync(); toast('Starte BM-Sync …'); setTimeout(() => syncStatus().then(setSyncSt), 2000); }}><Icon e="▶" /> BM-Sync starten</button>
+        <button class="btn sm" onClick={() => syncStatus().then(setSyncSt)}>Prüfen</button>
+        <span class="small dim">{syncSt ? syncSt.state : 'Einmalig BM-Sync-Start-einrichten.cmd ausführen.'}</span>
+      </div>
+    </Card>}
     <Card title="Spielstand">
       <div class="row wrap">
-        <button class="btn primary" onClick={async () => { await saveGame(); toast('Gespeichert'); }}><Icon e="💾" /> Jetzt speichern</button>
-        <button class="btn" onClick={exportSave}><Icon e="⬇️" /> Als Datei exportieren</button>
-        <a class="btn" href="#/new" onClick={async () => { await saveGame(); setState(null); }}><Icon e="🏠" /> Hauptmenü / neues Spiel</a>
-        {s.leagues.NBA && <button class="btn" onClick={() => { if (!confirm(`NBA-Draft-Picks dieses Spielstands ab ${s.season} auf den realen Stand (${NBA_PICKS_AS_OF}) setzen?`)) return; const n = applyRealNbaPicks(s); commit(); toast(`Draft-Picks aktualisiert (${n} getradete Picks)`); }}><Icon e="📋" /> Draft-Picks aktualisieren ({NBA_PICKS_AS_OF})</button>}
-        {(s.ext2k || s.leagues.NBA) && <button class="btn" onClick={() => { const n = applyAllPlayerFacts(s.players); commit(); toast(n ? `Spieler-Fakten aktualisiert (${n} Spieler)` : 'Alle Spieler-Fakten sind bereits aktuell'); }}><Icon e="🌍" /> Spieler-Fakten &amp; Historie aktualisieren</button>}
-        <label class="row small"><input type="checkbox" checked={st.autoSave} onChange={e => set(() => { st.autoSave = (e.target as HTMLInputElement).checked; })} /> Automatisch speichern</label>
+        <button class="btn primary" onClick={async () => { await saveGame(); toast('Gespeichert'); }}><Icon e="💾" /> Speichern</button>
+        <button class="btn" onClick={exportSave}><Icon e="⬇️" /> Exportieren</button>
+        <a class="btn" href="#/new" onClick={async () => { await saveGame(); setState(null); }}><Icon e="🏠" /> Hauptmenü</a>
+        {s.leagues.NBA && <button class="btn" onClick={() => { if (!confirm(`NBA-Draft-Picks ab ${s.season} auf ${NBA_PICKS_AS_OF} aktualisieren?`)) return; const n = applyRealNbaPicks(s); commit(); toast(`Draft-Picks aktualisiert (${n})`); }}><Icon e="📋" /> Draft-Picks ({NBA_PICKS_AS_OF})</button>}
+        {(s.ext2k || s.leagues.NBA) && <button class="btn" onClick={() => { const n = applyAllPlayerFacts(s.players); commit(); toast(n ? `Spieler-Fakten aktualisiert (${n})` : 'Bereits aktuell'); }}><Icon e="🌍" /> Spieler-Fakten</button>}
+        <label class="row small"><input type="checkbox" checked={st.autoSave} onChange={e => set(() => { st.autoSave = (e.target as HTMLInputElement).checked; })} /> Auto-Save</label>
       </div>
-      <div class="small dim" style={{ marginTop: 8 }}>Spielstände liegen lokal in deinem Browser (IndexedDB). Für ein anderes Gerät: exportieren und dort im Hauptmenü laden.</div>
     </Card>
     <PortraitCard />
     <Card title="Simulation">
-      <div><div class="small muted" style={{ marginBottom: 4 }}>Schwierigkeit bei Verhandlungen</div><Seg value={st.difficulty ?? 'normal'} onChange={v => set(() => { st.difficulty = v; })} options={(['easy', 'normal', 'hard'] as const).map(d => [d, DIFF_LABEL[d]] as [Difficulty, string])} /><div class="small dim">{DIFF_DESC[st.difficulty ?? 'normal']}</div></div>
-      <div style={{ marginTop: 12 }}><div class="small muted" style={{ marginBottom: 4 }}>Eigene Spiele simulieren</div><Seg value={st.simMode ?? 'ask'} onChange={v => set(() => { st.simMode = v; })} options={[['ask', 'Jedes Mal fragen'], ['quick', 'Schnell'], ['live', 'Taktik-2D'], ['quarter', 'Viertelweise']]} /></div>
-      <label class="row small"><input type="checkbox" checked={st.stopOnEvents !== false} onChange={e => set(() => { st.stopOnEvents = (e.target as HTMLInputElement).checked; })} /> Bei wichtigen Ereignissen anhalten (Entscheidungen, Angebote, längere Verletzungen, Warnung des Vorstands)</label>
-      <div class="small dim" style={{ marginTop: 6 }}>Gilt für „Eine Woche“, „Einen Monat“ und „Bis Saisonende“.</div>
+      <div><div class="small muted" style={{ marginBottom: 4 }}>Verhandlungen</div><Seg value={st.difficulty ?? 'normal'} onChange={v => set(() => { st.difficulty = v; })} options={(['easy', 'normal', 'hard'] as const).map(d => [d, DIFF_LABEL[d]] as [Difficulty, string])} /></div>
+      <div style={{ marginTop: 12 }}><div class="small muted" style={{ marginBottom: 4 }}>Eigene Spiele</div><Seg value={st.simMode ?? 'ask'} onChange={v => set(() => { st.simMode = v; })} options={[['ask', 'Fragen'], ['quick', 'Schnell'], ['live', 'Taktik-2D'], ['quarter', 'Viertel']]} /></div>
+      <label class="row small" style={{ marginTop: 10 }}><input type="checkbox" checked={st.stopOnEvents !== false} onChange={e => set(() => { st.stopOnEvents = (e.target as HTMLInputElement).checked; })} /> Bei wichtigen Ereignissen anhalten</label>
     </Card>
-    <Card title="Strenge des Vorstands">
+    <Card title="Vorstand">
       <Seg value={s.board.strict ?? 'normal'} onChange={v => set(() => { s.board.strict = v; })} options={(Object.keys(STRICTNESS) as Strictness[]).map(k => [k, STRICTNESS[k].label] as [Strictness, string])} />
-      <div class="small muted" style={{ marginTop: 8 }}>{STRICTNESS[s.board.strict ?? 'normal'].desc}</div>
-      <div class="small dim" style={{ marginTop: 4 }}>Beim Spielstart gewählt, hier jederzeit änderbar.</div>
     </Card>
     <Card title="KI-Spielerchat">
-      <div class="small muted" style={{ marginBottom: 8 }}>Spieler antworten mit echter KI: lokal auf deinem PC (Ollama) oder mit einem kostenlosen API-Schlüssel. Ohne beides gibt es Textvorlagen. Schlüssel und Einstellungen bleiben nur in deinem Browser.</div>
-      <Seg value={st.aiProvider} onChange={v => set(() => { st.aiProvider = v; try { localStorage.setItem('bm-ai-provider', v); } catch { /* privat */ } })} options={[['local', 'Lokal (Ollama)'], ['auto', 'Automatisch'], ['gemini', 'Google Gemini'], ['groq', 'Groq'], ['templates', 'Nur Vorlagen']]} />
+      <Seg value={st.aiProvider} onChange={v => set(() => { st.aiProvider = v; try { localStorage.setItem('bm-ai-provider', v); } catch { /* privat */ } })} options={[['local', 'Ollama'], ['auto', 'Auto'], ['gemini', 'Gemini'], ['groq', 'Groq'], ['templates', 'Vorlagen']]} />
       {st.aiProvider === 'local' ? <LocalAiSetup s={s} /> : <>
       <div class="row wrap" style={{ marginTop: 10 }}>
         <input type="password" placeholder="API-Schlüssel (Gemini: AIza…, Groq: gsk_…)" value={st.apiKey} style={{ flex: '1 1 300px' }} onInput={e => set(() => { st.apiKey = (e.target as HTMLInputElement).value; })} />

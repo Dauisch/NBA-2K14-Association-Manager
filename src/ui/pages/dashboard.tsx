@@ -143,26 +143,32 @@ export function Dashboard() {
         {mvp && <div class="small"><span class="muted">MVP-Tipp:</span> <a href={`#/player/${mvp.id}`}><b>{mvp.firstName} {mvp.lastName}</b></a> <span class="muted">({s.teams[mvp.teamId ?? '']?.abbr ?? ''})</span></div>}
       </div>; })()}
     {played.length === 0 && s.history.length === 0 && s.settings.tutorial !== false && <div class="card welcome">
-      <b style={{ fontSize: 17 }}>Willkommen, {s.gmName || 'GM'}! <Icon e="👋" /></b>
-      <div class="small muted" style={{ margin: '4px 0 10px' }}>Du bist General Manager von {teamName(team)}. Ziel des Vorstands: <b style={{ color: 'var(--text)' }}>{s.board.expectation}</b>. So legst du los:</div>
       <div class="row wrap" style={{ gap: 8 }}>
-        <a class="btn" href="#/roster">1 · Kader ansehen</a><a class="btn" href="#/tactics">2 · Taktik prüfen</a><a class="btn" href="#/training">3 · Training einstellen</a><span class="btn primary" style={{ pointerEvents: 'none' }}>4 · „Weiter“ oben rechts (oder Leertaste)</span>
+        <b>{teamName(team)} · Ziel: {s.board.expectation}</b>
+        <div class="spacer" />
+        <a class="btn sm" href="#/roster">Kader</a><a class="btn sm" href="#/tactics">Taktik</a><a class="btn sm" href="#/training">Training</a>
       </div>
     </div>}
     {todo.length > 0 && <div class="todo">{todo.map(t => <a href={t.href} class={`todo-i ${t.level}`}><Icon e={t.icon} size={17} /><span>{t.text}</span><Icon n="next" class="dim chev" /></a>)}</div>}
     <StaffMeeting s={s} />
     <div class="grid g3">
-      <Card title="Nächstes Spiel">
+      <Card title={ng?.playoff ? ng.playoff.label : 'Nächstes Spiel'}>
         {ng && opp ? <div>
           <div class="row" style={{ gap: 14, marginBottom: 10 }}>
-            <TeamBadge t={opp} size={54} />
+            <TeamBadge t={opp} size={50} />
             <div>
-              <div class="muted small">{ng.home === team.id ? 'Heimspiel gegen' : 'Auswärts bei'}</div>
-              <div style={{ fontWeight: 800, fontSize: 18 }}><a href={`#/team/${opp.id}`} style={{ color: 'inherit' }}>{teamName(opp)}</a></div>
-              <div class="small muted">{oppRow ? `${oppRow.w}–${oppRow.l}` : ''} · Stärke {teamStrength(s, opp.id)} (ihr: {teamStrength(s, team.id)})</div>
+              <div class="muted small">{ng.home === team.id ? 'Heim vs' : 'Auswärts @'}{ng.playoff && (() => { const sr = s.leagues[ng.league]?.playoffs?.series.find(x => x.id === ng.playoff!.seriesId); return sr ? ` · Serie ${sr.winsA}–${sr.winsB}` : ''; })()}</div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}><a href={`#/team/${opp.id}`} style={{ color: 'inherit' }}>{teamName(opp)}</a></div>
+              <div class="small muted">{oppRow ? `${oppRow.w}–${oppRow.l}` : ''} · {teamStrength(s, opp.id)} vs {teamStrength(s, team.id)}</div>
             </div>
           </div>
-          <div class="row" style={{ flexWrap: 'wrap', gap: 6 }}><span class="pill" style={{ whiteSpace: 'nowrap' }}><Icon e="📅" /> {fmtDate(s, ng.day, { weekday: 'short', day: 'numeric', month: 'short' })}</span><div class="spacer" /><a class="btn sm" href="#/preview">Vorschau</a><a class="btn sm primary" href={`#/live/${ng.id}`}><Icon e="▶" /> Live</a><a class="btn sm" href="#/tactics">Taktik</a></div>
+          <div class="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            <span class="pill" style={{ whiteSpace: 'nowrap' }}><Icon e="📅" /> {fmtDate(s, ng.day, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <div class="spacer" />
+            {s.ext2k && <a class="btn sm primary" href={`#/play2k/${ng.id}`}><Icon n="ball" /> 2K14</a>}
+            <a class={`btn sm${s.ext2k ? '' : ' primary'}`} href={`#/live/${ng.id}`}><Icon e="▶" /> Live</a>
+            <a class="btn sm" href="#/preview">Vorschau</a>
+          </div>
           {(() => { const og = s.games.filter(g => g.played && !g.friendly && (g.home === opp.id || g.away === opp.id)).slice(-5); const star = teamPlayers(s, opp.id).filter(p => !p.injury || p.injury.daysOut <= 0).sort((x, y) => y.ovr - x.ovr)[0];
             const h2h = s.games.filter(g => g.played && ((g.home === opp.id && g.away === team.id) || (g.away === opp.id && g.home === team.id))).slice(-1)[0];
             return <div class="kv" style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
@@ -263,6 +269,6 @@ function News({ s }: { s: GameState }) {
       <Icon e={n.icon} size={16} class="news-ic" />
       <div style={{ minWidth: 0, flex: 1 }}>{n.playerId && s.players[n.playerId] ? <a href={`#/player/${n.playerId}`} style={{ color: 'inherit' }}>{clean(n.text)}</a> : clean(n.text)}
         <div class="small dim">{fmtDate(s, n.day, { day: 'numeric', month: 'short' })}{f === 'all' ? ` · ${s.leagues[n.league].name}` : ''}</div></div>
-    </div>) : <div class="muted">Noch keine Schlagzeilen. Trades, Rekorde, Glanzleistungen und Verletzungen von Stars landen hier.</div>}
+    </div>) : <div class="muted small">Noch keine Meldungen.</div>}
   </Card>;
 }

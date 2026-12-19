@@ -24,7 +24,7 @@ export function TrainingPage() {
       <div class="grid g2">
         <div><div class="small muted">Schwerpunkt</div><Seg value={tt.focus} onChange={v => set(() => { tt.focus = v; })} options={[['balanced', 'Ausgewogen'], ['offense', 'Offense'], ['defense', 'Defense'], ['shooting', 'Wurf'], ['physical', 'Athletik'], ['tactics', 'Taktik/IQ']]} /></div>
         <div><div class="small muted">Intensität</div><Seg value={tt.intensity} onChange={v => set(() => { tt.intensity = v; })} options={[1, 2, 3, 4].map(i => [i, INTENSITY[i].name] as [number, string])} />
-          <div class="small dim" style={{ marginTop: 4 }}>{(() => { const i = INTENSITY[tt.intensity]; return tt.intensity === 2 ? 'Normale Belastung: volle Erholung, übliches Verletzungsrisiko im Training. Wer müde ist, verletzt sich auch im Spiel leichter.' : `Gegenüber Normal: Entwicklung ${i.growth >= 1 ? '+' : ''}${Math.round((i.growth - 1) * 100)} %, ${i.cap < 100 ? `Frische höchstens ${i.cap} %, langsamere Erholung` : 'schnellere Erholung'}, Verletzungsrisiko im Training ${i.risk ? `×${dec(i.risk / 0.5, 1)}` : 'fast null'}. Wer müde ist, verletzt sich auch im Spiel leichter.`; })()}</div></div>
+          <div class="small dim" style={{ marginTop: 4 }}>{(() => { const i = INTENSITY[tt.intensity]; return `Entwicklung ${i.growth >= 1 ? '+' : ''}${Math.round((i.growth - 1) * 100)} % · Frische max. ${i.cap} % · Risiko ${i.risk ? `×${dec(i.risk / 0.5, 1)}` : 'minimal'}`; })()}</div></div>
       </div>
       {(() => { const e = staffEffects(s); const avg = ps.length ? ps.reduce((n, p) => n + p.fitness, 0) / ps.length : 100; return <div class="row small" style={{ gap: '6px 18px', flexWrap: 'wrap', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
         <span><span class="muted">Staff und Einrichtungen:</span> Entwicklung <b class={e.dev >= 0 ? 'good' : 'bad'}>{e.dev >= 0 ? '+' : ''}{e.dev} %</b></span>
@@ -62,7 +62,7 @@ export function TrainingPage() {
           </tr>;
         })}</tbody>
       </table></div>
-      <div class="small dim" style={{ marginTop: 8 }}>Prognose = erwartete OVR-Veränderung pro Jahr (Alter, Potenzial, Arbeitsmoral, Spielzeit, Coach). Spätzünder können später noch zulegen.</div>
+      <div class="small dim" style={{ marginTop: 8 }}>Prognose = geschätzte OVR-Entwicklung pro Jahr.</div>
     </Card>
   </div>;
 }

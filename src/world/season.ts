@@ -339,10 +339,11 @@ function applyResult(s: GameState, g: Game, res: GameResult, rng: Rng) {
   for (const inj of res.injuries) {
     const p = s.players[inj.pid];
     if (!p) continue;
-    const sev = rng.weighted([1, 2, 3], [65, 28, 7 * (0.6 + p.hidden.injuryProne / 100)]);
+    const sev = inj.severity ?? rng.weighted([1, 2, 3], [65, 28, 7 * (0.6 + p.hidden.injuryProne / 100)]);
     const opts = INJURIES.filter(x => x[1] === sev);
-    const [name, severity, lo, hi] = rng.pick(opts);
-    const days = rng.int(lo, hi);
+    const [randomName, severity, lo, hi] = rng.pick(opts);
+    const name = inj.name || randomName;
+    const days = inj.daysOut ?? rng.int(lo, hi);
     p.injury = { name, severity, daysOut: days, gamesOut: 0 };
     if (name === CONCUSSION) { p.injury.protocol = 1; p.injury.daysOut = 8; }
     (p.injuryLog ??= []).push({ season: s.season, day: s.day, name, days });

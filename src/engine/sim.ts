@@ -72,7 +72,7 @@ export interface GameResult {
   pbp: PbpEvent[];
   shots: ShotEvent[];
   coach: CoachDecision[];
-  injuries: { pid: string; side: 0 | 1 }[];
+  injuries: { pid: string; side: 0 | 1; name?: string; daysOut?: number; severity?: 1 | 2 | 3 }[];
   ejected?: string[]; // Platzverweise (zwei Technische Fouls)
   /** Angriffe je Spielzug: Anzahl und Punkte (für Taktik-Auswertung) */
   acts?: [Record<string, { n: number; pts: number }>, Record<string, { n: number; pts: number }>];

@@ -1,8 +1,5 @@
 import { render } from 'preact';
 import '@fontsource-variable/inter';
-import '@fontsource/barlow-condensed/500.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
 import './style.css';
 import { App } from './ui/app';
 import { initLang } from './ui/i18n';
